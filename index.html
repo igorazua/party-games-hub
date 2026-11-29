@@ -35,7 +35,7 @@
         <button class="home-choice juegos" onclick="App.goToHub()">
           <span class="hc-icon">🎮</span>
           <span class="hc-title">Juegos</span>
-          <span class="hc-desc">El Espía, Impostor, Wavelength, acertijos, Black Stories…</span>
+          <span class="hc-desc">El Espía, Impostor, Wavelength, acertijos, Black Stories, lógica y series…</span>
         </button>
         <button class="home-choice gastos" onclick="Gastos.open()">
           <span class="hc-icon">💸</span>
@@ -183,6 +183,19 @@
               <span class="badge">Narrador secreto</span>
               <span class="badge">Pensamiento lateral</span>
               <span class="badge">Risas y misterio</span>
+            </div>
+          </div>
+        </div>
+        <!-- 10. Lógica y Series -->
+        <div class="game-item logic" onclick="App.openGame('logic')">
+          <div class="game-icon-box">🧩</div>
+          <div class="game-info">
+            <div class="game-title">Lógica y Series <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">¿Qué viene después? Series de números, letras y patrones, y retos de lógica rápidos con 4 opciones.</div>
+            <div class="game-badges">
+              <span class="badge">1-10 jug.</span>
+              <span class="badge">Equipo o por turnos</span>
+              <span class="badge">Pistas y explicación</span>
             </div>
           </div>
         </div>
@@ -705,6 +718,60 @@
       </div>
     </section>
 
+    <!-- VISTA 10: LÓGICA Y SERIES -->
+    <section id="view-logic" class="view">
+      <div id="logic-setup" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🧩 Lógica y Series</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Adivina qué viene después en la serie o resuelve el reto. Cada acierto suma 1 punto; si usáis la pista, 0,5.
+        </p>
+        <label class="logic-label">Tipo de retos:</label>
+        <div id="logic-cats" class="logic-chips"></div>
+        <label class="logic-label">Modo de juego:</label>
+        <div class="input-row">
+          <select id="logic-mode" onchange="Logic.setOption('mode', this.value)">
+            <option value="equipo" selected>Todos juntos (puntuación de equipo)</option>
+            <option value="turnos">Por turnos (cada amigo responde uno)</option>
+          </select>
+        </div>
+        <label class="logic-label">Retos por partida:</label>
+        <div class="input-row">
+          <select id="logic-size" onchange="Logic.setOption('roundSize', this.value)">
+            <option value="10" selected>10 retos</option>
+            <option value="15">15 retos</option>
+            <option value="20">20 retos</option>
+          </select>
+        </div>
+        <p id="logic-record" class="logic-record"></p>
+        <button class="btn btn-primary" onclick="Logic.start()">Empezar partida</button>
+      </div>
+
+      <div id="logic-play" class="card" style="display:none;">
+        <div class="logic-top">
+          <span id="logic-progress" class="logic-progress">1 / 10</span>
+          <span id="logic-turn" class="logic-turn"></span>
+        </div>
+        <div class="logic-bar"><div id="logic-progress-bar"></div></div>
+        <div class="logic-tags">
+          <span id="logic-cat" class="badge">Números</span>
+          <span id="logic-diff" class="badge logic-diff">Fácil</span>
+        </div>
+        <div id="logic-q" class="logic-q"></div>
+        <div id="logic-opts" class="logic-opts"></div>
+        <button id="logic-hint-btn" class="btn btn-secondary" onclick="Logic.showHint()">💡 Ver pista (el acierto vale 0,5)</button>
+        <div id="logic-hint" class="logic-hint" style="display:none;"></div>
+        <div id="logic-feedback" class="logic-feedback" style="display:none;"></div>
+        <button id="logic-next" class="btn btn-primary" style="display:none;" onclick="Logic.next()">Siguiente reto ➔</button>
+      </div>
+
+      <div id="logic-result" class="card" style="display:none; text-align:center;">
+        <h2 style="font-size:1.5rem; margin-bottom: 12px;">🏁 ¡Partida terminada!</h2>
+        <div id="logic-result-body" style="margin-bottom:16px;"></div>
+        <button class="btn btn-primary" onclick="Logic.start()">Jugar otra partida</button>
+        <button class="btn btn-secondary" style="margin-top:10px;" onclick="Logic.init()">Cambiar opciones</button>
+      </div>
+    </section>
+
     <!-- MODAL DE REGLAS -->
     <div id="modal-rules" class="modal-overlay">
       <div class="modal-content">
@@ -771,6 +838,7 @@
 
   <script src="sound.js"></script>
   <script src="data.js"></script>
+  <script src="logic.js"></script>
   <script src="gastos.js"></script>
   <script src="app.js"></script>
   <script>

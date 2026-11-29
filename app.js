@@ -217,12 +217,23 @@ const App = {
                  <li><strong>Regla de oro:</strong> El narrador SOLO puede responder <strong>SÍ</strong>, <strong>NO</strong> o <strong>NO IMPORTA / IRRELEVANTE</strong>.</li>
                  <li>¡El primero en descubrir la explicación exacta gana la ronda!</li>
                </ul>`
+      },
+      logic: {
+        title: "Reglas: Lógica y Series",
+        body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
+               <ul>
+                 <li>Elegid el tipo de retos: <strong>números, letras, patrones, lógica</strong> o todos mezclados.</li>
+                 <li><strong>Todos juntos:</strong> debatís y respondéis en equipo para batir vuestro récord.</li>
+                 <li><strong>Por turnos:</strong> cada reto le toca a un amigo y gana quien más puntos sume.</li>
+                 <li>Acierto = <strong>1 punto</strong>. Si pedís la pista, el acierto vale <strong>0,5</strong>.</li>
+                 <li>Después de cada respuesta se explica la solución.</li>
+               </ul>`
       }
     };
 
     const current = rules[this.currentGame] || {
       title: "Party Games Hub",
-      body: "<p>Una colección de 9 juegos ideales para viajar con 5-6 amigos. Diseñado para jugarse en un solo móvil, sin necesidad de conexión a internet.</p>"
+      body: "<p>Una colección de 10 juegos ideales para viajar con 5-6 amigos. Diseñado para jugarse en un solo móvil, sin necesidad de conexión a internet.</p>"
     };
 
     titleEl.textContent = current.title;
@@ -256,7 +267,8 @@ const App = {
       mostlikely: "¿Quién es más probable?",
       smart10: "Smart 10",
       riddles: "Acertijos Lógicos",
-      blackstories: "Black Stories"
+      blackstories: "Black Stories",
+      logic: "Lógica y Series"
     };
     document.getElementById("app-title").textContent = titles[gameId] || "Party Hub";
     document.getElementById("app-subtitle").textContent = "En Juego";
@@ -277,6 +289,16 @@ const App = {
     if (gameId === 'smart10') Smart10.init();
     if (gameId === 'riddles') Riddles.init();
     if (gameId === 'blackstories') BlackStories.init();
+    if (gameId === 'logic') Logic.init();
+  },
+
+  // Baraja un array en el sitio (Fisher-Yates) y lo devuelve
+  shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   },
 
   goToHub() {
