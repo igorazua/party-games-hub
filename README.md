@@ -8,3 +8,5 @@ Juegos de fiesta y viaje (El Espía, Impostor, Wavelength, Time's Up, Just One, 
 
 ## Al publicar cambios
 Sube `CACHE_NAME` en `sw.js` (p. ej. `v11` → `v12`) para que los móviles descarguen la versión nueva.
+
+Cada push a `main` se publica automáticamente en Vercel.
