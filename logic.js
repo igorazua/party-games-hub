@@ -84,10 +84,56 @@ window.LOGIC_DATA = [
   { cat: "logica", diff: "Difícil", q: "Tres interruptores fuera de una habitación cerrada encienden una bombilla dentro. Solo puedes entrar una vez. ¿Qué tienes que comprobar al entrar para saber cuál es?", opts: ["Solo si está encendida", "La luz y el calor de la bombilla", "Nada, es imposible", "El sonido"], a: "La luz y el calor de la bombilla", hint: "Una bombilla encendida también calienta.", exp: "Enciende el 1 unos minutos, apágalo, enciende el 2 y entra. Si está encendida es el 2, si está apagada y caliente es el 1, y si está fría es el 3." }
 ];
 
+/* Generador de series de números aleatorias (categoría «Infinitas») */
+window.LogicGen = {
+  rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); },
+  fmtSeq(arr) { return arr.join(", ") + ", <b>?</b>"; },
+  makeOpts(ans, extra) {
+    const set = new Set([ans]);
+    const cands = [...extra, ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10];
+    for (const c of cands) { if (set.size >= 4) break; if (Number.isFinite(c) && c !== ans) set.add(c); }
+    return [...set].slice(0, 4).map(String);
+  },
+  types: [
+    () => { const a = LogicGen.rnd(1, 30), d = LogicGen.rnd(2, 12) * (Math.random() < 0.25 ? -1 : 1);
+      const s = [0, 1, 2, 3, 4].map(i => a + d * i), ans = a + d * 5;
+      return { diff: "Fácil", s, ans, extra: [ans + d, ans - d], hint: "Mira cuánto cambia de un número al siguiente.", exp: `Se ${d > 0 ? "suma" : "resta"} ${Math.abs(d)} cada vez.` }; },
+    () => { const a = LogicGen.rnd(1, 5), r = LogicGen.rnd(2, 3);
+      const s = [0, 1, 2, 3, 4].map(i => a * r ** i), ans = a * r ** 5;
+      return { diff: "Fácil", s, ans, extra: [s[4] + (s[4] - s[3]), ans + r], hint: "No se suma: se multiplica.", exp: `Se multiplica por ${r} cada vez: ${s[4]} × ${r} = ${ans}.` }; },
+    () => { const a = LogicGen.rnd(5, 30), p = LogicGen.rnd(3, 9), q = LogicGen.rnd(1, p - 1);
+      const s = [a]; for (let i = 1; i < 6; i++) s.push(s[i - 1] + (i % 2 ? p : -q)); const ans = s[5] - q;
+      return { diff: "Medio", s, ans, extra: [s[5] + p, s[5] + p - q], hint: "Son dos operaciones que se alternan.", exp: `Se alterna +${p} y −${q}. Ahora toca restar: ${s[5]} − ${q} = ${ans}.` }; },
+    () => { const a = LogicGen.rnd(1, 9), d1 = LogicGen.rnd(2, 6), b = LogicGen.rnd(20, 60), d2 = LogicGen.rnd(2, 8);
+      const s = []; for (let i = 0; i < 6; i++) s.push(i % 2 ? b - d2 * ((i - 1) / 2) : a + d1 * (i / 2)); const ans = a + d1 * 3;
+      return { diff: "Difícil", s, ans, extra: [s[5] - d2, ans + d1], hint: "Hay dos series mezcladas.", exp: `En las posiciones impares se suma ${d1} (${a}, ${a + d1}, ${a + 2 * d1}…) y en las pares se resta ${d2}. Toca la impar: ${ans}.` }; },
+    () => { const st = LogicGen.rnd(1, 6), k = LogicGen.rnd(-3, 5);
+      const s = [0, 1, 2, 3, 4].map(i => (st + i) ** 2 + k), n = st + 5, ans = n * n + k;
+      return { diff: "Medio", s, ans, extra: [ans + 2, ans - 2 * n + 1 + (s[4] - s[3])], hint: "Compáralos con los cuadrados 1, 4, 9, 16, 25…", exp: `Cada número es un cuadrado${k === 0 ? "" : (k > 0 ? " más " + k : " menos " + (-k))}: ${n}²${k === 0 ? "" : (k > 0 ? " + " + k : " − " + (-k))} = ${ans}.` }; },
+    () => { const a = LogicGen.rnd(1, 6), b = LogicGen.rnd(1, 8);
+      const s = [a, b]; for (let i = 2; i < 6; i++) s.push(s[i - 1] + s[i - 2]); const ans = s[4] + s[5];
+      return { diff: "Medio", s, ans, extra: [s[5] + (s[5] - s[4]), s[5] * 2], hint: "Mira los dos números anteriores.", exp: `Cada número es la suma de los dos anteriores: ${s[4]} + ${s[5]} = ${ans}.` }; },
+    () => { const a = LogicGen.rnd(1, 20), d = LogicGen.rnd(1, 5), inc = LogicGen.rnd(1, 4);
+      const s = [a]; for (let i = 1; i < 6; i++) s.push(s[i - 1] + d + inc * (i - 1)); const last = d + inc * 5, ans = s[5] + last;
+      return { diff: "Medio", s, ans, extra: [s[5] + last - inc, s[5] + last + inc], hint: "Mira las diferencias entre números seguidos.", exp: `Lo que se suma crece de ${inc} en ${inc}: +${d}, +${d + inc}, +${d + 2 * inc}… y ahora +${last}: ${s[5]} + ${last} = ${ans}.` }; },
+    () => { const a = LogicGen.rnd(1, 5), r = LogicGen.rnd(2, 3), c = LogicGen.rnd(1, 4) * (Math.random() < 0.4 ? -1 : 1);
+      const s = [a]; for (let i = 1; i < 5; i++) s.push(s[i - 1] * r + c); const ans = s[4] * r + c;
+      if (s.some(x => x <= 0) || s[1] === s[0]) return null;
+      return { diff: "Difícil", s, ans, extra: [s[4] * r, s[4] * r + 2 * c], hint: "Se multiplica y luego se suma o se resta algo.", exp: `Cada número es el anterior × ${r} ${c > 0 ? "+ " + c : "− " + (-c)}: ${s[4]} × ${r} ${c > 0 ? "+ " + c : "− " + (-c)} = ${ans}.` }; }
+  ],
+  make() {
+    let g = null;
+    while (!g) g = this.types[this.rnd(0, this.types.length - 1)]();
+    return { cat: "infinitas", diff: g.diff, q: this.fmtSeq(g.s), opts: this.makeOpts(g.ans, g.extra), a: String(g.ans), hint: g.hint, exp: g.exp, gen: true };
+  }
+};
+
 const Logic = {
-  CATS: { all: "Todas", numeros: "🔢 Números", letras: "🔤 Letras", patrones: "🧩 Patrones", logica: "🧠 Lógica" },
+  CATS: { all: "Todas", numeros: "🔢 Números", letras: "🔤 Letras", patrones: "🧩 Patrones", logica: "🧠 Lógica", infinitas: "♾️ Series infinitas" },
   cat: "all",
-  mode: "equipo",
+  mode: "solo",
+  streak: 0,
+  bestStreakGame: 0,
   roundSize: 10,
   deck: [],
   idx: 0,
@@ -115,23 +161,39 @@ const Logic = {
     const box = document.getElementById("logic-cats");
     box.innerHTML = "";
     Object.entries(this.CATS).forEach(([k, label]) => {
-      const n = k === "all" ? LOGIC_DATA.length : LOGIC_DATA.filter(r => r.cat === k).length;
+      const n = k === "all" ? LOGIC_DATA.length : k === "infinitas" ? "∞" : LOGIC_DATA.filter(r => r.cat === k).length;
       const b = document.createElement("button");
       b.className = "logic-chip" + (k === this.cat ? " on" : "");
       b.textContent = `${label} · ${n}`;
-      b.onclick = () => { window.sound.playClick(); this.cat = k; this.renderCats(); };
+      b.onclick = () => { window.sound.playClick(); this.cat = k; this.renderCats(); this.renderRecord(); };
       box.appendChild(b);
     });
   },
 
-  recordKey() { return `logic_record_${this.cat}_${this.roundSize}`; },
+  recordKey() { return `logic_record_${this.mode === "turnos" ? "equipo" : this.mode}_${this.cat}_${this.roundSize}`; },
+
+  store(key, val) {
+    try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
+  },
+
+  getSeen() { try { return new Set(JSON.parse(this.store("logic_seen") || "[]")); } catch (e) { return new Set(); } },
 
   renderRecord() {
-    let rec = null;
-    try { rec = localStorage.getItem(this.recordKey()); } catch (e) {}
     const el = document.getElementById("logic-record");
-    if (el) el.textContent = rec ? `🏆 Récord en equipo (${this.CATS[this.cat]}, ${this.roundSize} retos): ${rec} pts` : "";
+    if (!el) return;
+    if (this.mode === "turnos") { el.innerHTML = ""; return; }
+    const rec = this.store(this.recordKey());
+    const best = this.store("logic_best_streak");
+    const seen = this.getSeen().size;
+    const who = this.mode === "solo" ? "Tu récord" : "Récord del equipo";
+    el.innerHTML = [
+      rec ? `🏆 ${who} (${this.CATS[this.cat]}, ${this.roundSize} retos): <b>${rec} pts</b>` : `🏆 ${who}: todavía sin partidas en esta modalidad`,
+      best ? `🔥 Mejor racha: <b>${best}</b> seguidos` : "",
+      `👀 Retos vistos: ${Math.min(seen, LOGIC_DATA.length)} / ${LOGIC_DATA.length}${seen ? ' · <a href="#" onclick="Logic.resetSeen();return false;">empezar de cero</a>' : ""}`
+    ].filter(Boolean).join("<br>");
   },
+
+  resetSeen() { this.store("logic_seen", "[]"); window.sound.playClick(); this.renderRecord(); },
 
   setOption(key, val) {
     this[key] = key === "roundSize" ? parseInt(val, 10) : val;
@@ -140,9 +202,24 @@ const Logic = {
 
   start() {
     window.sound.playClick();
-    const pool = this.cat === "all" ? [...LOGIC_DATA] : LOGIC_DATA.filter(r => r.cat === this.cat);
-    App.shuffle(pool);
-    this.deck = pool.slice(0, Math.min(this.roundSize, pool.length));
+    if (this.cat === "infinitas") {
+      this.deck = Array.from({ length: this.roundSize }, () => LogicGen.make());
+    } else {
+      const pool = this.cat === "all" ? [...LOGIC_DATA] : LOGIC_DATA.filter(r => r.cat === this.cat);
+      let seen = this.getSeen();
+      let fresh = pool.filter(r => !seen.has(r.q));
+      if (!fresh.length) { // ya los has visto todos: se empieza de nuevo
+        pool.forEach(r => seen.delete(r.q));
+        this.store("logic_seen", JSON.stringify([...seen]));
+        fresh = [...pool];
+      }
+      const old = pool.filter(r => !fresh.includes(r));
+      this.deck = [...App.shuffle(fresh), ...App.shuffle(old)].slice(0, Math.min(this.roundSize, pool.length));
+      // En «Todas», si faltan retos, se completa con series infinitas
+      if (this.cat === "all") while (this.deck.length < this.roundSize) this.deck.push(LogicGen.make());
+    }
+    this.streak = 0;
+    this.bestStreakGame = 0;
     this.idx = 0;
     this.teamScore = 0;
     this.turn = 0;
@@ -154,6 +231,12 @@ const Logic = {
 
   currentPlayer() { return App.friends[this.turn % App.friends.length]; },
 
+  renderStatus() {
+    const el = document.getElementById("logic-turn");
+    if (this.mode === "turnos") el.textContent = `🎯 Responde: ${this.currentPlayer()}`;
+    else el.textContent = `${this.mode === "solo" ? "🙋" : "👥"} ${this.fmt(this.teamScore)} pts${this.streak >= 2 ? ` · 🔥 ${this.streak}` : ""}`;
+  },
+
   render() {
     const r = this.deck[this.idx];
     this.answered = false;
@@ -163,9 +246,7 @@ const Logic = {
     document.getElementById("logic-cat").textContent = this.CATS[r.cat];
     document.getElementById("logic-diff").textContent = r.diff;
     document.getElementById("logic-diff").dataset.diff = r.diff;
-    document.getElementById("logic-turn").textContent = this.mode === "turnos"
-      ? `🎯 Responde: ${this.currentPlayer()}`
-      : `👥 En equipo · ${this.fmt(this.teamScore)} pts`;
+    this.renderStatus();
     document.getElementById("logic-q").innerHTML = r.q;
     const hintEl = document.getElementById("logic-hint");
     hintEl.style.display = "none";
@@ -225,9 +306,15 @@ const Logic = {
     const next = document.getElementById("logic-next");
     next.textContent = this.idx + 1 >= this.deck.length ? "Ver resultado 🏁" : "Siguiente reto ➔";
     next.style.display = "block";
-    if (this.mode === "equipo") {
-      document.getElementById("logic-turn").textContent = `👥 En equipo · ${this.fmt(this.teamScore)} pts`;
+    // racha y retos vistos
+    this.streak = ok ? this.streak + 1 : 0;
+    this.bestStreakGame = Math.max(this.bestStreakGame, this.streak);
+    if (this.mode !== "turnos") {
+      const best = parseInt(this.store("logic_best_streak"), 10) || 0;
+      if (this.streak > best) this.store("logic_best_streak", String(this.streak));
     }
+    if (!r.gen) { const seen = this.getSeen(); seen.add(r.q); this.store("logic_seen", JSON.stringify([...seen])); }
+    this.renderStatus();
   },
 
   next() {
@@ -249,17 +336,17 @@ const Logic = {
           <span>${i === 0 && s > 0 ? "👑" : `${i + 1}.`} ${name}</span><strong>${this.fmt(s)} pts</strong>
         </div>`).join("");
     } else {
-      let rec = 0, isRecord = false;
-      try {
-        rec = parseFloat(localStorage.getItem(this.recordKey())) || 0;
-        if (this.teamScore > rec) { localStorage.setItem(this.recordKey(), this.fmt(this.teamScore)); isRecord = true; }
-      } catch (e) {}
+      const rec = parseFloat((this.store(this.recordKey()) || "0").replace(",", ".")) || 0;
+      const isRecord = this.teamScore > rec;
+      if (isRecord) this.store(this.recordKey(), this.fmt(this.teamScore));
       const pct = this.teamScore / total;
-      const msg = pct >= 0.9 ? "¡Cerebros de élite! 🧠✨" : pct >= 0.6 ? "¡Muy bien, equipo! 💪" : pct >= 0.3 ? "No está mal… ¡a por la revancha! 🔁" : "Hoy el cerebro está de vacaciones 🏖️";
+      const solo = this.mode === "solo";
+      const msg = pct >= 0.9 ? (solo ? "¡Cerebro de élite! 🧠✨" : "¡Cerebros de élite! 🧠✨") : pct >= 0.6 ? (solo ? "¡Muy bien! 💪" : "¡Muy bien, equipo! 💪") : pct >= 0.3 ? "No está mal… ¡a por la revancha! 🔁" : "Hoy el cerebro está de vacaciones 🏖️";
       body.innerHTML = `
         <div class="logic-big">${this.fmt(this.teamScore)} <span>/ ${total}</span></div>
         <p class="logic-msg">${msg}</p>
-        ${isRecord ? '<p class="logic-new-record">🏆 ¡Nuevo récord!</p>' : ""}`;
+        ${this.bestStreakGame >= 2 ? `<p class="logic-msg">🔥 Mejor racha: ${this.bestStreakGame} seguidos</p>` : ""}
+        ${isRecord ? `<p class="logic-new-record">🏆 ¡Nuevo récord!${rec ? ` (antes ${this.fmt(rec)})` : ""}</p>` : `<p class="logic-msg" style="color:var(--text-muted)">Récord: ${this.fmt(rec)} pts</p>`}`;
     }
     document.getElementById("logic-progress-bar").style.width = "100%";
     this.show("result");

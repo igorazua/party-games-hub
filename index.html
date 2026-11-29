@@ -191,10 +191,10 @@
           <div class="game-icon-box">🧩</div>
           <div class="game-info">
             <div class="game-title">Lógica y Series <span class="badge hot">NUEVO</span></div>
-            <div class="game-desc">¿Qué viene después? Series de números, letras y patrones, y retos de lógica rápidos con 4 opciones.</div>
+            <div class="game-desc">¿Qué viene después? Series de números, letras y patrones y retos de lógica. Bate tu récord y tu racha.</div>
             <div class="game-badges">
-              <span class="badge">1-10 jug.</span>
-              <span class="badge">Equipo o por turnos</span>
+              <span class="badge">Para jugar solo</span>
+              <span class="badge">Series infinitas</span>
               <span class="badge">Pistas y explicación</span>
             </div>
           </div>
@@ -723,14 +723,15 @@
       <div id="logic-setup" class="card">
         <h2 style="font-size:1.3rem; margin-bottom: 8px;">🧩 Lógica y Series</h2>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Adivina qué viene después en la serie o resuelve el reto. Cada acierto suma 1 punto; si usáis la pista, 0,5.
+          Adivina qué viene después en la serie o resuelve el reto. Cada acierto suma 1 punto; con pista, 0,5.
         </p>
         <label class="logic-label">Tipo de retos:</label>
         <div id="logic-cats" class="logic-chips"></div>
         <label class="logic-label">Modo de juego:</label>
         <div class="input-row">
           <select id="logic-mode" onchange="Logic.setOption('mode', this.value)">
-            <option value="equipo" selected>Todos juntos (puntuación de equipo)</option>
+            <option value="solo" selected>Solo (tu récord y tu racha)</option>
+            <option value="equipo">Todos juntos (puntuación de equipo)</option>
             <option value="turnos">Por turnos (cada amigo responde uno)</option>
           </select>
         </div>

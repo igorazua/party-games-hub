@@ -223,6 +223,8 @@ const App = {
         body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
                <ul>
                  <li>Elegid el tipo de retos: <strong>números, letras, patrones, lógica</strong> o todos mezclados.</li>
+                 <li><strong>Solo:</strong> juegas tú para batir tu récord y tu mejor racha de aciertos seguidos. No se repiten retos hasta que los hayas visto todos.</li>
+                 <li><strong>♾️ Series infinitas:</strong> series de números generadas al azar, nunca se acaban.</li>
                  <li><strong>Todos juntos:</strong> debatís y respondéis en equipo para batir vuestro récord.</li>
                  <li><strong>Por turnos:</strong> cada reto le toca a un amigo y gana quien más puntos sume.</li>
                  <li>Acierto = <strong>1 punto</strong>. Si pedís la pista, el acierto vale <strong>0,5</strong>.</li>

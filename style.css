@@ -1095,3 +1095,4 @@ body[data-game="logic"] { --game: #f97316; --game-2: #eab308; }
 .logic-new-record { color: #fcd34d; font-weight: 800; margin-top: 6px; }
 .logic-rank { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); margin-bottom: 6px; }
 .logic-rank.top { background: color-mix(in srgb, var(--game) 25%, transparent); border: 1px solid var(--game); }
+.logic-record a { color: #fdba74; font-weight: 700; }
