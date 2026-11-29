@@ -1,0 +1,16 @@
+{
+  "name": "Party Games Hub - Juegos de Viaje",
+  "short_name": "Party Games",
+  "description": "Juegos de fiesta y viajes para 5-6 amigos en un solo móvil o varios, 100% offline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c1222",
+  "theme_color": "#0c1222",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

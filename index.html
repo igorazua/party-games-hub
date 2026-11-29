@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Party Games Hub - Juegos de Viaje</title>
+  <meta name="description" content="Colección de juegos de fiesta y viajes para 5-6 amigos en un solo móvil o varios, 100% offline.">
+  <meta name="theme-color" content="#0c1222">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="gastos.css">
+</head>
+<body>
+  <div id="app-container">
+    
+    <!-- HEADER GLOBAL -->
+    <header class="app-header">
+      <div class="logo-area" id="header-logo">
+        <div class="logo-icon">🎲</div>
+        <div class="logo-text">
+          <h1 id="app-title">Party Hub</h1>
+          <span id="app-subtitle">Juegos y gastos del viaje</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-back-menu" class="icon-btn" style="display:none;" title="Volver al menú">🏠</button>
+        <button id="btn-rules" class="icon-btn" title="Ver reglas">❓</button>
+        <button id="btn-sound" class="icon-btn" title="Activar/Silenciar sonido">🔊</button>
+      </div>
+    </header>
+
+    <!-- VISTA INICIO: JUEGOS O GASTOS -->
+    <main id="view-home" class="view active">
+      <div class="home-choices">
+        <button class="home-choice juegos" onclick="App.goToHub()">
+          <span class="hc-icon">🎮</span>
+          <span class="hc-title">Juegos</span>
+          <span class="hc-desc">El Espía, Impostor, Wavelength, acertijos, Black Stories…</span>
+        </button>
+        <button class="home-choice gastos" onclick="Gastos.open()">
+          <span class="hc-icon">💸</span>
+          <span class="hc-title">Gastos</span>
+          <span class="hc-desc">Apuntad lo que paga cada uno y al final se resuelve quién paga a quién.</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- VISTA GASTOS COMPARTIDOS -->
+    <section id="view-gastos" class="view">
+      <div id="gastos-root"></div>
+    </section>
+
+    <!-- VISTA 0: MENÚ PRINCIPAL (HUB) -->
+    <main id="view-hub" class="view">
+      <div class="card" style="padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <span style="font-weight: 700; font-size: 0.95rem;">👥 Tus Amigos de Viaje</span>
+          <p style="font-size: 0.78rem; color: var(--text-muted);" id="friends-summary">5 amigos configurados</p>
+        </div>
+        <button id="btn-open-friends" class="btn btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.85rem;">Editar</button>
+      </div>
+
+      <div class="game-grid">
+        <!-- 1. El Espía -->
+        <div class="game-item spyfall" onclick="App.openGame('spyfall')">
+          <div class="game-icon-box">🕵️‍♂️</div>
+          <div class="game-info">
+            <div class="game-title">El Espía <span class="badge hot">TOP VIAJES</span></div>
+            <div class="game-desc">Todos saben el lugar secreto y su rol salvo el espía. ¡Preguntas sutiles y farol!</div>
+            <div class="game-badges">
+              <span class="badge">4-10 jug.</span>
+              <span class="badge">1 Móvil / Pass & Play</span>
+              <span class="badge">Sin internet</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. El Impostor -->
+        <div class="game-item undercover" onclick="App.openGame('undercover')">
+          <div class="game-icon-box">🎭</div>
+          <div class="game-info">
+            <div class="game-title">El Impostor (Mr. White)</div>
+            <div class="game-desc">Palabras similares entre civiles y un infiltrado que no sabe de qué va la cosa.</div>
+            <div class="game-badges">
+              <span class="badge">4-8 jug.</span>
+              <span class="badge">Deducción</span>
+              <span class="badge">Pass & Play</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Wavelength -->
+        <div class="game-item wavelength" onclick="App.openGame('wavelength')">
+          <div class="game-icon-box">📻</div>
+          <div class="game-info">
+            <div class="game-title">Wavelength (Longitud de Onda)</div>
+            <div class="game-desc">Telepatía y debate de sofá. Da una pista para que tus amigos afinen el dial.</div>
+            <div class="game-badges">
+              <span class="badge">2-10 jug.</span>
+              <span class="badge">Cooperativo / Equipos</span>
+              <span class="badge">Debate</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Time's Up! -->
+        <div class="game-item timesup" onclick="App.openGame('timesup')">
+          <div class="game-icon-box">⏱️</div>
+          <div class="game-info">
+            <div class="game-title">Time's Up! / Monikers</div>
+            <div class="game-desc">3 rondas a contrarreloj: todo vale, luego una sola palabra y al final ¡mímica!</div>
+            <div class="game-badges">
+              <span class="badge">4-12 jug.</span>
+              <span class="badge">Equipos (3 vs 3)</span>
+              <span class="badge">Carcajadas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Just One -->
+        <div class="game-item justone" onclick="App.openGame('justone')">
+          <div class="game-icon-box">🎯</div>
+          <div class="game-info">
+            <div class="game-title">Just One (Solo Uno)</div>
+            <div class="game-desc">Dad una palabra de pista cada uno. ¡Si repetís la misma, se cancelan!</div>
+            <div class="game-badges">
+              <span class="badge">4-7 jug.</span>
+              <span class="badge">Cooperativo</span>
+              <span class="badge">Vocabulario</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. ¿Quién es más probable que...? -->
+        <div class="game-item mostlikely" onclick="App.openGame('mostlikely')">
+          <div class="game-icon-box">👆</div>
+          <div class="game-info">
+            <div class="game-title">¿Quién es más probable...?</div>
+            <div class="game-desc">Preguntas para señalar con el dedo a la de 3. Ideal para sobremesas o copas.</div>
+            <div class="game-badges">
+              <span class="badge">3-10 jug.</span>
+              <span class="badge">Party / Copas</span>
+              <span class="badge">Rápido</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Smart 10 (Juego de las 10 Tapas) -->
+        <div class="game-item smart10" onclick="App.openGame('smart10')">
+          <div class="game-icon-box">🔟</div>
+          <div class="game-info">
+            <div class="game-title">Smart 10 <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">1 pregunta central y 10 tapas. Arriesga y acierta o pasa para asegurar tus puntos.</div>
+            <div class="game-badges">
+              <span class="badge">2-8 jug.</span>
+              <span class="badge">Push-your-luck</span>
+              <span class="badge">1 Móvil</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. Acertijos Lógicos & TED-Ed -->
+        <div class="game-item riddles" onclick="App.openGame('riddles')">
+          <div class="game-icon-box">🧠</div>
+          <div class="game-info">
+            <div class="game-title">Acertijos & TED-Ed <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">Los 5 piratas, el puente nocturno y dilemas lógicos para debatir con pistas y solución.</div>
+            <div class="game-badges">
+              <span class="badge">Debate de grupo</span>
+              <span class="badge">Pistas progresivas</span>
+              <span class="badge">Solución explicada</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. Black Stories -->
+        <div class="game-item blackstories" onclick="App.openGame('blackstories')">
+          <div class="game-icon-box">🖤</div>
+          <div class="game-info">
+            <div class="game-title">Black Stories <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">Misterios de pensamiento lateral. El narrador ve la solución y solo responde Sí, No o Irrelevante.</div>
+            <div class="game-badges">
+              <span class="badge">Narrador secreto</span>
+              <span class="badge">Pensamiento lateral</span>
+              <span class="badge">Risas y misterio</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; text-align: center;">
+        <span class="offline-banner">🟢 Funciona 100% Offline y en Modo Avión</span>
+      </div>
+    </main>
+
+    <!-- VISTA 1: EL ESPÍA -->
+    <section id="view-spyfall" class="view">
+      <!-- Configuración -->
+      <div id="spyfall-setup" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 12px;">🕵️ Configurar Partida</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Se elegirá una ubicación secreta. Todos sabrán dónde están y su rol, excepto el Espía.
+        </p>
+
+        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Tiempo de ronda (minutos):</label>
+        <div class="input-row">
+          <select id="spyfall-time">
+            <option value="5">5 Minutos (Rápido)</option>
+            <option value="6" selected>6 Minutos (Recomendado)</option>
+            <option value="8">8 Minutos (Tranquilo)</option>
+          </select>
+        </div>
+
+        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Número de espías:</label>
+        <div class="input-row">
+          <select id="spyfall-spies">
+            <option value="1" selected>1 Espía (Ideal para 5-6 amigos)</option>
+            <option value="2">2 Espías (Para grupos grandes)</option>
+          </select>
+        </div>
+
+        <div style="margin-top: 10px;">
+          <button class="btn btn-primary" onclick="Spyfall.startReveal()">Comenzar y Pasar Móvil</button>
+        </div>
+      </div>
+
+      <!-- Fase de revelado secreto (Pass & Play) -->
+      <div id="spyfall-reveal" class="card" style="display:none; text-align:center;">
+        <span style="font-size:0.85rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase;">Paso Secreto</span>
+        <h3 id="spyfall-player-turn" style="font-size:1.4rem; margin: 8px 0 16px;">Pasa el móvil a Igor</h3>
+
+        <div id="spyfall-card-box" class="secret-card-container" onclick="Spyfall.toggleCard()">
+          <div id="spyfall-hidden-state">
+            <div class="big-emoji">🔒</div>
+            <p style="font-weight:700; font-size:1.1rem;">Toca para ver tu carta en secreto</p>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Asegúrate de que nadie más mire la pantalla</p>
+          </div>
+          <div id="spyfall-shown-state" style="display:none;">
+            <div id="spyfall-role-content"></div>
+            <p style="font-size:0.75rem; color:var(--accent-amber); margin-top:12px;">Toca de nuevo para ocultar</p>
+          </div>
+        </div>
+
+        <button id="spyfall-next-btn" class="btn btn-secondary" onclick="Spyfall.nextPlayer()" style="display:none;">
+          Siguiente Jugador →
+        </button>
+      </div>
+
+      <!-- Fase de juego activo / Temporizador -->
+      <div id="spyfall-play" class="card" style="display:none;">
+        <div class="timer-box">
+          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">Tiempo Restante</div>
+          <div id="spyfall-timer" class="timer-digits">06:00</div>
+          <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+            <button id="spyfall-pause-btn" class="btn btn-secondary" style="width:auto; padding:8px 18px;" onclick="Spyfall.toggleTimer()">Pausar</button>
+            <button class="btn btn-secondary" style="width:auto; padding:8px 18px;" onclick="Spyfall.showLocationsModal()">Ver Ubicaciones (Guía)</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.05); padding:14px; border-radius:12px; margin-bottom:14px;">
+          <h4 style="font-size:0.9rem; margin-bottom:6px;">💡 Dinámica de preguntas:</h4>
+          <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
+            Un jugador le hace una pregunta a otro por su nombre (ej. <em>"¿Cómo vas vestido hoy?"</em>). El que responde formula la siguiente pregunta a quien quiera (excepto a quien le acaba de preguntar).
+          </p>
+        </div>
+
+        <button class="btn btn-accent" onclick="Spyfall.endGame()">Revelar Espía y Ubicación</button>
+      </div>
+
+      <!-- Resultado final -->
+      <div id="spyfall-result" class="card" style="display:none; text-align:center;">
+        <h2 style="font-size:1.5rem; margin-bottom: 12px;">¡Fin de la Partida!</h2>
+        <div style="margin: 20px 0;">
+          <div style="font-size:0.85rem; color:var(--text-muted);">La ubicación secreta era:</div>
+          <div id="spyfall-res-loc" style="font-size:1.6rem; font-weight:800; color:var(--accent-emerald); margin: 6px 0;"></div>
+        </div>
+        <div style="margin: 20px 0;">
+          <div style="font-size:0.85rem; color:var(--text-muted);">El espía era:</div>
+          <div id="spyfall-res-spy" style="font-size:1.4rem; font-weight:800; color:var(--accent-red); margin: 6px 0;"></div>
+        </div>
+        <button class="btn btn-primary" onclick="App.openGame('spyfall')">Jugar Otra Ronda</button>
+      </div>
+    </section>
+
+    <!-- VISTA 2: EL IMPOSTOR (UNDERCOVER) -->
+    <section id="view-undercover" class="view">
+      <div id="undercover-setup" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 12px;">🎭 Configurar El Impostor</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Los civiles reciben una palabra. El infiltrado recibe una casi idéntica. Mr. White no recibe ninguna.
+        </p>
+        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Incluir a Mr. White (sin palabra):</label>
+        <div class="input-row">
+          <select id="undercover-mrwhite">
+            <option value="yes" selected>Sí (Recomendado para 5-6 jugadores)</option>
+            <option value="no">No (Solo Civiles vs Infiltrado)</option>
+          </select>
+        </div>
+        <button class="btn btn-accent" onclick="Undercover.startReveal()">Repartir Palabras y Pasar</button>
+      </div>
+
+      <div id="undercover-reveal" class="card" style="display:none; text-align:center;">
+        <span style="font-size:0.85rem; color:var(--accent-pink); font-weight:700; text-transform:uppercase;">Palabra Secreta</span>
+        <h3 id="undercover-player-turn" style="font-size:1.4rem; margin: 8px 0 16px;">Pasa el móvil a Igor</h3>
+
+        <div id="undercover-card-box" class="secret-card-container" onclick="Undercover.toggleCard()">
+          <div id="undercover-hidden-state">
+            <div class="big-emoji">🤐</div>
+            <p style="font-weight:700; font-size:1.1rem;">Toca para ver tu palabra</p>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">No dejes que nadie la lea</p>
+          </div>
+          <div id="undercover-shown-state" style="display:none;">
+            <div id="undercover-word-content"></div>
+            <p style="font-size:0.75rem; color:var(--accent-pink); margin-top:12px;">Toca de nuevo para ocultar</p>
+          </div>
+        </div>
+
+        <button id="undercover-next-btn" class="btn btn-secondary" onclick="Undercover.nextPlayer()" style="display:none;">
+          Siguiente Jugador →
+        </button>
+      </div>
+
+      <div id="undercover-play" class="card" style="display:none;">
+        <h3 style="font-size:1.2rem; margin-bottom:8px;">🗣️ ¡Ronda de Palabras!</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
+          Por turnos, cada jugador dice <strong>una única palabra</strong> descriptiva.
+        </p>
+        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:12px; margin-bottom:14px;">
+          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; margin-bottom:4px;">ORDEN DE TURNO:</div>
+          <div id="undercover-turn-order" style="font-size:0.95rem; font-weight:600;"></div>
+        </div>
+        <div style="margin-top:18px;">
+          <h4 style="font-size:0.95rem; margin-bottom:8px;">Eliminar a un sospechoso:</h4>
+          <div id="undercover-elimination-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div id="undercover-result" class="card" style="display:none; text-align:center;">
+        <h2 id="undercover-res-title" style="font-size:1.5rem; margin-bottom: 12px;">Partida Terminada</h2>
+        <div id="undercover-res-body" style="margin: 16px 0; font-size:0.95rem; line-height:1.6;"></div>
+        <button class="btn btn-primary" onclick="App.openGame('undercover')">Otra Partida</button>
+      </div>
+    </section>
+
+    <!-- VISTA 3: WAVELENGTH -->
+    <section id="view-wavelength" class="view">
+      <div id="wavelength-start" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 8px;">📻 Wavelength (Longitud de Onda)</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 16px;">
+          Un jugador es el Psíquico y conoce la posición exacta en el dial. Da una pista y el resto del equipo ajusta la aguja.
+        </p>
+        <div class="stat-row">
+          <div>
+            <div class="eyebrow">Puntuación del equipo</div>
+            <div id="wavelength-score" class="stat-big">0 pts</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="Wavelength.resetScore()">Reiniciar</button>
+        </div>
+        <button class="btn btn-primary" onclick="Wavelength.newRound()">Empezar Nueva Ronda</button>
+      </div>
+
+      <!-- Fase Psíquico -->
+      <div id="wavelength-psychic" class="card" style="display:none; text-align:center;">
+        <span class="pill-warn">👁️ Solo para el psíquico</span>
+        <h3 id="wavelength-psychic-name" class="phase-title">Turno de Igor</h3>
+
+        <div class="dial-panel">
+          <svg id="wave-dial-psychic" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
+          <div class="dial-ends">
+            <span id="wave-spec-left">Extremo A</span>
+            <span id="wave-spec-right">Extremo B</span>
+          </div>
+          <p class="dial-hint">Di en voz alta una pista que caiga en el <strong>4</strong>. ¡Nada de números!</p>
+        </div>
+
+        <button class="btn btn-accent" onclick="Wavelength.passToTeam()">Ya he dado la pista → Pasar al equipo</button>
+      </div>
+
+      <!-- Fase Equipo -->
+      <div id="wavelength-team" class="card" style="display:none; text-align:center;">
+        <h3 class="phase-title">🎯 Turno del Equipo</h3>
+        <p class="phase-sub">Debatid y arrastrad la aguja hasta donde creáis que cae la pista.</p>
+
+        <div class="dial-panel">
+          <svg id="wave-dial-team" class="wave-dial draggable" viewBox="0 0 200 112" aria-hidden="true"></svg>
+          <div class="dial-ends">
+            <span id="wave-team-left">Extremo A</span>
+            <span id="wave-team-right">Extremo B</span>
+          </div>
+          <input type="range" id="wave-slider" min="0" max="100" value="50" class="slider-custom" aria-label="Posición de la aguja" oninput="Wavelength.updateGuess(this.value)">
+        </div>
+
+        <button class="btn btn-success" onclick="Wavelength.revealResult()">¡Fijar aguja y comprobar!</button>
+      </div>
+
+      <!-- Fase Resultado -->
+      <div id="wavelength-result" class="card" style="display:none; text-align:center;">
+        <span id="wave-res-pts" class="wave-pts-chip">+0</span>
+        <h3 id="wave-res-title" class="phase-title">¡3 Puntos!</h3>
+        <div id="wave-res-desc" class="phase-sub"></div>
+
+        <div class="dial-panel">
+          <svg id="wave-dial-result" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
+          <div class="dial-ends">
+            <span id="wave-res-left">Extremo A</span>
+            <span id="wave-res-right">Extremo B</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="Wavelength.newRound()">Siguiente Espectro</button>
+      </div>
+    </section>
+
+    <!-- VISTA 4: TIME'S UP! / MONIKERS -->
+    <section id="view-timesup" class="view">
+      <div id="timesup-setup" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 12px;">⏱️ Time's Up! / Monikers</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          3 rondas con las mismas cartas: Palabras libres, 1 sola palabra, y Mímica. Dividíos en Equipo Azul y Equipo Rojo.
+        </p>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:14px;">
+          <div style="background:rgba(59, 130, 246, 0.2); border:1px solid #3b82f6; padding:12px; border-radius:12px; text-align:center;">
+            <span style="font-size:0.75rem; color:#93c5fd; font-weight:700;">EQUIPO AZUL</span>
+            <div id="timesup-score-blue" style="font-size:1.8rem; font-weight:800; color:#60a5fa;">0</div>
+          </div>
+          <div style="background:rgba(239, 68, 68, 0.2); border:1px solid #ef4444; padding:12px; border-radius:12px; text-align:center;">
+            <span style="font-size:0.75rem; color:#fca5a5; font-weight:700;">EQUIPO ROJO</span>
+            <div id="timesup-score-red" style="font-size:1.8rem; font-weight:800; color:#f87171;">0</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Cartas en la partida:</label>
+          <select id="timesup-deck-size">
+            <option value="20">20 cartas (Partida rápida)</option>
+            <option value="30" selected>30 cartas (Recomendado)</option>
+            <option value="40">40 cartas (Larga)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-warning" onclick="TimesUp.startGame()">Empezar Ronda 1</button>
+      </div>
+
+      <!-- Pantalla de Turno Activo -->
+      <div id="timesup-play" class="card" style="display:none; text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span id="timesup-round-badge" class="badge" style="background:var(--accent-amber); color:black;">RONDA 1: DESCRIPCIÓN</span>
+          <span id="timesup-active-team" class="badge">TURNO AZUL</span>
+        </div>
+
+        <div class="timer-box" style="margin: 10px 0 14px; padding:12px;">
+          <div id="timesup-timer" class="timer-digits">45</div>
+        </div>
+
+        <div style="min-height:120px; background:rgba(0,0,0,0.3); border-radius:16px; display:flex; align-items:center; justify-content:center; padding:16px; margin-bottom:16px;">
+          <h2 id="timesup-word" style="font-size:1.8rem; font-weight:800; color:white;">---</h2>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <button class="btn btn-secondary" style="background:rgba(239,68,68,0.2); border-color:#ef4444;" onclick="TimesUp.passCard()">Pasar ↩</button>
+          <button class="btn btn-success" onclick="TimesUp.correctCard()">¡Acierto! ✓</button>
+        </div>
+      </div>
+
+      <!-- Pantalla de Fin de Turno o Ronda -->
+      <div id="timesup-intermission" class="card" style="display:none; text-align:center;">
+        <h3 id="timesup-inter-title" style="font-size:1.3rem; margin-bottom:8px;">¡Tiempo Agotado!</h3>
+        <p id="timesup-inter-desc" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;">Pasa el móvil al siguiente equipo.</p>
+        <button id="timesup-inter-btn" class="btn btn-primary" onclick="TimesUp.nextTurn()">Comenzar Siguiente Turno</button>
+      </div>
+    </section>
+
+    <!-- VISTA 5: JUST ONE -->
+    <section id="view-justone" class="view">
+      <div id="justone-start" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🎯 Just One (Solo Uno)</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Juego cooperativo. Uno adivina y los demás escriben una pista de una palabra. ¡Las pistas repetidas quedan anuladas!
+        </p>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:12px; border-radius:12px; margin-bottom:16px;">
+          <div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Puntuación (Meta: 13 cartas)</div>
+            <div id="justone-score" style="font-size:1.5rem; font-weight:800; color:var(--accent-emerald);">0 / 13</div>
+          </div>
+          <button class="btn btn-secondary" style="width:auto; padding:6px 12px; font-size:0.75rem;" onclick="JustOne.resetScore()">Reiniciar</button>
+        </div>
+
+        <button class="btn btn-success" onclick="JustOne.newRound()">Comenzar Ronda</button>
+      </div>
+
+      <div id="justone-secret" class="card" style="display:none; text-align:center;">
+        <span class="badge" style="background:var(--accent-amber); color:black; margin-bottom:8px;">EL QUE ADIVINA NO DEBE MIRAR</span>
+        <h3 id="justone-guesser-name" style="font-size:1.2rem; margin:6px 0 12px;">Igor cierra los ojos</h3>
+
+        <div style="background:rgba(0,0,0,0.3); padding:20px; border-radius:16px; margin-bottom:16px;">
+          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Palabra Secreta:</div>
+          <div id="justone-target-word" style="font-size:2rem; font-weight:800; color:var(--accent-emerald); letter-spacing:0.05em; margin:8px 0;">---</div>
+        </div>
+
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
+          Podéis decir/escribir vuestras pistas en un papel o usar el validador automático de duplicados aquí abajo:
+        </p>
+
+        <button class="btn btn-primary" onclick="JustOne.openClueValidator()">Validador Digital de Pistas →</button>
+      </div>
+
+      <div id="justone-validate" class="card" style="display:none;">
+        <h3 style="font-size:1.15rem; margin-bottom:8px;">📝 Introduce las pistas de cada uno:</h3>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">El sistema tachará automáticamente las palabras repetidas o idénticas.</p>
+        <div id="justone-inputs-container" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
+        <button class="btn btn-accent" onclick="JustOne.processClues()">Eliminar Duplicados y Mostrar a quien Adivina</button>
+      </div>
+
+      <div id="justone-reveal" class="card" style="display:none; text-align:center;">
+        <h3 style="font-size:1.3rem; margin-bottom:8px;">👀 ¡Pistas Válidas para Adivinar!</h3>
+        <div id="justone-valid-clues" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:16px 0;"></div>
+        <div id="justone-cancelled-clues" style="font-size:0.8rem; color:var(--accent-red); margin-bottom:16px;"></div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <button class="btn btn-secondary" onclick="JustOne.endRound(false)">Falló ✗</button>
+          <button class="btn btn-success" onclick="JustOne.endRound(true)">¡Acertó! ✓</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 6: ¿QUIÉN ES MÁS PROBABLE QUE...? -->
+    <section id="view-mostlikely" class="view">
+      <div class="card" style="text-align:center;">
+        <div style="display:flex; justify-content:center; gap:6px; margin-bottom:14px;">
+          <button class="badge" id="filter-all" onclick="MostLikely.setFilter('all')">Todos</button>
+          <button class="badge" id="filter-viaje" onclick="MostLikely.setFilter('viaje')">Viaje</button>
+          <button class="badge" id="filter-amigos" onclick="MostLikely.setFilter('amigos')">Amigos</button>
+          <button class="badge" id="filter-fiesta" onclick="MostLikely.setFilter('fiesta')">Fiesta</button>
+        </div>
+
+        <div style="min-height:160px; background:rgba(0,0,0,0.3); border-radius:18px; padding:20px; display:flex; align-items:center; justify-content:center; margin-bottom:20px;">
+          <p id="mostlikely-text" style="font-size:1.3rem; font-weight:700; line-height:1.4;">Toca el botón para sacar una pregunta</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button id="mostlikely-countdown-btn" class="btn btn-accent" onclick="MostLikely.countdown()">
+            ⏱️ A la de 3... ¡SEÑALAD!
+          </button>
+          <button class="btn btn-primary" onclick="MostLikely.nextCard()">
+            Siguiente Pregunta 🎲
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 7: SMART 10 -->
+    <section id="view-smart10" class="view">
+      <!-- Pantalla de Inicio / Marcador Global -->
+      <div id="smart10-setup" class="card">
+        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🔟 Smart 10 (Las 10 Tapas)</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Por turnos, levanta una tapa si crees que es correcta (+1 pt). Si fallas, <strong>pierdes todos los puntos ganados esta ronda</strong>. ¡Pasa a tiempo para asegurarlos!
+        </p>
+
+        <!-- Marcador General -->
+        <div style="background:rgba(255,255,255,0.05); border-radius:14px; padding:12px; margin-bottom:16px;">
+          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase; margin-bottom:6px;">Marcador de la Partida</div>
+          <div id="smart10-leaderboard" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="Smart10.startCard()">Sacar Tarjeta y Jugar Ronda</button>
+      </div>
+
+      <!-- Pantalla de Juego de la Tarjeta Actual -->
+      <div id="smart10-play" class="card" style="display:none;">
+        <!-- Tarjeta de Pregunta Central -->
+        <div style="background:linear-gradient(135deg, rgba(20, 184, 166, 0.2), rgba(99, 102, 241, 0.15)); border:1px solid rgba(20, 184, 166, 0.35); border-radius:16px; padding:16px; text-align:center; margin-bottom:14px;">
+          <span id="smart10-category" class="badge" style="background:#14b8a6; color:black; margin-bottom:6px;">Categoría</span>
+          <h3 id="smart10-question" style="font-size:1.25rem; font-weight:800; color:white; line-height:1.3;">Pregunta...</h3>
+          <div id="smart10-instruction" style="font-size:0.8rem; color:var(--accent-amber); font-weight:600; margin-top:8px;"></div>
+        </div>
+
+        <!-- Banner de Turno Activo y Push-Your-Luck -->
+        <div style="background:rgba(0,0,0,0.3); border-radius:14px; padding:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Turno de:</div>
+            <div id="smart10-active-player" style="font-size:1.2rem; font-weight:800; color:var(--accent-amber);">Igor</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">En juego:</div>
+            <div id="smart10-round-pot" style="font-size:1.2rem; font-weight:800; color:var(--accent-emerald);">🪙 0 pts</div>
+          </div>
+        </div>
+
+        <!-- Estado de los Jugadores en la Ronda -->
+        <div id="smart10-players-strip" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;"></div>
+
+        <!-- Botón de Pasar Turno -->
+        <button id="smart10-pass-btn" class="btn btn-secondary" style="margin-bottom:14px; border-color:var(--accent-emerald);" onclick="Smart10.passTurn()">
+          🛡️ Pasar y asegurar mis puntos
+        </button>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin-bottom:10px;">
+          Toca una tapa disponible para resolver:
+        </p>
+
+        <!-- Las 10 Ranuras -->
+        <div id="smart10-slots" class="smart10-slots-grid"></div>
+      </div>
+
+      <!-- Resumen de Fin de Ronda -->
+      <div id="smart10-round-summary" class="card" style="display:none; text-align:center;">
+        <h3 style="font-size:1.4rem; font-weight:800; margin-bottom:8px;">¡Fin de la Ronda!</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Se han sumado los puntos asegurados al marcador general.</p>
+
+        <div id="smart10-round-gains" style="background:rgba(255,255,255,0.05); border-radius:14px; padding:14px; margin-bottom:16px;"></div>
+
+        <button class="btn btn-primary" onclick="Smart10.startCard()">Siguiente Tarjeta ➔</button>
+      </div>
+    </section>
+
+    <!-- VISTA 8: ACERTIJOS Y DILEMAS TED-ED -->
+    <section id="view-riddles" class="view">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span id="riddle-tag" class="badge" style="background:#8b5cf6; color:white;">TED-ED</span>
+          <span id="riddle-difficulty" class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24;">Dificultad</span>
+        </div>
+
+        <h2 id="riddle-title" style="font-size:1.35rem; font-weight:800; margin-bottom:12px; color:white;">Título del Acertijo</h2>
+
+        <!-- Premisa / Historia -->
+        <div style="background:rgba(0,0,0,0.3); border-radius:14px; padding:16px; margin-bottom:16px; line-height:1.55; font-size:0.92rem;" id="riddle-premise">
+          Cargando dilema...
+        </div>
+
+        <!-- Pistas Progresivas -->
+        <div style="margin-bottom:16px;">
+          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; margin-bottom:8px;">💡 Pistas Progresivas para Debatir:</div>
+          <div id="riddle-hints-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- Botón de Solución -->
+        <button id="riddle-btn-reveal" class="btn btn-secondary" style="border-color:#8b5cf6; margin-bottom:12px;" onclick="Riddles.toggleSolution()">
+          🔓 Revelar Solución y Razonamiento Lógico
+        </button>
+
+        <div id="riddle-solution-box" style="display:none; background:rgba(139, 92, 246, 0.12); border:1px solid #8b5cf6; border-radius:14px; padding:16px; margin-bottom:16px; font-size:0.9rem; line-height:1.55;">
+          <div style="font-weight:800; color:#c4b5fd; font-size:1.05rem; margin-bottom:8px;">Solución Explicada:</div>
+          <div id="riddle-solution-content"></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="Riddles.nextRiddle()">
+          Siguiente Acertijo ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 9: BLACK STORIES -->
+    <section id="view-blackstories" class="view">
+      <div class="card">
+        <div style="background:rgba(225, 29, 72, 0.15); border:1px solid rgba(225, 29, 72, 0.4); border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+          <span style="font-size:1.3rem;">👁️</span>
+          <div style="font-size:0.78rem; color:#fca5a5; font-weight:600;">
+            <strong>SOLO EL NARRADOR MIRA ESTA PANTALLA.</strong> Los demás amigos hacen preguntas de Sí o No.
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h2 id="bs-title" style="font-size:1.3rem; font-weight:800;">El Enigma</h2>
+          <span id="bs-difficulty" class="badge" style="background:#e11d48; color:white;">Misterio</span>
+        </div>
+
+        <!-- Historia para leer a los amigos -->
+        <div style="background:rgba(0,0,0,0.4); border-radius:14px; padding:16px; margin-bottom:16px;">
+          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase; margin-bottom:4px;">📖 Lee en voz alta al grupo:</div>
+          <div id="bs-premise" style="font-size:1.1rem; font-weight:700; line-height:1.45; color:white;"></div>
+        </div>
+
+        <!-- Botones de Respuesta Rápida con Sonidos -->
+        <div style="background:rgba(255,255,255,0.05); border-radius:14px; padding:12px; margin-bottom:16px;">
+          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; text-align:center;">Respuestas del Narrador (con sonido):</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px;">
+            <button class="btn btn-success" style="padding:10px 6px; font-size:0.85rem;" onclick="BlackStories.answerYes()">✓ SÍ</button>
+            <button class="btn btn-secondary" style="padding:10px 6px; font-size:0.85rem; border-color:var(--accent-red); color:#fca5a5;" onclick="BlackStories.answerNo()">✗ NO</button>
+            <button class="btn btn-secondary" style="padding:10px 4px; font-size:0.75rem;" onclick="BlackStories.answerIrrelevant()">🤷 NO IMPORTA</button>
+          </div>
+        </div>
+
+        <!-- Solución Secreta Oculta -->
+        <div style="margin-bottom:16px;">
+          <button id="bs-btn-reveal" class="btn btn-secondary" style="border-color:#e11d48; margin-bottom:10px;" onclick="BlackStories.toggleSolution()">
+            👁️ Tocar para leer la solución secreta
+          </button>
+
+          <div id="bs-solution-box" style="display:none; background:rgba(225, 29, 72, 0.12); border:1px solid #e11d48; border-radius:14px; padding:16px; font-size:0.9rem; line-height:1.5;">
+            <div style="font-weight:800; color:#fda4af; font-size:1rem; margin-bottom:6px;">🕵️ Lo que ocurrió en realidad:</div>
+            <div id="bs-solution-content" style="margin-bottom:12px;"></div>
+            
+            <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; margin-bottom:4px;">💡 Pistas clave por si se atascan:</div>
+            <div id="bs-hints-list" style="font-size:0.82rem; color:#cbd5e1;"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="BlackStories.nextStory()">
+          ¡Misterio Resuelto! Siguiente Historia ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- MODAL DE REGLAS -->
+    <div id="modal-rules" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modal-rules-title">Reglas del Juego</h3>
+          <button class="icon-btn" onclick="App.closeRules()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-rules-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE AMIGOS -->
+    <div id="modal-friends" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>👥 Amigos del Grupo</h3>
+          <button class="icon-btn" onclick="App.closeFriends()">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Configura los nombres de los 5-6 amigos para personalizar todos los juegos:</p>
+          <div class="input-row">
+            <input type="text" id="new-friend-input" placeholder="Nombre (ej. Laura)">
+            <button class="btn btn-primary" style="width:auto; padding:0 18px;" onclick="App.addFriend()">Añadir</button>
+          </div>
+          <div class="tag-list" id="friends-tags-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL GASTO / PAGO -->
+    <div id="modal-gasto" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modal-gasto-title">Nuevo gasto</h3>
+          <button class="icon-btn" onclick="Gastos.closeMov()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-gasto-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL GRUPO DE GASTOS -->
+    <div id="modal-gastos-grupo" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>👥 Grupo de gastos</h3>
+          <button class="icon-btn" onclick="Gastos.closeGroupModal()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-gastos-grupo-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE GUÍA DE UBICACIONES (SPYFALL) -->
+    <div id="modal-locations" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📍 Lista de Ubicaciones Posibles</h3>
+          <button class="icon-btn" onclick="Spyfall.closeLocationsModal()">✕</button>
+        </div>
+        <div class="modal-body" id="locations-list-body" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="sound.js"></script>
+  <script src="data.js"></script>
+  <script src="gastos.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.log('SW error:', err));
+      });
+    }
+  </script>
+</body>
+</html>
