@@ -4,6 +4,7 @@ Juegos de fiesta y viaje (El Espía, Impostor, Wavelength, Time's Up, Just One, 
 
 - Web: https://juegos.canteraslife.com
 - HTML/CSS/JS estático, sin build. Funciona offline con service worker (`sw.js`).
+- **When I Dream** vive aparte en `whenidream/` (app propia, ES/EN). Sus archivos van con `?v=…` en `whenidream/index.html` e `i18n.js`: súbelo junto a `CACHE_NAME` cuando lo cambies.
 - Contenido de los juegos: `data.js`. Lógica: `app.js`. Gastos: `gastos.js` + `gastos.css` (datos en Supabase vía RPC).
 
 ## Al publicar cambios

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v14';
+const CACHE_NAME = 'party-games-hub-v15';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,7 +9,23 @@ const ASSETS_TO_CACHE = [
   './gastos.js',
   './gastos.css',
   './app.js',
-  './manifest.json'
+  './manifest.json',
+  // When I Dream (también sin internet)
+  './whenidream/',
+  './whenidream/index.html',
+  './whenidream/favicon.svg',
+  './whenidream/css/styles.css',
+  './whenidream/js/i18n.js',
+  './whenidream/js/words.js',
+  './whenidream/js/tips.js',
+  './whenidream/js/gameState.js',
+  './whenidream/js/timer.js',
+  './whenidream/js/scoring.js',
+  './whenidream/js/sounds.js',
+  './whenidream/js/screens.js',
+  './whenidream/js/app.js',
+  './whenidream/locales/es.json',
+  './whenidream/locales/en.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   // Solo se cachean los archivos de la propia web; las llamadas a la API de gastos van siempre a la red
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
@@ -44,7 +60,9 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       }).catch(() => {
         // Fallback offline
-        return caches.match('./index.html');
+        return new URL(event.request.url).pathname.includes('/whenidream/')
+          ? caches.match('./whenidream/index.html')
+          : caches.match('./index.html');
       });
     })
   );
