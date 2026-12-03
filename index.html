@@ -171,6 +171,32 @@
             </div>
           </div>
         </div>
+        <!-- 12. 4 en raya -->
+        <div class="game-item cuatro" data-cats="dos solo" onclick="App.openGame('cuatro')">
+          <div class="game-icon-box">🔴</div>
+          <div class="game-info">
+            <div class="game-title">4 en raya <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">Deja caer tus fichas y junta cuatro seguidas antes que el otro.</div>
+            <div class="game-badges">
+              <span class="badge">2 jug.</span>
+              <span class="badge">Contra el móvil</span>
+              <span class="badge">Sin internet</span>
+            </div>
+          </div>
+        </div>
+        <!-- 13. 3 en raya infinito -->
+        <div class="game-item tres" data-cats="dos solo" onclick="App.openGame('tres')">
+          <div class="game-icon-box">♾️</div>
+          <div class="game-info">
+            <div class="game-title">3 en raya infinito <span class="badge hot">NUEVO</span></div>
+            <div class="game-desc">Solo tienes 3 fichas: al poner la cuarta, desaparece la más antigua. Nunca hay empate.</div>
+            <div class="game-badges">
+              <span class="badge">2 jug.</span>
+              <span class="badge">Contra el móvil</span>
+              <span class="badge">Partidas de 1 minuto</span>
+            </div>
+          </div>
+        </div>
         <!-- 11. When I Dream -->
         <div class="game-item whenidream" data-cats="grupo" onclick="location.href='whenidream/'">
           <div class="game-icon-box">🌙</div>
@@ -772,6 +798,9 @@
       </div>
     </section>
 
+    <section id="view-cuatro" class="view"><div id="cuatro-root"></div></section>
+    <section id="view-tres" class="view"><div id="tres-root"></div></section>
+
     <!-- MODAL DE REGLAS -->
     <div id="modal-rules" class="modal-overlay">
       <div class="modal-content">
@@ -817,6 +846,7 @@
   <script src="sound.js"></script>
   <script src="data.js"></script>
   <script src="logic.js"></script>
+  <script src="tablero.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

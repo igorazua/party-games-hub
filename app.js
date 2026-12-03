@@ -222,6 +222,26 @@ const App = {
                  <li>¡El primero en descubrir la explicación exacta gana la ronda!</li>
                </ul>`
       },
+      cuatro: {
+        title: "Reglas: 4 en raya",
+        body: `<p><strong>Objetivo:</strong> juntar cuatro fichas de tu color seguidas, en horizontal, vertical o diagonal.</p>
+               <ul>
+                 <li>Por turnos, toca una columna: la ficha cae hasta el hueco libre más bajo.</li>
+                 <li>Si se llena el tablero sin cuatro en raya, es empate.</li>
+                 <li>En cada partida empieza el otro jugador. Contra el móvil puedes elegir Fácil, Normal o Difícil.</li>
+                 <li><strong>Deshacer</strong> quita la última jugada (contra el móvil, también la suya).</li>
+               </ul>`
+      },
+      tres: {
+        title: "Reglas: 3 en raya infinito",
+        body: `<p><strong>Objetivo:</strong> hacer tres en raya en un tablero de 3×3.</p>
+               <ul>
+                 <li>Cada jugador solo puede tener <strong>3 fichas</strong> en el tablero.</li>
+                 <li>Cuando pones la cuarta, <strong>desaparece tu ficha más antigua</strong>. La que se va a ir parpadea antes de tu jugada.</li>
+                 <li>Por eso no hay empates por tablero lleno: hay que pensar qué ficha vas a perder.</li>
+                 <li>Si la partida se alarga mucho, podéis acordar tablas.</li>
+               </ul>`
+      },
       logic: {
         title: "Reglas: Lógica y Series",
         body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
@@ -239,7 +259,7 @@ const App = {
 
     const current = rules[this.currentGame] || {
       title: "Party Games Hub",
-      body: "<p>Una colección de 10 juegos ideales para viajar con 5-6 amigos. Diseñado para jugarse en un solo móvil, sin necesidad de conexión a internet.</p>"
+      body: "<p>Una colección de juegos ideales para viajar con 5-6 amigos. Diseñado para jugarse en un solo móvil, sin necesidad de conexión a internet.</p>"
     };
 
     titleEl.textContent = current.title;
@@ -274,7 +294,9 @@ const App = {
       smart10: "Smart 10",
       riddles: "Acertijos Lógicos",
       blackstories: "Black Stories",
-      logic: "Lógica y Series"
+      logic: "Lógica y Series",
+      cuatro: "4 en raya",
+      tres: "3 en raya infinito"
     };
     document.getElementById("app-title").textContent = titles[gameId] || "Party Hub";
     document.getElementById("app-subtitle").textContent = "En Juego";
@@ -296,6 +318,8 @@ const App = {
     if (gameId === 'riddles') Riddles.init();
     if (gameId === 'blackstories') BlackStories.init();
     if (gameId === 'logic') Logic.init();
+    if (gameId === 'cuatro') Cuatro.init();
+    if (gameId === 'tres') Tres.init();
   },
 
   // Baraja un array en el sitio (Fisher-Yates) y lo devuelve

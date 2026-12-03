@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v16';
+const CACHE_NAME = 'party-games-hub-v17';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS_TO_CACHE = [
   './logic.js',
   './gastos.js',
   './gastos.css',
+  './tablero.js',
   './app.js',
   './manifest.json',
   './gastos/',
