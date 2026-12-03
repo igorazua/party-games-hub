@@ -1347,46 +1347,87 @@ const Smart10 = {
   scores: {}, // Puntuaciones permanentes de la partida { [nombre]: puntos }
   availableCards: [],
   currentCard: null,
-  revealedSlots: {}, // { [slotIdx]: { guessedCorrectly: bool, userGuess: bool, auto: bool } }
-  selectedSlotForGuess: null, // slotIdx currently pending confirmation
+  revealedSlots: {}, // { [slotIdx]: { guessedCorrectly: bool, auto: bool } }
+  selectedSlotForGuess: null, // tapa abierta pendiente de respuesta
+  justRevealed: null, // tapa recién destapada (para animarla una sola vez)
   playerStatus: {}, // { [nombre]: { pot: 0, status: 'active' | 'passed' | 'eliminated' } }
   turnOrder: [],
   currentTurnIdx: 0,
   cardRotationIdx: 0,
+  difficulty: 'mezcla', // 'facil' | 'dificil' | 'mezcla'
+  HARD_PREFIX: '🔥 Difícil · ',
+
+  esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  },
+
+  isHard(card) { return (card.category || '').startsWith(this.HARD_PREFIX); },
+
+  deckFor(diff) {
+    const all = (window.GAMES_DATA && GAMES_DATA.smart10 && GAMES_DATA.smart10.cards) || [];
+    if (diff === 'mezcla') return all.slice();
+    const hard = diff === 'dificil';
+    return all.filter(c => this.isHard(c) === hard);
+  },
 
   init() {
-    // Inicializar o conservar puntuaciones
     App.friends.forEach(p => {
       if (this.scores[p] === undefined) this.scores[p] = 0;
     });
+    try {
+      const d = localStorage.getItem('smart10_difficulty');
+      if (['facil', 'dificil', 'mezcla'].includes(d)) this.difficulty = d;
+    } catch (e) {}
 
     document.getElementById("smart10-setup").style.display = "block";
     document.getElementById("smart10-play").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "none";
 
+    this.renderDifficulty();
     this.renderLeaderboard();
+  },
+
+  setDifficulty(d) {
+    if (!['facil', 'dificil', 'mezcla'].includes(d)) return;
+    if (d !== this.difficulty) {
+      window.sound.playClick();
+      this.difficulty = d;
+      this.availableCards = []; // se vuelve a barajar con la nueva dificultad
+      try { localStorage.setItem('smart10_difficulty', d); } catch (e) {}
+    }
+    this.renderDifficulty();
+  },
+
+  renderDifficulty() {
+    document.querySelectorAll('#smart10-difficulty [data-diff]').forEach(b => {
+      const on = b.dataset.diff === this.difficulty;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const small = b.querySelector('small');
+      if (small) small.textContent = `${this.deckFor(b.dataset.diff).length} tarjetas`;
+    });
   },
 
   renderLeaderboard() {
     const container = document.getElementById("smart10-leaderboard");
     if (!container) return;
-    container.innerHTML = App.friends.map(p => `
-      <div style="background:rgba(15, 23, 42, 0.06); padding:8px 12px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-weight:700; font-size:0.9rem;">${p}</span>
-        <span style="font-weight:800; color:var(--accent-cyan); font-size:1.1rem;">${this.scores[p] || 0} pts</span>
-      </div>
+    const rows = App.friends.map(p => ({ p, v: this.scores[p] || 0 })).sort((a, b) => b.v - a.v);
+    const top = rows.length ? rows[0].v : 0;
+    container.innerHTML = rows.map(r => `
+      <li class="${top > 0 && r.v === top ? 'lead' : ''}"><span class="n">${this.esc(r.p)}</span><span class="v">${r.v} pts</span></li>
     `).join('');
   },
 
   startCard() {
     window.sound.playClick();
     if (!this.availableCards || this.availableCards.length === 0) {
-      this.availableCards = [...GAMES_DATA.smart10.cards].sort(() => Math.random() - 0.5);
+      this.availableCards = this.deckFor(this.difficulty).sort(() => Math.random() - 0.5);
     }
 
     this.currentCard = this.availableCards.pop();
     this.revealedSlots = {};
     this.selectedSlotForGuess = null;
+    this.justRevealed = null;
 
     // Rotar el primer jugador que empieza la tarjeta
     const friends = [...App.friends];
@@ -1398,21 +1439,24 @@ const Smart10 = {
     this.turnOrder.forEach(p => {
       this.playerStatus[p] = { pot: 0, status: 'active' };
     });
-
     this.currentTurnIdx = 0;
 
     document.getElementById("smart10-setup").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "none";
     document.getElementById("smart10-play").style.display = "block";
 
-    document.getElementById("smart10-category").textContent = this.currentCard.category || "General";
+    const cat = this.currentCard.category || "General";
+    const hard = this.isHard(this.currentCard);
+    document.getElementById("smart10-category").textContent = hard ? cat.slice(this.HARD_PREFIX.length) : cat;
+    const lvl = document.getElementById("smart10-level");
+    if (lvl) lvl.hidden = !hard;
     document.getElementById("smart10-question").textContent = this.currentCard.question;
     const instEl = document.getElementById("smart10-instruction");
     if (instEl) {
       if (this.currentCard.type === "open") {
-        instEl.textContent = this.currentCard.instruction || "💡 Di tu respuesta en voz alta y levanta la tapa para comprobar si has acertado.";
+        instEl.textContent = this.currentCard.instruction || "Di tu respuesta en voz alta y destapa para comprobarla.";
       } else {
-        instEl.textContent = this.currentCard.instruction || "💡 Toca una tapa y elige tu respuesta (Verdadero/Falso o Sí/No).";
+        instEl.textContent = this.currentCard.instruction || "Toca una tapa y elige qué crees que pone debajo.";
       }
     }
 
@@ -1425,39 +1469,31 @@ const Smart10 = {
     const data = this.playerStatus[activePlayer];
 
     document.getElementById("smart10-active-player").textContent = activePlayer;
-    document.getElementById("smart10-round-pot").textContent = `🪙 +${data.pot} pts`;
+    const potEl = document.getElementById("smart10-round-pot");
+    const newPot = `+${data.pot}`;
+    potEl.classList.remove('bump');
+    if (potEl.textContent !== newPot && data.pot > 0) { void potEl.offsetWidth; potEl.classList.add('bump'); }
+    potEl.textContent = newPot;
 
     const passBtn = document.getElementById("smart10-pass-btn");
     if (data.pot > 0) {
-      passBtn.textContent = `🛡️ Pasar y asegurar mis +${data.pot} pts`;
-      passBtn.className = "btn btn-success";
+      passBtn.textContent = `Pasar y guardar mis ${data.pot} pts`;
+      passBtn.className = "btn btn-success s10-pass";
     } else {
-      passBtn.textContent = `🛡️ Pasar turno sin arriesgar (0 pts)`;
-      passBtn.className = "btn btn-secondary";
+      passBtn.textContent = `Pasar sin arriesgar (0 pts)`;
+      passBtn.className = "btn btn-secondary s10-pass";
     }
 
-    // Renderizar tira de estado de los jugadores
+    // Marcador de la tarjeta: puntos en juego y estado de cada jugador
     const strip = document.getElementById("smart10-players-strip");
     strip.innerHTML = this.turnOrder.map(p => {
       const st = this.playerStatus[p];
-      let cls = "smart10-player-chip";
-      let statusIcon = "🎲";
-      if (p === activePlayer) {
-        cls += " active";
-        statusIcon = "👉";
-      } else if (st.status === 'passed') {
-        cls += " passed";
-        statusIcon = "🛡️";
-      } else if (st.status === 'eliminated') {
-        cls += " eliminated";
-        statusIcon = "✗";
-      }
-      return `
-        <div class="${cls}">
-          <span>${statusIcon} ${p}</span>
-          <span>(+${st.pot})</span>
-        </div>
-      `;
+      let cls = "s10-row", state = "Sigue en juego";
+      if (p === activePlayer) { cls += " is-turn"; state = "Le toca"; }
+      else if (st.status === 'passed') { cls += " is-passed"; state = st.pot > 0 ? "Ha pasado y los guarda" : "Ha pasado"; }
+      else if (st.status === 'eliminated') { cls += " is-out"; state = "Eliminado"; }
+      const pot = st.status === 'eliminated' ? '0' : `+${st.pot}`;
+      return `<li class="${cls}"><span class="s10-row-name">${this.esc(p)}</span><span class="s10-row-pot">${pot}</span><span class="s10-row-state">${state}</span></li>`;
     }).join('');
   },
 
@@ -1466,146 +1502,71 @@ const Smart10 = {
     container.innerHTML = "";
 
     const isOpen = (this.currentCard.type === "open");
-    const yesLabel = this.currentCard.yesText || "SÍ / VERDADERO";
-    const noLabel = this.currentCard.noText || "NO / FALSO";
-    const activePlayer = this.turnOrder[this.currentTurnIdx];
+    const yesLabel = this.esc(this.currentCard.yesText || "Sí / Verdadero");
+    const noLabel = this.esc(this.currentCard.noText || "No / Falso");
+    const activePlayer = this.esc(this.turnOrder[this.currentTurnIdx]);
 
     this.currentCard.options.forEach((opt, idx) => {
       const slotData = this.revealedSlots[idx];
       const isRevealed = slotData !== undefined;
       const isSelected = this.selectedSlotForGuess === idx;
+      const label = this.esc(opt.label);
+      const answerText = this.esc(opt.answer || (opt.correct ? (this.currentCard.yesText || "Sí / Verdadero") : (this.currentCard.noText || "No / Falso")));
+      const detail = opt.detail ? `<span class="s10-detail">${this.esc(opt.detail)}</span>` : '';
       const slot = document.createElement("div");
 
-      if (!isRevealed) {
-        if (!isSelected) {
-          slot.className = "smart10-slot unrevealed";
-          slot.innerHTML = `
-            <div style="display:flex; align-items:center;">
-              <div class="smart10-slot-num">${idx + 1}</div>
-              <div class="smart10-slot-label">${opt.label}</div>
-            </div>
-            <div class="smart10-slot-cover">❓ ${isOpen ? "Destapar" : "Tocar"}</div>
-          `;
-          slot.onclick = () => this.selectSlot(idx);
+      if (!isRevealed && !isSelected) {
+        slot.className = "s10-slot is-closed";
+        slot.setAttribute("role", "button");
+        slot.tabIndex = 0;
+        slot.setAttribute("aria-label", `Tapa ${idx + 1}: ${opt.label}`);
+        slot.innerHTML = `
+          <span class="s10-num">${idx + 1}</span>
+          <span class="s10-label">${label}</span>
+          <span class="s10-cover">${isOpen ? "Destapar" : "Responder"}</span>`;
+        slot.onclick = () => this.selectSlot(idx);
+        slot.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.selectSlot(idx); } };
+      } else if (!isRevealed) {
+        slot.className = "s10-slot is-open";
+        const head = `
+          <div class="s10-open-head">
+            <span class="s10-num">${idx + 1}</span>
+            <span class="s10-label">${label}</span>
+            <button type="button" class="s10-close" onclick="Smart10.cancelSelection()">Cerrar</button>
+          </div>`;
+        if (isOpen) {
+          // Pregunta abierta: se ve la respuesta y el grupo decide si acertó
+          slot.innerHTML = head + `
+          <div class="s10-reveal"><small>Debajo de la tapa pone</small><strong>${answerText}</strong>${detail}</div>
+          <p class="s10-ask">¿Acertó <strong>${activePlayer}</strong> lo que dijo en voz alta?</p>
+          <div class="s10-choices judge">
+            <button type="button" class="s10-yes" onclick="Smart10.resolveSlot(${idx}, true)">Sí, acertó (+1)</button>
+            <button type="button" class="s10-no" onclick="Smart10.resolveSlot(${idx}, false)">No, falló</button>
+          </div>`;
         } else {
-          // Ranura seleccionada
-          slot.className = "smart10-slot";
-          slot.style.borderColor = "var(--accent-amber)";
-          slot.style.background = "rgba(255, 138, 0, 0.12)";
-          slot.style.flexDirection = "column";
-          slot.style.alignItems = "stretch";
-          slot.style.gap = "10px";
-
-          if (isOpen) {
-            // PREGUNTA ABIERTA: Muestra la respuesta oculta y pregunta si el jugador acertó
-            const answerText = opt.answer || (opt.correct ? yesLabel : noLabel);
-            slot.innerHTML = `
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div style="display:flex; align-items:center;">
-                  <div class="smart10-slot-num" style="background:var(--accent-amber); color:black;">${idx + 1}</div>
-                  <div class="smart10-slot-label" style="font-size:1.05rem;">${opt.label}</div>
-                </div>
-                <span style="font-size:0.75rem; color:var(--text-muted); cursor:pointer;" onclick="event.stopPropagation(); Smart10.cancelSelection()">✕ Cerrar</span>
-              </div>
-              
-              <div style="text-align:center; padding:10px; background:rgba(10, 132, 232, 0.15); border:1px solid rgba(10, 132, 232, 0.4); border-radius:12px;">
-                <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">Respuesta Oculta:</div>
-                <div style="font-size:1.3rem; font-weight:800; color:var(--accent-cyan);">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.75rem; color:#475569; margin-top:4px;">${opt.detail}</div>` : ''}
-              </div>
-
-              <div style="font-size:0.78rem; color:var(--text-muted); text-align:center;">
-                ¿Acertó <strong>${activePlayer}</strong> lo que dijo en voz alta?
-              </div>
-
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                <button class="btn btn-success" style="padding:10px; font-size:0.85rem;" onclick="event.stopPropagation(); Smart10.resolveSlot(${idx}, true)">
-                  ✓ Sí, he acertado (+1 pt)
-                </button>
-                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#b91c1c;" onclick="event.stopPropagation(); Smart10.resolveSlot(${idx}, false)">
-                  💥 No, he fallado
-                </button>
-              </div>
-            `;
-          } else {
-            // PREGUNTA DE ELECCIÓN BINARIA: Elige Sí/No o Verdadero/Falso
-            slot.innerHTML = `
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div style="display:flex; align-items:center;">
-                  <div class="smart10-slot-num" style="background:var(--accent-amber); color:black;">${idx + 1}</div>
-                  <div class="smart10-slot-label" style="font-size:1.05rem;">${opt.label}</div>
-                </div>
-                <span style="font-size:0.75rem; color:var(--text-muted); cursor:pointer;" onclick="event.stopPropagation(); Smart10.cancelSelection()">✕ Cancelar</span>
-              </div>
-              <div style="font-size:0.75rem; color:var(--text-muted); text-align:center;">¿Qué crees que pone debajo de la tapa?</div>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                <button class="btn btn-success" style="padding:10px; font-size:0.85rem;" onclick="event.stopPropagation(); Smart10.makeGuess(${idx}, true)">
-                  ✓ ${yesLabel}
-                </button>
-                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#b91c1c;" onclick="event.stopPropagation(); Smart10.makeGuess(${idx}, false)">
-                  ✗ ${noLabel}
-                </button>
-              </div>
-            `;
-          }
+          // Elección binaria: Sí/No o Verdadero/Falso
+          slot.innerHTML = head + `
+          <p class="s10-ask">¿Qué crees que pone debajo de la tapa?</p>
+          <div class="s10-choices">
+            <button type="button" class="s10-yes" onclick="Smart10.makeGuess(${idx}, true)">${yesLabel}</button>
+            <button type="button" class="s10-no" onclick="Smart10.makeGuess(${idx}, false)">${noLabel}</button>
+          </div>`;
         }
       } else {
-        // Ranura ya resuelta / revelada
-        const isCorrect = slotData.guessedCorrectly;
-        const answerText = opt.answer || (opt.correct ? yesLabel : noLabel);
-
-        if (slotData.auto) {
-          // Destapada automáticamente al terminar la ronda
-          slot.className = "smart10-slot";
-          slot.style.opacity = "0.75";
-          slot.innerHTML = `
-            <div style="display:flex; align-items:center;">
-              <div class="smart10-slot-num" style="background:rgba(15, 23, 42, 0.1);">${idx + 1}</div>
-              <div>
-                <div class="smart10-slot-label">${opt.label}</div>
-                <div style="font-size:0.78rem; font-weight:700; color:var(--accent-cyan); margin-top:2px;">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#475569; margin-top:1px;">${opt.detail}</div>` : ''}
-              </div>
-            </div>
-            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-align:right;">
-              NO DESTAPADA
-            </div>
-          `;
-        } else if (isCorrect) {
-          slot.className = "smart10-slot revealed-correct";
-          slot.innerHTML = `
-            <div style="display:flex; align-items:center;">
-              <div class="smart10-slot-num">✓</div>
-              <div>
-                <div class="smart10-slot-label">${opt.label}</div>
-                <div style="font-size:0.82rem; font-weight:700; color:#047857; margin-top:2px;">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#047857; margin-top:1px;">${opt.detail}</div>` : ''}
-              </div>
-            </div>
-            <div style="font-size:0.8rem; font-weight:800; color:#047857; text-align:right;">
-              ¡ACIERTO!
-            </div>
-          `;
-        } else {
-          slot.className = "smart10-slot revealed-wrong";
-          slot.innerHTML = `
-            <div style="display:flex; align-items:center;">
-              <div class="smart10-slot-num">💥</div>
-              <div>
-                <div class="smart10-slot-label">${opt.label}</div>
-                <div style="font-size:0.82rem; font-weight:700; color:#b91c1c; margin-top:2px;">Era: ${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#b91c1c; margin-top:1px;">${opt.detail}</div>` : ''}
-              </div>
-            </div>
-            <div style="font-size:0.8rem; font-weight:800; color:#b91c1c; text-align:right;">
-              ¡FALLO!
-            </div>
-          `;
-        }
+        let kind, num, verdict, answer;
+        if (slotData.auto) { kind = "is-auto"; num = idx + 1; verdict = "Sin destapar"; answer = answerText; }
+        else if (slotData.guessedCorrectly) { kind = "is-right"; num = "✓"; verdict = "Acierto"; answer = answerText; }
+        else { kind = "is-wrong"; num = "✗"; verdict = "Fallo"; answer = `Era: ${answerText}`; }
+        slot.className = `s10-slot ${kind}${this.justRevealed === idx ? ' flip' : ''}`;
+        slot.innerHTML = `
+          <span class="s10-num">${num}</span>
+          <span class="s10-body"><span class="s10-label">${label}</span><span class="s10-answer">${answer}</span>${detail}</span>
+          <span class="s10-verdict">${verdict}</span>`;
       }
 
       container.appendChild(slot);
     });
+    this.justRevealed = null;
   },
 
   selectSlot(idx) {
@@ -1622,13 +1583,14 @@ const Smart10 = {
 
   makeGuess(slotIdx, userGuess) {
     const opt = this.currentCard.options[slotIdx];
-    const isSuccess = (userGuess === opt.correct);
-    this.resolveSlot(slotIdx, isSuccess);
+    this.resolveSlot(slotIdx, userGuess === opt.correct);
   },
 
   resolveSlot(slotIdx, isSuccess) {
+    if (this.revealedSlots[slotIdx]) return; // evita el doble toque
     const activePlayer = this.turnOrder[this.currentTurnIdx];
     this.selectedSlotForGuess = null;
+    this.justRevealed = slotIdx;
 
     if (isSuccess) {
       window.sound.playCorrect();
@@ -1637,29 +1599,26 @@ const Smart10 = {
       this.playerStatus[activePlayer].pot++;
       this.renderSlots();
 
-      // Comprobar si se han levantado las 10 tapas
-      if (Object.keys(this.revealedSlots).length === 10) {
-        this.endRound("¡Se han resuelto las 10 tapas de la tarjeta!");
+      // ¿Se han destapado las 10 tapas?
+      if (Object.keys(this.revealedSlots).length === this.currentCard.options.length) {
+        this.endRound("Se han destapado las 10 tapas");
         return;
       }
-
       this.advanceTurn();
     } else {
       window.sound.playBuzzer();
       if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
       this.revealedSlots[slotIdx] = { guessedCorrectly: false };
-      // Pierde todos los puntos acumulados esta ronda
+      // Pierde lo ganado en esta tarjeta
       this.playerStatus[activePlayer].pot = 0;
       this.playerStatus[activePlayer].status = 'eliminated';
       this.renderSlots();
 
-      // Comprobar si todos los jugadores están fuera (pasados o eliminados)
       const remainingActive = this.turnOrder.some(p => this.playerStatus[p].status === 'active');
-      if (!remainingActive) {
-        this.endRound("¡Todos los jugadores han terminado o caído!");
+      if (!remainingActive || Object.keys(this.revealedSlots).length === this.currentCard.options.length) {
+        this.endRound(remainingActive ? "Se han destapado las 10 tapas" : "Ya no queda nadie en juego");
         return;
       }
-
       this.advanceTurn();
     }
   },
@@ -1672,10 +1631,9 @@ const Smart10 = {
 
     const remainingActive = this.turnOrder.some(p => this.playerStatus[p].status === 'active');
     if (!remainingActive) {
-      this.endRound("¡Todos los jugadores han pasado o caído!");
+      this.endRound("Todos han pasado o han caído");
       return;
     }
-
     this.advanceTurn();
   },
 
@@ -1686,44 +1644,48 @@ const Smart10 = {
       nextIdx = (nextIdx + 1) % this.turnOrder.length;
       loops++;
     }
-
     this.currentTurnIdx = nextIdx;
     this.updateTurnUI();
+    this.renderSlots(); // la pregunta «¿Acertó X?» nombra al jugador de turno
+  },
+
+  // Puntos de la tarjeta para cada jugador. Sin DOM, para poder probarlo.
+  // Quien sigue en juego al acabar la tarjeta conserva lo ganado, igual que quien pasó.
+  computeGains() {
+    return this.turnOrder.map(p => {
+      const st = this.playerStatus[p];
+      if (st.status === 'eliminated') return { player: p, pts: 0, kind: 'eliminated', why: 'eliminado por fallar 💥' };
+      if (st.pot > 0) return { player: p, pts: st.pot, kind: st.status, why: st.status === 'passed' ? 'pasó y los guardó ✅' : 'seguía en juego al acabar la tarjeta ✅' };
+      if (st.status === 'passed') return { player: p, pts: 0, kind: 'passed', why: 'pasó sin arriesgar' };
+      return { player: p, pts: 0, kind: 'active', why: 'no le volvió el turno' };
+    });
   },
 
   endRound(reason) {
     window.sound.playFanfare();
     this.selectedSlotForGuess = null;
 
-    // Destapar automáticamente todas las restantes que nadie levantó
+    // Destapar las que nadie levantó
     this.currentCard.options.forEach((opt, idx) => {
-      if (!this.revealedSlots[idx]) {
-        this.revealedSlots[idx] = { auto: true };
-      }
+      if (!this.revealedSlots[idx]) this.revealedSlots[idx] = { auto: true };
     });
     this.renderSlots();
 
-    // Sumar puntos a los que pasaron con éxito
-    const gains = [];
-    this.turnOrder.forEach(p => {
-      const st = this.playerStatus[p];
-      if (st.status === 'passed' && st.pot > 0) {
-        this.scores[p] = (this.scores[p] || 0) + st.pot;
-        gains.push(`<strong>${p}</strong>: +${st.pot} pts asegurados ✅`);
-      } else if (st.status === 'eliminated') {
-        gains.push(`<strong>${p}</strong>: 0 pts (eliminado por fallar 💥)`);
-      } else {
-        gains.push(`<strong>${p}</strong>: 0 pts (pasó sin arriesgar)`);
-      }
-    });
+    const gains = this.computeGains();
+    gains.forEach(g => { this.scores[g.player] = (this.scores[g.player] || 0) + g.pts; });
 
     document.getElementById("smart10-round-gains").innerHTML = `
-      <p style="font-weight:700; color:var(--accent-amber); margin-bottom:10px;">${reason}</p>
-      <div style="font-size:0.88rem; line-height:1.6; text-align:left;">
-        ${gains.join('<br>')}
-      </div>
-    `;
+      <p class="s10-reason">${this.esc(reason)}</p>
+      <ol class="s10-gains">
+        ${gains.map((g, i) => `
+          <li class="s10-gain ${g.pts > 0 ? 'won' : g.kind === 'eliminated' ? 'out' : ''}" style="--i:${i}">
+            <span class="n">${this.esc(g.player)}</span>
+            <span class="pts">+${g.pts}<span class="tot">${this.scores[g.player]} en total</span></span>
+            <span class="why">${g.why}</span>
+          </li>`).join('')}
+      </ol>`;
 
+    this.renderLeaderboard();
     document.getElementById("smart10-play").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "block";
   }

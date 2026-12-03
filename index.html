@@ -642,67 +642,71 @@
 
     <!-- VISTA 7: SMART 10 -->
     <section id="view-smart10" class="view">
-      <!-- Pantalla de Inicio / Marcador Global -->
-      <div id="smart10-setup" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🔟 Smart 10 (Las 10 Tapas)</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Por turnos, levanta una tapa si crees que es correcta (+1 pt). Si fallas, <strong>pierdes todos los puntos ganados esta ronda</strong>. ¡Pasa a tiempo para asegurarlos!
-        </p>
-
-        <!-- Marcador General -->
-        <div style="background:rgba(15, 23, 42, 0.05); border-radius:14px; padding:12px; margin-bottom:16px;">
-          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase; margin-bottom:6px;">Marcador de la Partida</div>
-          <div id="smart10-leaderboard" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+      <!-- Pantalla de inicio: dificultad y marcador -->
+      <div id="smart10-setup" class="card s10-card">
+        <div class="s10-shade">
+          <span class="s10-shade-tag">10 tapas por tarjeta</span>
+          <span class="s10-pull" aria-hidden="true"></span>
+        </div>
+        <div class="s10-sky">
+          <h2 class="s10-title">Smart 10</h2>
+          <p class="s10-rules">Por turnos, destapa una respuesta: si aciertas, +1 punto. Si fallas, <strong>pierdes lo ganado en la tarjeta</strong>. Pasa a tiempo para guardarlo.</p>
         </div>
 
-        <button class="btn btn-primary" onclick="Smart10.startCard()">Sacar Tarjeta y Jugar Ronda</button>
+        <div class="s10-block">
+          <h3 class="s10-block-title">Dificultad</h3>
+          <div id="smart10-difficulty" class="s10-diff" role="group" aria-label="Dificultad de las tarjetas">
+            <button type="button" data-diff="facil" onclick="Smart10.setDifficulty('facil')"><span>Fáciles</span><small></small></button>
+            <button type="button" data-diff="dificil" onclick="Smart10.setDifficulty('dificil')"><span>Difíciles</span><small></small></button>
+            <button type="button" data-diff="mezcla" onclick="Smart10.setDifficulty('mezcla')"><span>Mezcla</span><small></small></button>
+          </div>
+        </div>
+
+        <div class="s10-block">
+          <h3 class="s10-block-title">Marcador de la partida</h3>
+          <ol id="smart10-leaderboard" class="s10-scores"></ol>
+        </div>
+
+        <button class="btn btn-primary" onclick="Smart10.startCard()">Sacar tarjeta y jugar</button>
       </div>
 
-      <!-- Pantalla de Juego de la Tarjeta Actual -->
-      <div id="smart10-play" class="card" style="display:none;">
-        <!-- Tarjeta de Pregunta Central -->
-        <div style="background:linear-gradient(135deg, rgba(10, 132, 232, 0.2), rgba(10, 132, 232, 0.15)); border:1px solid rgba(10, 132, 232, 0.35); border-radius:16px; padding:16px; text-align:center; margin-bottom:14px;">
-          <span id="smart10-category" class="badge" style="background:#0877d6; color:#fff; margin-bottom:6px;">Categoría</span>
-          <h3 id="smart10-question" style="font-size:1.25rem; font-weight:800; color:var(--text-main); line-height:1.3;">Pregunta...</h3>
-          <div id="smart10-instruction" style="font-size:0.8rem; color:var(--accent-amber); font-weight:600; margin-top:8px;"></div>
+      <!-- Pantalla de juego -->
+      <div id="smart10-play" class="card s10-card" style="display:none;">
+        <div class="s10-shade">
+          <span id="smart10-category" class="s10-shade-tag">Categoría</span>
+          <span id="smart10-level" class="s10-level" hidden>Difícil</span>
+          <span class="s10-pull" aria-hidden="true"></span>
+        </div>
+        <div class="s10-sky">
+          <h3 id="smart10-question" class="s10-question">Pregunta...</h3>
+          <p id="smart10-instruction" class="s10-instruction"></p>
         </div>
 
-        <!-- Banner de Turno Activo y Push-Your-Luck -->
-        <div style="background:rgba(15, 23, 42, 0.12); border-radius:14px; padding:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;">
+        <div class="s10-turn">
           <div>
-            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Turno de:</div>
-            <div id="smart10-active-player" style="font-size:1.2rem; font-weight:800; color:var(--accent-amber);">Igor</div>
+            <span class="s10-turn-label">Le toca a</span>
+            <span id="smart10-active-player" class="s10-turn-name">Igor</span>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">En juego:</div>
-            <div id="smart10-round-pot" style="font-size:1.2rem; font-weight:800; color:var(--accent-emerald);">🪙 0 pts</div>
+          <div class="s10-turn-pot">
+            <span class="s10-turn-label">Lleva en juego</span>
+            <span id="smart10-round-pot" class="s10-pot-num">+0</span>
           </div>
         </div>
 
-        <!-- Estado de los Jugadores en la Ronda -->
-        <div id="smart10-players-strip" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;"></div>
+        <ul id="smart10-players-strip" class="s10-board" aria-label="Marcador de la tarjeta"></ul>
 
-        <!-- Botón de Pasar Turno -->
-        <button id="smart10-pass-btn" class="btn btn-secondary" style="margin-bottom:14px; border-color:var(--accent-emerald);" onclick="Smart10.passTurn()">
-          🛡️ Pasar y asegurar mis puntos
-        </button>
+        <button id="smart10-pass-btn" class="btn btn-secondary s10-pass" onclick="Smart10.passTurn()">Pasar sin arriesgar (0 pts)</button>
 
-        <p style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin-bottom:10px;">
-          Toca una tapa disponible para resolver:
-        </p>
-
-        <!-- Las 10 Ranuras -->
-        <div id="smart10-slots" class="smart10-slots-grid"></div>
+        <p class="s10-hint">Toca una tapa para responder</p>
+        <div id="smart10-slots" class="s10-slots"></div>
       </div>
 
-      <!-- Resumen de Fin de Ronda -->
-      <div id="smart10-round-summary" class="card" style="display:none; text-align:center;">
-        <h3 style="font-size:1.4rem; font-weight:800; margin-bottom:8px;">¡Fin de la Ronda!</h3>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Se han sumado los puntos asegurados al marcador general.</p>
-
-        <div id="smart10-round-gains" style="background:rgba(15, 23, 42, 0.05); border-radius:14px; padding:14px; margin-bottom:16px;"></div>
-
-        <button class="btn btn-primary" onclick="Smart10.startCard()">Siguiente Tarjeta ➔</button>
+      <!-- Resumen de fin de tarjeta -->
+      <div id="smart10-round-summary" class="card s10-card" style="display:none;">
+        <div class="s10-shade s10-shade-up"><span class="s10-shade-tag">Fin de la tarjeta</span><span class="s10-pull" aria-hidden="true"></span></div>
+        <div id="smart10-round-gains" class="s10-summary"></div>
+        <button class="btn btn-primary" onclick="Smart10.startCard()">Siguiente tarjeta</button>
+        <button class="btn btn-secondary s10-to-setup" onclick="Smart10.init()">Cambiar dificultad o ver marcador</button>
       </div>
     </section>
 
