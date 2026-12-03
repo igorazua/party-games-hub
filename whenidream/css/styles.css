@@ -2316,3 +2316,6 @@ body:has(.dream2) { min-height: 0; overflow: hidden; }
     text-decoration: none;
     padding: 0.5rem 1rem;
 }
+
+.hub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; margin-top: 1rem; }
+.hub-links .hub-back-link { margin-top: 0; }

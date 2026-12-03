@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "whenidream.canteraslife.com"
+        }
+      ],
+      "destination": "/whenidream/",
+      "permanent": false
+    }
+  ]
+}

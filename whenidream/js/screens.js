@@ -166,7 +166,10 @@ function renderHomeScreen() {
                     ${t('buttons.tips')}
                 </button>
             </div>
-            <a class="hub-back-link" href="../">← ${t('app.backToHub')}</a>
+            <div class="hub-links">
+                <a class="hub-back-link" href="${/^whenidream./.test(location.hostname) ? 'https://juegos.canteraslife.com/' : '../'}">← ${t('app.backToHub')}</a>
+                <a class="hub-back-link" href="https://igorazua.vercel.app/">${t('app.myProjects')} ↗</a>
+            </div>
         </div>
     `;
 }

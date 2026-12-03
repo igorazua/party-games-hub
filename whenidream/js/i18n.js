@@ -44,7 +44,7 @@ async function loadLanguage(lang) {
 
     try {
         // Versioned URL so phones don't keep an old cached copy of the texts
-        const response = await fetch(`locales/${lang}.json?v=2.3`);
+        const response = await fetch(`locales/${lang}.json?v=2.4`);
         if (!response.ok) {
             throw new Error(`HTTP error: ${response.status}`);
         }
@@ -53,7 +53,7 @@ async function loadLanguage(lang) {
             fallbackTranslations = translations;
         } else if (!fallbackTranslations) {
             try {
-                const fb = await fetch(`locales/${DEFAULT_LANGUAGE}.json?v=2.3`);
+                const fb = await fetch(`locales/${DEFAULT_LANGUAGE}.json?v=2.4`);
                 if (fb.ok) fallbackTranslations = await fb.json();
             } catch (e) { /* fallback is optional */ }
         }

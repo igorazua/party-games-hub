@@ -1149,6 +1149,19 @@ body[data-game="logic"] { --game: #f97316; --game-2: #eab308; }
   text-decoration: none;
 }
 
+.hub-projects-link {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bg-card-border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
 /* ===== Juegos de tablero: 4 en raya y 3 en raya infinito ===== */
 body[data-game="cuatro"] { --game: #ef4444; --game-2: #facc15; }
 body[data-game="tres"] { --game: #14b8a6; --game-2: #a855f7; }
