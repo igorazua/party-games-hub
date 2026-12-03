@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v19';
+const CACHE_NAME = 'party-games-hub-v20';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -16,6 +16,11 @@ const ASSETS_TO_CACHE = [
   './assets/brand/icon-192.png',
   './assets/brand/icon-512.png',
   './assets/brand/apple-touch-icon.png',
+  './assets/fotos/ala.webp',
+  './assets/fotos/tren.webp',
+  './assets/fotos/coche.webp',
+  './assets/fotos/acampada.webp',
+  './assets/fotos/atardecer.webp',
   './tablero.js',
   './app.js',
   './manifest.json',

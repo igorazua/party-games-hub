@@ -1,3 +1,6 @@
 .vercel
 .DS_Store
 node_modules
+marca/modo-avion/sets/
+marca/modo-avion/.cache/
+.taste-skill/
