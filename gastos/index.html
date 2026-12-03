@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gastos compartidos</title>
+  <meta name="description" content="Apuntad lo que paga cada uno y al final se resuelve quién paga a quién.">
+  <meta name="theme-color" content="#0c1222">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../gastos.css">
+</head>
+<body data-game="gastos">
+  <div id="app-container">
+
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">💸</div>
+        <div class="logo-text">
+          <h1>Gastos</h1>
+          <span>Cuentas compartidas</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="icon-btn" href="../" title="Ir a los juegos" style="text-decoration:none;">🎮</a>
+      </div>
+    </header>
+
+    <section id="view-gastos" class="view active">
+      <div id="gastos-root"></div>
+    </section>
+
+    <!-- MODAL GASTO / PAGO -->
+    <div id="modal-gasto" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modal-gasto-title">Nuevo gasto</h3>
+          <button class="icon-btn" onclick="Gastos.closeMov()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-gasto-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL GRUPO DE GASTOS -->
+    <div id="modal-gastos-grupo" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>👥 Grupo de gastos</h3>
+          <button class="icon-btn" onclick="Gastos.closeGroupModal()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-gastos-grupo-body"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="../sound.js"></script>
+  <script>
+    // Gastos se escribió dentro del Party Hub; aquí basta con lo poco que usa de App:
+    // los nombres de amigos guardados (para proponer el grupo) y showView, que no hace falta.
+    window.App = {
+      friends: (() => {
+        try {
+          const f = JSON.parse(localStorage.getItem("party_hub_friends") || "[]");
+          return Array.isArray(f) ? f : [];
+        } catch (e) { return []; }
+      })(),
+      showView() {}
+    };
+  </script>
+  <script src="../gastos.js"></script>
+  <script>
+    Gastos.open();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

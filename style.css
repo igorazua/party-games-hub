@@ -1101,3 +1101,50 @@ body[data-game="logic"] { --game: #f97316; --game-2: #eab308; }
 .logic-opts.long { grid-template-columns: 1fr; }
 .logic-opts.long .logic-opt { font-size: 0.92rem; min-height: 48px; text-align: left; padding: 12px 14px; }
 .logic-q.long { font-size: 0.98rem; text-align: left; font-weight: 600; }
+
+/* ---------- Portada: filtros por tipo de partida ---------- */
+.hub-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  margin-bottom: 6px;
+  scrollbar-width: none;
+}
+.hub-filters::-webkit-scrollbar { display: none; }
+
+.hub-chip {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s, border-color 0.15s;
+}
+.hub-chip.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.hub-filter-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  min-height: 1.2em;
+  margin: 0 4px 12px;
+}
+
+.hub-gastos-link {
+  display: block;
+  margin-top: 14px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}

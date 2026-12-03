@@ -8,7 +8,6 @@
   <meta name="theme-color" content="#0c1222">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="gastos.css">
 </head>
 <body>
   <div id="app-container">
@@ -19,7 +18,7 @@
         <div class="logo-icon">🎲</div>
         <div class="logo-text">
           <h1 id="app-title">Party Hub</h1>
-          <span id="app-subtitle">Juegos y gastos del viaje</span>
+          <span id="app-subtitle">Juegos de viaje · sin internet</span>
         </div>
       </div>
       <div class="header-actions">
@@ -29,29 +28,8 @@
       </div>
     </header>
 
-    <!-- VISTA INICIO: JUEGOS O GASTOS -->
-    <main id="view-home" class="view active">
-      <div class="home-choices">
-        <button class="home-choice juegos" onclick="App.goToHub()">
-          <span class="hc-icon">🎮</span>
-          <span class="hc-title">Juegos</span>
-          <span class="hc-desc">El Espía, Impostor, Wavelength, acertijos, Black Stories, lógica y series…</span>
-        </button>
-        <button class="home-choice gastos" onclick="Gastos.open()">
-          <span class="hc-icon">💸</span>
-          <span class="hc-title">Gastos</span>
-          <span class="hc-desc">Apuntad lo que paga cada uno y al final se resuelve quién paga a quién.</span>
-        </button>
-      </div>
-    </main>
-
-    <!-- VISTA GASTOS COMPARTIDOS -->
-    <section id="view-gastos" class="view">
-      <div id="gastos-root"></div>
-    </section>
-
     <!-- VISTA 0: MENÚ PRINCIPAL (HUB) -->
-    <main id="view-hub" class="view">
+    <main id="view-hub" class="view active">
       <div class="card" style="padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
         <div>
           <span style="font-weight: 700; font-size: 0.95rem;">👥 Tus Amigos de Viaje</span>
@@ -60,9 +38,16 @@
         <button id="btn-open-friends" class="btn btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.85rem;">Editar</button>
       </div>
 
+      <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
+        <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
+        <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')">👥 En grupo</button>
+        <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')">🧑‍🤝‍🧑 Para dos</button>
+        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')">🧠 Solo</button>
+      </div>
+      <p class="hub-filter-hint" id="hub-filter-hint"></p>
       <div class="game-grid">
         <!-- 1. El Espía -->
-        <div class="game-item spyfall" onclick="App.openGame('spyfall')">
+        <div class="game-item spyfall" data-cats="grupo" onclick="App.openGame('spyfall')">
           <div class="game-icon-box">🕵️‍♂️</div>
           <div class="game-info">
             <div class="game-title">El Espía <span class="badge hot">TOP VIAJES</span></div>
@@ -76,7 +61,7 @@
         </div>
 
         <!-- 2. El Impostor -->
-        <div class="game-item undercover" onclick="App.openGame('undercover')">
+        <div class="game-item undercover" data-cats="grupo" onclick="App.openGame('undercover')">
           <div class="game-icon-box">🎭</div>
           <div class="game-info">
             <div class="game-title">El Impostor (Mr. White)</div>
@@ -90,7 +75,7 @@
         </div>
 
         <!-- 3. Wavelength -->
-        <div class="game-item wavelength" onclick="App.openGame('wavelength')">
+        <div class="game-item wavelength" data-cats="grupo dos" onclick="App.openGame('wavelength')">
           <div class="game-icon-box">📻</div>
           <div class="game-info">
             <div class="game-title">Wavelength (Longitud de Onda)</div>
@@ -104,7 +89,7 @@
         </div>
 
         <!-- 4. Time's Up! -->
-        <div class="game-item timesup" onclick="App.openGame('timesup')">
+        <div class="game-item timesup" data-cats="grupo" onclick="App.openGame('timesup')">
           <div class="game-icon-box">⏱️</div>
           <div class="game-info">
             <div class="game-title">Time's Up! / Monikers</div>
@@ -118,7 +103,7 @@
         </div>
 
         <!-- 5. Just One -->
-        <div class="game-item justone" onclick="App.openGame('justone')">
+        <div class="game-item justone" data-cats="grupo" onclick="App.openGame('justone')">
           <div class="game-icon-box">🎯</div>
           <div class="game-info">
             <div class="game-title">Just One (Solo Uno)</div>
@@ -132,7 +117,7 @@
         </div>
 
         <!-- 6. ¿Quién es más probable que...? -->
-        <div class="game-item mostlikely" onclick="App.openGame('mostlikely')">
+        <div class="game-item mostlikely" data-cats="grupo" onclick="App.openGame('mostlikely')">
           <div class="game-icon-box">👆</div>
           <div class="game-info">
             <div class="game-title">¿Quién es más probable...?</div>
@@ -146,7 +131,7 @@
         </div>
 
         <!-- 7. Smart 10 (Juego de las 10 Tapas) -->
-        <div class="game-item smart10" onclick="App.openGame('smart10')">
+        <div class="game-item smart10" data-cats="grupo dos" onclick="App.openGame('smart10')">
           <div class="game-icon-box">🔟</div>
           <div class="game-info">
             <div class="game-title">Smart 10 <span class="badge hot">NUEVO</span></div>
@@ -160,7 +145,7 @@
         </div>
 
         <!-- 8. Acertijos Lógicos & TED-Ed -->
-        <div class="game-item riddles" onclick="App.openGame('riddles')">
+        <div class="game-item riddles" data-cats="dos solo grupo" onclick="App.openGame('riddles')">
           <div class="game-icon-box">🧠</div>
           <div class="game-info">
             <div class="game-title">Acertijos & TED-Ed <span class="badge hot">NUEVO</span></div>
@@ -174,7 +159,7 @@
         </div>
 
         <!-- 9. Black Stories -->
-        <div class="game-item blackstories" onclick="App.openGame('blackstories')">
+        <div class="game-item blackstories" data-cats="dos grupo" onclick="App.openGame('blackstories')">
           <div class="game-icon-box">🖤</div>
           <div class="game-info">
             <div class="game-title">Black Stories <span class="badge hot">NUEVO</span></div>
@@ -187,7 +172,7 @@
           </div>
         </div>
         <!-- 11. When I Dream -->
-        <div class="game-item whenidream" onclick="location.href='whenidream/'">
+        <div class="game-item whenidream" data-cats="grupo" onclick="location.href='whenidream/'">
           <div class="game-icon-box">🌙</div>
           <div class="game-info">
             <div class="game-title">When I Dream <span class="badge hot">NUEVO</span></div>
@@ -200,7 +185,7 @@
           </div>
         </div>
         <!-- 10. Lógica y Series -->
-        <div class="game-item logic" onclick="App.openGame('logic')">
+        <div class="game-item logic" data-cats="solo dos" onclick="App.openGame('logic')">
           <div class="game-icon-box">🧩</div>
           <div class="game-info">
             <div class="game-title">Lógica y Series <span class="badge hot">NUEVO</span></div>
@@ -216,6 +201,7 @@
 
       <div style="margin-top: 24px; text-align: center;">
         <span class="offline-banner">🟢 Funciona 100% Offline y en Modo Avión</span>
+        <a class="hub-gastos-link" href="gastos/">💸 ¿Buscas las cuentas del viaje? Están en Gastos →</a>
       </div>
     </main>
 
@@ -815,28 +801,6 @@
       </div>
     </div>
 
-    <!-- MODAL GASTO / PAGO -->
-    <div id="modal-gasto" class="modal-overlay">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 id="modal-gasto-title">Nuevo gasto</h3>
-          <button class="icon-btn" onclick="Gastos.closeMov()">✕</button>
-        </div>
-        <div class="modal-body" id="modal-gasto-body"></div>
-      </div>
-    </div>
-
-    <!-- MODAL GRUPO DE GASTOS -->
-    <div id="modal-gastos-grupo" class="modal-overlay">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>👥 Grupo de gastos</h3>
-          <button class="icon-btn" onclick="Gastos.closeGroupModal()">✕</button>
-        </div>
-        <div class="modal-body" id="modal-gastos-grupo-body"></div>
-      </div>
-    </div>
-
     <!-- MODAL DE GUÍA DE UBICACIONES (SPYFALL) -->
     <div id="modal-locations" class="modal-overlay">
       <div class="modal-content">
@@ -853,7 +817,6 @@
   <script src="sound.js"></script>
   <script src="data.js"></script>
   <script src="logic.js"></script>
-  <script src="gastos.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

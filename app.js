@@ -4,6 +4,12 @@ const App = {
   friends: ["Igor", "Carlos", "Laura", "Dani", "Bea", "Alex"],
 
   init() {
+    // Gastos vive ahora en /gastos/: los enlaces de invitación antiguos (#gastos=código) se mandan allí
+    if (/gastos=/.test(location.hash)) {
+      location.replace("gastos/" + location.hash);
+      return;
+    }
+
     // Cargar amigos guardados
     const saved = localStorage.getItem("party_hub_friends");
     if (saved) {
@@ -23,19 +29,17 @@ const App = {
     document.getElementById("btn-rules").addEventListener("click", () => this.openRules());
     document.getElementById("btn-open-friends").addEventListener("click", () => this.openFriends());
 
-    this.showView("home", "Party Hub", "Juegos y gastos del viaje", "🎲");
-
-    // Enlace de invitación a un grupo de gastos (#gastos=código): abrir directamente Gastos
-    if (/gastos=/.test(location.hash)) Gastos.open();
+    this.goToHub(true);
+    this.setFilter(this.loadFilter(), true);
   },
 
-  // Pantalla actual fuera de los juegos: 'home' | 'hub' | 'gastos'
-  section: "home",
+  // Pantalla actual fuera de los juegos
+  section: "hub",
 
   showView(id, title, subtitle, icon) {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(`view-${id}`).classList.add("active");
-    document.getElementById("btn-back-menu").style.display = id === "home" ? "none" : "flex";
+    document.getElementById("btn-back-menu").style.display = id === "hub" ? "none" : "flex";
     document.getElementById("btn-rules").style.display = id === "gastos" || id === "home" ? "none" : "flex";
     document.getElementById("app-title").textContent = title;
     document.getElementById("app-subtitle").textContent = subtitle;
@@ -52,7 +56,7 @@ const App = {
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
     if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
     this.currentGame = null;
-    this.showView("home", "Party Hub", "Juegos y gastos del viaje", "🎲");
+    this.showView("hub", "Party Hub", "Juegos de viaje · sin internet", "🎲");
   },
 
   back() {
@@ -303,13 +307,38 @@ const App = {
     return arr;
   },
 
-  goToHub() {
-    window.sound.playClick();
+  goToHub(silent) {
+    if (!silent) window.sound.playClick();
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
     if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
 
     this.currentGame = null;
-    this.showView("hub", "Juegos", "Juegos de Viaje", "🎮");
+    this.showView("hub", "Party Hub", "Juegos de viaje · sin internet", "🎲");
+  },
+
+  // ===== Filtros de la portada: todos / en grupo / para dos / solo =====
+  FILTER_HINTS: {
+    todos: "",
+    grupo: "Para 4 o más, pasando un solo móvil.",
+    dos: "Para jugar con quien tienes al lado: avión, tren, terraza…",
+    solo: "Para cuando vas por tu cuenta."
+  },
+
+  loadFilter() {
+    try { return localStorage.getItem("party_hub_filter") || "todos"; } catch (e) { return "todos"; }
+  },
+
+  setFilter(cat, silent) {
+    if (!this.FILTER_HINTS.hasOwnProperty(cat)) cat = "todos";
+    if (!silent) window.sound.playClick();
+    document.querySelectorAll(".hub-chip").forEach(b => b.classList.toggle("on", b.dataset.filter === cat));
+    document.querySelectorAll(".game-grid .game-item").forEach(card => {
+      const cats = (card.dataset.cats || "").split(" ");
+      card.style.display = cat === "todos" || cats.includes(cat) ? "" : "none";
+    });
+    const hint = document.getElementById("hub-filter-hint");
+    if (hint) hint.textContent = this.FILTER_HINTS[cat];
+    try { localStorage.setItem("party_hub_filter", cat); } catch (e) {}
   }
 };
 

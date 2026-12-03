@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v15';
+const CACHE_NAME = 'party-games-hub-v16';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const ASSETS_TO_CACHE = [
   './gastos.css',
   './app.js',
   './manifest.json',
+  './gastos/',
+  './gastos/index.html',
   // When I Dream (también sin internet)
   './whenidream/',
   './whenidream/index.html',
@@ -60,7 +62,9 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       }).catch(() => {
         // Fallback offline
-        return new URL(event.request.url).pathname.includes('/whenidream/')
+        const path = new URL(event.request.url).pathname;
+        if (path.includes('/gastos/')) return caches.match('./gastos/index.html');
+        return path.includes('/whenidream/')
           ? caches.match('./whenidream/index.html')
           : caches.match('./index.html');
       });
