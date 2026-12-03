@@ -1,0 +1,43 @@
+{
+  "schema": "brand-identity/brief@1",
+  "brand": "Modo Avión",
+  "tagline": "Juegos para cuando no hay cobertura",
+  "site": null,
+  "languages": [
+    "es"
+  ],
+  "doc_lang": "es",
+  "numbers": true,
+  "components": {
+    "logo": "new",
+    "type": "new",
+    "palette": "new"
+  },
+  "sources": {},
+  "sets": 3,
+  "sector": "juegos de grupo para jugar sin internet en un solo móvil",
+  "audience": "grupos de amigos y familias que viajan juntos o alargan la sobremesa, 16-45 años, España",
+  "attributes": [
+    "ingenioso",
+    "cercano",
+    "de viaje"
+  ],
+  "competitors": [
+    "Picolo",
+    "Heads Up!",
+    "Psych!",
+    "Impostor - juego de palabras"
+  ],
+  "axes": [],
+  "copy": {
+    "sentence": {
+      "es": "Pasa el móvil, que empieza la ronda: aquí no hace falta cobertura."
+    },
+    "nav": [
+      "Juegos",
+      "Para dos",
+      "En grupo"
+    ],
+    "cta": "Empezar a jugar"
+  }
+}

@@ -43,7 +43,9 @@ const App = {
     document.getElementById("btn-rules").style.display = id === "gastos" || id === "home" ? "none" : "flex";
     document.getElementById("app-title").textContent = title;
     document.getElementById("app-subtitle").textContent = subtitle;
-    document.querySelector(".logo-icon").textContent = icon;
+    document.querySelector(".logo-icon").innerHTML = icon === "brand" || !icon
+      ? '<img src="assets/brand/symbol.svg" alt="">'
+      : `<svg class="ico" aria-hidden="true"><use href="#i-${icon}"/></svg>`;
     if (id === "gastos") document.body.dataset.game = "gastos";
     else delete document.body.dataset.game;
     if (["home", "hub", "gastos"].includes(id)) this.section = id;
@@ -56,7 +58,7 @@ const App = {
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
     if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
     this.currentGame = null;
-    this.showView("hub", "Party Hub", "Juegos de viaje · sin internet", "🎲");
+    this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
   },
 
   back() {
@@ -67,6 +69,14 @@ const App = {
   updateFriendsSummary() {
     const el = document.getElementById("friends-summary");
     if (el) el.textContent = `${this.friends.length} amigos: ${this.friends.slice(0, 4).join(", ")}${this.friends.length > 4 ? "..." : ""}`;
+    const av = document.getElementById("friends-avatars");
+    if (av) {
+      const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const shown = this.friends.slice(0, 6);
+      av.innerHTML = shown.map((n, i) =>
+        `<span class="avatar ${i % 2 ? "o" : "b"}" title="${esc(n)}">${esc((n.trim()[0] || "?").toUpperCase())}</span>`
+      ).join("") + (this.friends.length > 6 ? `<span class="avatar more">+${this.friends.length - 6}</span>` : "");
+    }
   },
 
   renderFriendsTags() {
@@ -117,7 +127,7 @@ const App = {
   toggleSound() {
     const enabled = window.sound.toggle();
     const btn = document.getElementById("btn-sound");
-    btn.textContent = enabled ? "🔊" : "🔇";
+    btn.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${enabled ? "sound" : "mute"}"/></svg>`;
     if (enabled) window.sound.playClick();
   },
 
@@ -258,7 +268,7 @@ const App = {
     };
 
     const current = rules[this.currentGame] || {
-      title: "Party Games Hub",
+      title: "Modo Avión",
       body: "<p>Una colección de juegos ideales para viajar con 5-6 amigos. Diseñado para jugarse en un solo móvil, sin necesidad de conexión a internet.</p>"
     };
 
@@ -298,13 +308,13 @@ const App = {
       cuatro: "4 en raya",
       tres: "3 en raya infinito"
     };
-    document.getElementById("app-title").textContent = titles[gameId] || "Party Hub";
+    document.getElementById("app-title").textContent = titles[gameId] || "Modo Avión";
     document.getElementById("app-subtitle").textContent = "En Juego";
 
     // Tema visual por juego (color de acento e icono de cabecera)
     document.body.dataset.game = gameId;
     const tile = document.querySelector(`.game-item.${gameId} .game-icon-box`);
-    if (tile) document.querySelector(".logo-icon").textContent = tile.textContent;
+    if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
     window.scrollTo(0, 0);
 
     // Inicializar controlador del juego
@@ -337,7 +347,7 @@ const App = {
     if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
 
     this.currentGame = null;
-    this.showView("hub", "Party Hub", "Juegos de viaje · sin internet", "🎲");
+    this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
   },
 
   // ===== Filtros de la portada: todos / en grupo / para dos / solo =====
@@ -461,7 +471,7 @@ const Spyfall = {
         roleContent.innerHTML = `
           <div class="big-emoji">🕵️‍♂️</div>
           <h2 style="color:var(--accent-red); font-size:1.6rem; font-weight:800; margin-bottom:6px;">¡ERES EL ESPÍA!</h2>
-          <p style="font-size:0.9rem; color:#fca5a5;">No sabes en qué lugar estáis.<br>Escucha atentamente las preguntas y finge conocerlo.</p>
+          <p style="font-size:0.9rem; color:#b91c1c;">No sabes en qué lugar estáis.<br>Escucha atentamente las preguntas y finge conocerlo.</p>
         `;
       } else {
         cardBox.className = "secret-card-container revealed";
@@ -470,7 +480,7 @@ const Spyfall = {
           <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Ubicación:</div>
           <h2 style="color:var(--accent-emerald); font-size:1.5rem; font-weight:800; margin-bottom:8px;">${data.location}</h2>
           <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Tu rol:</div>
-          <h3 style="color:white; font-size:1.2rem; font-weight:700;">${data.role}</h3>
+          <h3 style="color:var(--text-main); font-size:1.2rem; font-weight:700;">${data.role}</h3>
         `;
       }
       nextBtn.style.display = "block";
@@ -538,7 +548,7 @@ const Spyfall = {
     window.sound.playClick();
     const body = document.getElementById("locations-list-body");
     body.innerHTML = GAMES_DATA.spyfall.locations.map(loc => `
-      <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; font-size:0.82rem; display:flex; align-items:center; gap:8px;">
+      <div style="background:rgba(15, 23, 42, 0.06); padding:8px 10px; border-radius:10px; font-size:0.82rem; display:flex; align-items:center; gap:8px;">
         <span>${loc.emoji}</span> <span style="font-weight:600;">${loc.name}</span>
       </div>
     `).join('');
@@ -650,7 +660,7 @@ const Undercover = {
         content.innerHTML = `
           <div class="big-emoji">👤</div>
           <h2 style="color:var(--accent-red); font-size:1.5rem; font-weight:800; margin-bottom:6px;">¡ERES MR. WHITE!</h2>
-          <p style="font-size:0.9rem; color:#fca5a5;">No tienes ninguna palabra.<br>Escucha con atención a los demás y hazte pasar por un civil.</p>
+          <p style="font-size:0.9rem; color:#b91c1c;">No tienes ninguna palabra.<br>Escucha con atención a los demás y hazte pasar por un civil.</p>
         `;
       } else {
         cardBox.className = "secret-card-container revealed";
@@ -737,7 +747,7 @@ const Undercover = {
     document.getElementById("undercover-res-title").textContent = title;
     document.getElementById("undercover-res-body").innerHTML = `
       <p style="margin-bottom:12px;">${desc}</p>
-      <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:12px; text-align:left;">
+      <div style="background:rgba(15, 23, 42, 0.05); padding:12px; border-radius:12px; text-align:left;">
         ${this.players.map(p => `<div><strong>${p}:</strong> ${this.roles[p].type.toUpperCase()} ${this.roles[p].word ? `("${this.roles[p].word}")` : ''}</div>`).join('')}
       </div>
     `;
@@ -1011,7 +1021,7 @@ const TimesUp = {
     document.getElementById("timesup-round-badge").textContent = roundNames[this.round];
     const teamBadge = document.getElementById("timesup-active-team");
     teamBadge.textContent = this.activeTeam === "blue" ? "EQUIPO AZUL" : "EQUIPO ROJO";
-    teamBadge.style.background = this.activeTeam === "blue" ? "#3b82f6" : "#ef4444";
+    teamBadge.style.background = this.activeTeam === "blue" ? "#0877d6" : "#dc2626";
     teamBadge.style.color = "white";
 
     this.timerSeconds = 45;
@@ -1259,8 +1269,8 @@ const MostLikely = {
           btn.style.background = "var(--primary)";
           btn.style.color = "white";
         } else {
-          btn.style.background = "rgba(255,255,255,0.08)";
-          btn.style.color = "#cbd5e1";
+          btn.style.background = "rgba(15, 23, 42, 0.08)";
+          btn.style.color = "#475569";
         }
       }
     });
@@ -1339,7 +1349,7 @@ const Smart10 = {
     const container = document.getElementById("smart10-leaderboard");
     if (!container) return;
     container.innerHTML = App.friends.map(p => `
-      <div style="background:rgba(255,255,255,0.06); padding:8px 12px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+      <div style="background:rgba(15, 23, 42, 0.06); padding:8px 12px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
         <span style="font-weight:700; font-size:0.9rem;">${p}</span>
         <span style="font-weight:800; color:var(--accent-cyan); font-size:1.1rem;">${this.scores[p] || 0} pts</span>
       </div>
@@ -1459,7 +1469,7 @@ const Smart10 = {
           // Ranura seleccionada
           slot.className = "smart10-slot";
           slot.style.borderColor = "var(--accent-amber)";
-          slot.style.background = "rgba(245, 158, 11, 0.12)";
+          slot.style.background = "rgba(255, 138, 0, 0.12)";
           slot.style.flexDirection = "column";
           slot.style.alignItems = "stretch";
           slot.style.gap = "10px";
@@ -1476,10 +1486,10 @@ const Smart10 = {
                 <span style="font-size:0.75rem; color:var(--text-muted); cursor:pointer;" onclick="event.stopPropagation(); Smart10.cancelSelection()">✕ Cerrar</span>
               </div>
               
-              <div style="text-align:center; padding:10px; background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.4); border-radius:12px;">
+              <div style="text-align:center; padding:10px; background:rgba(10, 132, 232, 0.15); border:1px solid rgba(10, 132, 232, 0.4); border-radius:12px;">
                 <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px;">Respuesta Oculta:</div>
                 <div style="font-size:1.3rem; font-weight:800; color:var(--accent-cyan);">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.75rem; color:#cbd5e1; margin-top:4px;">${opt.detail}</div>` : ''}
+                ${opt.detail ? `<div style="font-size:0.75rem; color:#475569; margin-top:4px;">${opt.detail}</div>` : ''}
               </div>
 
               <div style="font-size:0.78rem; color:var(--text-muted); text-align:center;">
@@ -1490,7 +1500,7 @@ const Smart10 = {
                 <button class="btn btn-success" style="padding:10px; font-size:0.85rem;" onclick="event.stopPropagation(); Smart10.resolveSlot(${idx}, true)">
                   ✓ Sí, he acertado (+1 pt)
                 </button>
-                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#fca5a5;" onclick="event.stopPropagation(); Smart10.resolveSlot(${idx}, false)">
+                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#b91c1c;" onclick="event.stopPropagation(); Smart10.resolveSlot(${idx}, false)">
                   💥 No, he fallado
                 </button>
               </div>
@@ -1510,7 +1520,7 @@ const Smart10 = {
                 <button class="btn btn-success" style="padding:10px; font-size:0.85rem;" onclick="event.stopPropagation(); Smart10.makeGuess(${idx}, true)">
                   ✓ ${yesLabel}
                 </button>
-                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#fca5a5;" onclick="event.stopPropagation(); Smart10.makeGuess(${idx}, false)">
+                <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; border-color:var(--accent-red); color:#b91c1c;" onclick="event.stopPropagation(); Smart10.makeGuess(${idx}, false)">
                   ✗ ${noLabel}
                 </button>
               </div>
@@ -1528,11 +1538,11 @@ const Smart10 = {
           slot.style.opacity = "0.75";
           slot.innerHTML = `
             <div style="display:flex; align-items:center;">
-              <div class="smart10-slot-num" style="background:rgba(255,255,255,0.1);">${idx + 1}</div>
+              <div class="smart10-slot-num" style="background:rgba(15, 23, 42, 0.1);">${idx + 1}</div>
               <div>
                 <div class="smart10-slot-label">${opt.label}</div>
                 <div style="font-size:0.78rem; font-weight:700; color:var(--accent-cyan); margin-top:2px;">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#cbd5e1; margin-top:1px;">${opt.detail}</div>` : ''}
+                ${opt.detail ? `<div style="font-size:0.72rem; color:#475569; margin-top:1px;">${opt.detail}</div>` : ''}
               </div>
             </div>
             <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-align:right;">
@@ -1546,11 +1556,11 @@ const Smart10 = {
               <div class="smart10-slot-num">✓</div>
               <div>
                 <div class="smart10-slot-label">${opt.label}</div>
-                <div style="font-size:0.82rem; font-weight:700; color:#10b981; margin-top:2px;">${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#a7f3d0; margin-top:1px;">${opt.detail}</div>` : ''}
+                <div style="font-size:0.82rem; font-weight:700; color:#047857; margin-top:2px;">${answerText}</div>
+                ${opt.detail ? `<div style="font-size:0.72rem; color:#047857; margin-top:1px;">${opt.detail}</div>` : ''}
               </div>
             </div>
-            <div style="font-size:0.8rem; font-weight:800; color:#10b981; text-align:right;">
+            <div style="font-size:0.8rem; font-weight:800; color:#047857; text-align:right;">
               ¡ACIERTO!
             </div>
           `;
@@ -1561,11 +1571,11 @@ const Smart10 = {
               <div class="smart10-slot-num">💥</div>
               <div>
                 <div class="smart10-slot-label">${opt.label}</div>
-                <div style="font-size:0.82rem; font-weight:700; color:#fca5a5; margin-top:2px;">Era: ${answerText}</div>
-                ${opt.detail ? `<div style="font-size:0.72rem; color:#fca5a5; margin-top:1px;">${opt.detail}</div>` : ''}
+                <div style="font-size:0.82rem; font-weight:700; color:#b91c1c; margin-top:2px;">Era: ${answerText}</div>
+                ${opt.detail ? `<div style="font-size:0.72rem; color:#b91c1c; margin-top:1px;">${opt.detail}</div>` : ''}
               </div>
             </div>
-            <div style="font-size:0.8rem; font-weight:800; color:#ef4444; text-align:right;">
+            <div style="font-size:0.8rem; font-weight:800; color:#b91c1c; text-align:right;">
               ¡FALLO!
             </div>
           `;
@@ -1742,7 +1752,7 @@ const Riddles = {
       (r.hints || []).forEach((hintText, idx) => {
         const hintDiv = document.createElement("div");
         hintDiv.id = `riddle-hint-${idx}`;
-        hintDiv.style.cssText = "background:rgba(255,255,255,0.06); border-radius:10px; padding:10px 14px; font-size:0.88rem; display:flex; justify-content:space-between; align-items:center; cursor:pointer; transition:all 0.2s;";
+        hintDiv.style.cssText = "background:rgba(15, 23, 42, 0.06); border-radius:10px; padding:10px 14px; font-size:0.88rem; display:flex; justify-content:space-between; align-items:center; cursor:pointer; transition:all 0.2s;";
         hintDiv.onclick = () => this.revealHint(idx, hintText);
         hintDiv.innerHTML = `
           <span style="color:var(--text-muted); font-weight:600;">Pista ${idx + 1}</span>
@@ -1759,14 +1769,14 @@ const Riddles = {
     this.revealedHints[idx] = true;
     const hintDiv = document.getElementById(`riddle-hint-${idx}`);
     if (hintDiv) {
-      hintDiv.style.background = "rgba(139, 92, 246, 0.2)";
-      hintDiv.style.border = "1px solid #8b5cf6";
+      hintDiv.style.background = "rgba(10, 132, 232, 0.2)";
+      hintDiv.style.border = "1px solid #0a84e8";
       hintDiv.style.cursor = "default";
       hintDiv.onclick = null;
       hintDiv.innerHTML = `
         <div>
-          <div style="font-size:0.75rem; color:#c4b5fd; font-weight:700; margin-bottom:2px;">💡 Pista ${idx + 1}:</div>
-          <div style="color:white; line-height:1.45; font-size:0.88rem;">${hintText}</div>
+          <div style="font-size:0.75rem; color:#0870cc; font-weight:700; margin-bottom:2px;">💡 Pista ${idx + 1}:</div>
+          <div style="color:var(--text-main); line-height:1.45; font-size:0.88rem;">${hintText}</div>
         </div>
       `;
     }

@@ -1,0 +1,499 @@
+{
+  "schema": "brand-identity/sets@1",
+  "sets": [
+    {
+      "identity": {
+        "set": {
+          "id": "A",
+          "name": "Persiana naranja",
+          "recommended": true,
+          "mechanism": "Ventanilla de avión de verdad: marco grueso, persiana naranja a medio bajar y una nube en el cielo azul.",
+          "expression_move": "La persiana a medio bajar: también es la cabecera de cada pantalla.",
+          "differs_by": "Se reconoce como ventanilla al primer vistazo, con los colores de Block Out."
+        },
+        "axes": {
+          "warm_cool": 0,
+          "playful_serious": -2,
+          "classic_contemporary": 1,
+          "quiet_loud": 0
+        },
+        "type": {
+          "pairing_mode": "contrast",
+          "display": {
+            "family": "Lilita One",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400
+            ],
+            "location": {},
+            "features": [],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "text": {
+            "family": "Nunito",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400,
+              800
+            ],
+            "location": {
+              "wght": 500
+            },
+            "features": [
+              "tnum"
+            ],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "mono": null
+        },
+        "logo": {
+          "type": "symbol+wordmark",
+          "concept": "Ventanilla de avión con la persiana naranja a medio bajar y una nube.",
+          "symbol": "logo/symbol.svg",
+          "monogram": null,
+          "wordmark": {
+            "text": "Modo Avión",
+            "role": "display",
+            "location": null,
+            "tracking": 0,
+            "case": "as-is"
+          },
+          "lockups": [
+            "horizontal",
+            "stacked"
+          ],
+          "colors": {
+            "glass": "brand-1",
+            "shade": "brand-2",
+            "frame": "text",
+            "wordmark": "text"
+          },
+          "tags": [],
+          "clear_space": {
+            "unit": "cap-height",
+            "multiple": 1,
+            "inferred": true
+          },
+          "min_size": {
+            "px": 24,
+            "mm": 8
+          }
+        },
+        "palette_build": {
+          "strategy": null,
+          "accent": null,
+          "light_bg": "#f8fafc",
+          "dark_bg": null,
+          "neutral_tint": null,
+          "neutral_chroma": null,
+          "extra": []
+        },
+        "defaults_used": [],
+        "rationale": [
+          {
+            "claim": "Mismos colores que Block Out (#0a84e8, #ff8a00, #0f172a), sacados de src/ui/tokens.js de la app.",
+            "evidence": "measured",
+            "source": "block-out-app/src/ui/tokens.js"
+          },
+          {
+            "claim": "Lilita One no tiene números tabulares: los marcadores van en Nunito.",
+            "evidence": "measured",
+            "source": "fonts audit"
+          }
+        ]
+      },
+      "palette": {
+        "schema": "brand-identity/palette@1",
+        "name": "Persiana naranja",
+        "direction": "Los colores de Block Out: azul #0a84e8, naranja #ff8a00 y tinta #0f172a.",
+        "brand": [
+          {
+            "id": "brand-1",
+            "name": "Azul Block Out",
+            "hex": "#0a84e8",
+            "source": "chosen",
+            "locked": false,
+            "usage": "cielo de la ventanilla, botón principal",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-2",
+            "name": "Naranja Block Out",
+            "hex": "#ff8a00",
+            "source": "chosen",
+            "locked": false,
+            "usage": "persiana, ala o sol; block-outs y destacados",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-3",
+            "name": "Tinta",
+            "hex": "#0f172a",
+            "source": "chosen",
+            "locked": false,
+            "usage": "marco, texto",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          }
+        ],
+        "feels": [
+          "alegre",
+          "viajero",
+          "de juego"
+        ]
+      },
+      "symbol_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><g id=\"glass\" data-color=\"brand-1\"><path d=\"M48.0 17.5 H52.0 A18.5 18.5 0 0 1 70.5 36.0 V64.0 A18.5 18.5 0 0 1 52.0 82.5 H48.0 A18.5 18.5 0 0 1 29.5 64.0 V36.0 A18.5 18.5 0 0 1 48.0 17.5 Z\"/><rect id=\"gap\" x=\"28\" y=\"16\" width=\"44\" height=\"28\" data-op=\"subtract\"/><circle id=\"c1\" cx=\"42\" cy=\"63\" r=\"6\" data-op=\"subtract\"/><circle id=\"c2\" cx=\"50.5\" cy=\"58\" r=\"8.5\" data-op=\"subtract\"/><circle id=\"c3\" cx=\"59\" cy=\"63.5\" r=\"5.5\" data-op=\"subtract\"/><rect id=\"c4\" x=\"42\" y=\"62\" width=\"17\" height=\"7\" data-op=\"subtract\"/></g><g id=\"shade\" data-color=\"brand-2\"><path d=\"M29.5 40 V36 A18.5 18.5 0 0 1 48 17.5 H52 A18.5 18.5 0 0 1 70.5 36 V40 Z\"/><path id=\"grip\" data-op=\"subtract\" d=\"M44 32 H56 A2 2 0 0 1 58 34 V34 A2 2 0 0 1 56 36 H44 A2 2 0 0 1 42 34 V34 A2 2 0 0 1 44 32 Z\"/></g><path id=\"frame\" data-color=\"text\" fill-rule=\"evenodd\" d=\"M46 4 H54 A30 30 0 0 1 84 34 V66 A30 30 0 0 1 54 96 H46 A30 30 0 0 1 16 66 V34 A30 30 0 0 1 46 4 Z M48 14 H52 A22 22 0 0 1 74 36 V64 A22 22 0 0 1 52 86 H48 A22 22 0 0 1 26 64 V36 A22 22 0 0 1 48 14 Z\"/></svg>",
+      "symbol_small_svg": null,
+      "wordmark_detail_svg": null
+    },
+    {
+      "identity": {
+        "set": {
+          "id": "B",
+          "name": "Ala naranja",
+          "recommended": false,
+          "mechanism": "Ventanilla con la persiana oscura y la punta del ala en naranja: el asiento de ventanilla.",
+          "expression_move": "La diagonal del ala: da movimiento a botones y tarjetas.",
+          "differs_by": "El ala dice «avión» aunque el logo se vea pequeño."
+        },
+        "axes": {
+          "warm_cool": 1,
+          "playful_serious": -1,
+          "classic_contemporary": 2,
+          "quiet_loud": -1
+        },
+        "type": {
+          "pairing_mode": "contrast",
+          "display": {
+            "family": "Lilita One",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400
+            ],
+            "location": {},
+            "features": [],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "text": {
+            "family": "Nunito",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400,
+              800
+            ],
+            "location": {
+              "wght": 500
+            },
+            "features": [
+              "tnum"
+            ],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "mono": null
+        },
+        "logo": {
+          "type": "symbol+wordmark",
+          "concept": "Ventanilla de avión con la persiana subida a medias y el ala naranja.",
+          "symbol": "logo/symbol.svg",
+          "monogram": null,
+          "wordmark": {
+            "text": "Modo Avión",
+            "role": "display",
+            "location": null,
+            "tracking": 0,
+            "case": "as-is"
+          },
+          "lockups": [
+            "horizontal",
+            "stacked"
+          ],
+          "colors": {
+            "glass": "brand-1",
+            "wing": "brand-2",
+            "shade": "text",
+            "frame": "text",
+            "wordmark": "text"
+          },
+          "tags": [],
+          "clear_space": {
+            "unit": "cap-height",
+            "multiple": 1,
+            "inferred": true
+          },
+          "min_size": {
+            "px": 24,
+            "mm": 8
+          }
+        },
+        "palette_build": {
+          "strategy": null,
+          "accent": null,
+          "light_bg": "#f8fafc",
+          "dark_bg": null,
+          "neutral_tint": null,
+          "neutral_chroma": null,
+          "extra": []
+        },
+        "defaults_used": [],
+        "rationale": [
+          {
+            "claim": "Mismos colores que Block Out (#0a84e8, #ff8a00, #0f172a), sacados de src/ui/tokens.js de la app.",
+            "evidence": "measured",
+            "source": "block-out-app/src/ui/tokens.js"
+          },
+          {
+            "claim": "Lilita One no tiene números tabulares: los marcadores van en Nunito.",
+            "evidence": "measured",
+            "source": "fonts audit"
+          }
+        ]
+      },
+      "palette": {
+        "schema": "brand-identity/palette@1",
+        "name": "Ala naranja",
+        "direction": "Los colores de Block Out: azul #0a84e8, naranja #ff8a00 y tinta #0f172a.",
+        "brand": [
+          {
+            "id": "brand-1",
+            "name": "Azul Block Out",
+            "hex": "#0a84e8",
+            "source": "chosen",
+            "locked": false,
+            "usage": "cielo de la ventanilla, botón principal",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-2",
+            "name": "Naranja Block Out",
+            "hex": "#ff8a00",
+            "source": "chosen",
+            "locked": false,
+            "usage": "persiana, ala o sol; block-outs y destacados",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-3",
+            "name": "Tinta",
+            "hex": "#0f172a",
+            "source": "chosen",
+            "locked": false,
+            "usage": "marco, texto",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          }
+        ],
+        "feels": [
+          "alegre",
+          "viajero",
+          "de juego"
+        ]
+      },
+      "symbol_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><g id=\"glass\" data-color=\"brand-1\"><path d=\"M48.0 17.5 H52.0 A18.5 18.5 0 0 1 70.5 36.0 V64.0 A18.5 18.5 0 0 1 52.0 82.5 H48.0 A18.5 18.5 0 0 1 29.5 64.0 V36.0 A18.5 18.5 0 0 1 48.0 17.5 Z\"/><rect id=\"gap\" x=\"28\" y=\"16\" width=\"44\" height=\"28\" data-op=\"subtract\"/></g><polygon id=\"wing\" data-color=\"brand-2\" points=\"33,71 68,54 68,65 39.5,80\"/><g id=\"shade\" data-color=\"text\"><path d=\"M29.5 40 V36 A18.5 18.5 0 0 1 48 17.5 H52 A18.5 18.5 0 0 1 70.5 36 V40 Z\"/><path id=\"grip\" data-op=\"subtract\" d=\"M44 32 H56 A2 2 0 0 1 58 34 V34 A2 2 0 0 1 56 36 H44 A2 2 0 0 1 42 34 V34 A2 2 0 0 1 44 32 Z\"/></g><path id=\"frame\" data-color=\"text\" fill-rule=\"evenodd\" d=\"M46 4 H54 A30 30 0 0 1 84 34 V66 A30 30 0 0 1 54 96 H46 A30 30 0 0 1 16 66 V34 A30 30 0 0 1 46 4 Z M48 14 H52 A22 22 0 0 1 74 36 V64 A22 22 0 0 1 52 86 H48 A22 22 0 0 1 26 64 V36 A22 22 0 0 1 48 14 Z\"/></svg>",
+      "symbol_small_svg": null,
+      "wordmark_detail_svg": null
+    },
+    {
+      "identity": {
+        "set": {
+          "id": "C",
+          "name": "Sol naranja",
+          "recommended": false,
+          "mechanism": "Ventanilla con la persiana oscura y un sol naranja: el círculo hace de sol y de ficha de juego.",
+          "expression_move": "El círculo naranja: sol, botón y ficha a la vez.",
+          "differs_by": "La más redonda y de juego: el sol se puede convertir en ficha o en avatar."
+        },
+        "axes": {
+          "warm_cool": -1,
+          "playful_serious": -2,
+          "classic_contemporary": 0,
+          "quiet_loud": 1
+        },
+        "type": {
+          "pairing_mode": "contrast",
+          "display": {
+            "family": "Lilita One",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400
+            ],
+            "location": {},
+            "features": [],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "text": {
+            "family": "Nunito",
+            "source": "google",
+            "license": "OFL-1.1",
+            "weights": [
+              400,
+              800
+            ],
+            "location": {
+              "wght": 500
+            },
+            "features": [
+              "tnum"
+            ],
+            "case": "as-is",
+            "tracking": 0,
+            "fallback": "system-ui, sans-serif",
+            "file": null
+          },
+          "mono": null
+        },
+        "logo": {
+          "type": "symbol+wordmark",
+          "concept": "Ventanilla de avión con la persiana a medias y un sol naranja.",
+          "symbol": "logo/symbol.svg",
+          "monogram": null,
+          "wordmark": {
+            "text": "Modo Avión",
+            "role": "display",
+            "location": null,
+            "tracking": 0,
+            "case": "as-is"
+          },
+          "lockups": [
+            "horizontal",
+            "stacked"
+          ],
+          "colors": {
+            "glass": "brand-1",
+            "sun": "brand-2",
+            "shade": "text",
+            "frame": "text",
+            "wordmark": "text"
+          },
+          "tags": [],
+          "clear_space": {
+            "unit": "cap-height",
+            "multiple": 1,
+            "inferred": true
+          },
+          "min_size": {
+            "px": 24,
+            "mm": 8
+          }
+        },
+        "palette_build": {
+          "strategy": null,
+          "accent": null,
+          "light_bg": "#f8fafc",
+          "dark_bg": null,
+          "neutral_tint": null,
+          "neutral_chroma": null,
+          "extra": []
+        },
+        "defaults_used": [],
+        "rationale": [
+          {
+            "claim": "Mismos colores que Block Out (#0a84e8, #ff8a00, #0f172a), sacados de src/ui/tokens.js de la app.",
+            "evidence": "measured",
+            "source": "block-out-app/src/ui/tokens.js"
+          },
+          {
+            "claim": "Lilita One no tiene números tabulares: los marcadores van en Nunito.",
+            "evidence": "measured",
+            "source": "fonts audit"
+          }
+        ]
+      },
+      "palette": {
+        "schema": "brand-identity/palette@1",
+        "name": "Sol naranja",
+        "direction": "Los colores de Block Out: azul #0a84e8, naranja #ff8a00 y tinta #0f172a.",
+        "brand": [
+          {
+            "id": "brand-1",
+            "name": "Azul Block Out",
+            "hex": "#0a84e8",
+            "source": "chosen",
+            "locked": false,
+            "usage": "cielo de la ventanilla, botón principal",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-2",
+            "name": "Naranja Block Out",
+            "hex": "#ff8a00",
+            "source": "chosen",
+            "locked": false,
+            "usage": "persiana, ala o sol; block-outs y destacados",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          },
+          {
+            "id": "brand-3",
+            "name": "Tinta",
+            "hex": "#0f172a",
+            "source": "chosen",
+            "locked": false,
+            "usage": "marco, texto",
+            "print": {
+              "lab_d50": null,
+              "cmyk": null,
+              "pantone_ref": null
+            }
+          }
+        ],
+        "feels": [
+          "alegre",
+          "viajero",
+          "de juego"
+        ]
+      },
+      "symbol_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><g id=\"glass\" data-color=\"brand-1\"><path d=\"M48.0 17.5 H52.0 A18.5 18.5 0 0 1 70.5 36.0 V64.0 A18.5 18.5 0 0 1 52.0 82.5 H48.0 A18.5 18.5 0 0 1 29.5 64.0 V36.0 A18.5 18.5 0 0 1 48.0 17.5 Z\"/><rect id=\"gap\" x=\"28\" y=\"16\" width=\"44\" height=\"28\" data-op=\"subtract\"/><circle id=\"halo\" cx=\"50\" cy=\"61\" r=\"12.5\" data-op=\"subtract\"/></g><circle id=\"sun\" data-color=\"brand-2\" cx=\"50\" cy=\"61\" r=\"9\"/><g id=\"shade\" data-color=\"text\"><path d=\"M29.5 40 V36 A18.5 18.5 0 0 1 48 17.5 H52 A18.5 18.5 0 0 1 70.5 36 V40 Z\"/><path id=\"grip\" data-op=\"subtract\" d=\"M44 32 H56 A2 2 0 0 1 58 34 V34 A2 2 0 0 1 56 36 H44 A2 2 0 0 1 42 34 V34 A2 2 0 0 1 44 32 Z\"/></g><path id=\"frame\" data-color=\"text\" fill-rule=\"evenodd\" d=\"M46 4 H54 A30 30 0 0 1 84 34 V66 A30 30 0 0 1 54 96 H46 A30 30 0 0 1 16 66 V34 A30 30 0 0 1 46 4 Z M48 14 H52 A22 22 0 0 1 74 36 V64 A22 22 0 0 1 52 86 H48 A22 22 0 0 1 26 64 V36 A22 22 0 0 1 48 14 Z\"/></svg>",
+      "symbol_small_svg": null,
+      "wordmark_detail_svg": null
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+ "units": "wordmark: cap height 100, cap top y=0, baseline y=100, x from the pen origin; index = data-glyph",
+ "text": "Modo Avión",
+ "glyphs": [
+  {
+   "index": 1,
+   "char": "M",
+   "x0": 7.13,
+   "x1": 122.4,
+   "pen_x": 0.0,
+   "advance": 129.39,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     8.27,
+     35.95
+    ],
+    [
+     92.55,
+     120.93
+    ]
+   ]
+  },
+  {
+   "index": 2,
+   "char": "o",
+   "x0": 133.1,
+   "x1": 198.86,
+   "pen_x": 129.39,
+   "advance": 73.18,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     133.1,
+     158.06
+    ],
+    [
+     174.18,
+     198.85
+    ]
+   ]
+  },
+  {
+   "index": 3,
+   "char": "d",
+   "x0": 206.28,
+   "x1": 280.31,
+   "pen_x": 202.57,
+   "advance": 80.6,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     206.28,
+     232.39
+    ],
+    [
+     245.08,
+     270.33
+    ]
+   ]
+  },
+  {
+   "index": 4,
+   "char": "o",
+   "x0": 286.88,
+   "x1": 352.64,
+   "pen_x": 283.17,
+   "advance": 73.18,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     286.88,
+     311.84
+    ],
+    [
+     327.96,
+     352.63
+    ]
+   ]
+  },
+  {
+   "index": 5,
+   "char": " ",
+   "x0": null,
+   "x1": null,
+   "pen_x": 356.35,
+   "advance": 26.82,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": []
+  },
+  {
+   "index": 6,
+   "char": "A",
+   "x0": 385.31,
+   "x1": 474.32,
+   "pen_x": 383.17,
+   "advance": 91.3,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": []
+  },
+  {
+   "index": 7,
+   "char": "v",
+   "x0": 475.31,
+   "x1": 547.94,
+   "pen_x": 474.47,
+   "advance": 74.32,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     484.6,
+     509.9
+    ],
+    [
+     514.82,
+     537.92
+    ]
+   ]
+  },
+  {
+   "index": 8,
+   "char": "i",
+   "x0": 555.21,
+   "x1": 581.31,
+   "pen_x": 548.79,
+   "advance": 38.94,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     555.21,
+     581.31
+    ]
+   ]
+  },
+  {
+   "index": 9,
+   "char": "ó",
+   "x0": 591.44,
+   "x1": 657.2,
+   "pen_x": 587.73,
+   "advance": 73.18,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     591.45,
+     616.41
+    ],
+    [
+     632.52,
+     657.2
+    ]
+   ]
+  },
+  {
+   "index": 10,
+   "char": "n",
+   "x0": 663.77,
+   "x1": 733.81,
+   "pen_x": 660.91,
+   "advance": 78.6,
+   "cap_top": 0,
+   "baseline": 100,
+   "stems": [
+    [
+     672.61,
+     697.15
+    ],
+    [
+     709.42,
+     733.81
+    ]
+   ]
+  }
+ ]
+}
