@@ -31,28 +31,6 @@ const App = {
 
     this.goToHub(true);
     this.setFilter(this.loadFilter(), true);
-    let savedCount = NaN;
-    try { savedCount = parseInt(localStorage.getItem("party_hub_count"), 10); } catch (e) {}
-    this.setCount(Number.isFinite(savedCount) ? savedCount : (this.friends.length || 5), true);
-  },
-
-  // «¿Cuántos sois?»: marca en la portada los juegos que encajan con ese número de jugadores
-  count: 5,
-  setCount(n, silent) {
-    n = Math.max(1, Math.min(12, n | 0));
-    if (!silent && n !== this.count) window.sound.playClick();
-    this.count = n;
-    let fits = 0;
-    document.querySelectorAll(".game-grid .game-item").forEach(li => {
-      const ok = n >= +li.dataset.min && n <= +li.dataset.max;
-      li.classList.toggle("nofit", !ok);
-      if (ok) fits++;
-    });
-    const out = document.getElementById("count-value");
-    if (out) out.textContent = n;
-    const cta = document.getElementById("count-cta");
-    if (cta) cta.textContent = fits === 0 ? `Ningún juego para ${n}` : fits === 1 ? `Ver el juego para ${n}` : `Ver los ${fits} juegos para ${n}`;
-    try { localStorage.setItem("party_hub_count", n); } catch (e) {}
   },
 
   // Pantalla actual fuera de los juegos
