@@ -84,6 +84,7 @@ const App = {
   onPopState() {
     if (this._skipPop) { this._skipPop = false; return; }
     document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+    VerRoles.cerrar(true);
     this._asking = null;
     if (this.currentGame) this.goToHub(false, true);
   },
@@ -210,6 +211,7 @@ const App = {
   goHome() {
     window.sound.playClick();
     this.persist();
+    VerRoles.cerrar(true);
     this.stopTimers();
     this.currentGame = null;
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
@@ -726,6 +728,7 @@ const App = {
     // Volver desde dentro de la app: deshacer la entrada del juego en el historial
     if (!fromHistory && history.state && history.state.game) { this._skipPop = true; history.back(); }
     this.persist();
+    VerRoles.cerrar(true);
     this.stopTimers();
     this.currentGame = null;
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
@@ -960,8 +963,289 @@ const Saved = {
 };
 
 // ==========================================
+// Piezas comunes de El Espía e Impostor: «Ver roles» y votación
+// ==========================================
+const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// «Ver roles»: vuelve a enseñar el papel de quien no llegó a mirarlo. Reutilizable en cualquier juego:
+//   VerRoles.abrir(juego, nombres, (nombre) => htmlDelPapel, { reloj })
+// Lista de nombres → puerta («Solo Ana mira la pantalla») → papel → «Tapar» → lista.
+// Mientras está abierto pausa el reloj del juego y al cerrar lo reanuda si corría.
+// No toca el estado del juego: al cerrar se vuelve exactamente donde se estaba.
+const VerRoles = {
+  est: null, // { juego, nombres, html, fase: "lista" | "puerta" | "papel", quien, reloj, corria }
+
+  abrir(juego, nombres, htmlPapel, opts = {}) {
+    if (this.est) this.cerrar(true);
+    const G = App.game ? App.game(juego) : null;
+    const reloj = opts.reloj !== undefined ? opts.reloj : (G && G.reloj) || null;
+    const corria = !!(reloj && reloj.corriendo);
+    if (corria) reloj.pausar();
+    this.est = { juego, nombres: [...nombres], html: htmlPapel, fase: "lista", quien: -1, reloj, corria };
+    window.sound.playClick();
+    document.getElementById("modal-verroles").classList.add("active");
+    this.pintar();
+  },
+
+  elegir(i) { window.sound.playClick(); this.est.quien = i; this.est.fase = "puerta"; this.pintar(); },
+  ver() { window.sound.playSecret(); if (navigator.vibrate) navigator.vibrate(40); this.est.fase = "papel"; this.pintar(); },
+  tapar() { window.sound.playClick(); this.est.fase = "lista"; this.est.quien = -1; this.pintar(); },
+
+  cerrar(sinReanudar) {
+    const e = this.est;
+    this.est = null;
+    const body = document.getElementById("verroles-body");
+    if (body) body.innerHTML = ""; // ningún papel se queda en la pantalla
+    document.getElementById("modal-verroles").classList.remove("active");
+    if (e && e.corria && e.reloj && !sinReanudar) e.reloj.reanudar();
+  },
+
+  pintar() {
+    const e = this.est, body = document.getElementById("verroles-body");
+    if (!e || !body) return;
+    const n = e.nombres[e.quien];
+    if (e.fase === "lista") {
+      body.innerHTML = `<div class="vt vr">
+        <p class="vt-texto">¿A alguien se le pasó mirar su papel? Que toque su nombre; los demás, sin mirar.</p>
+        <ul class="vt-lista">${e.nombres.map((x, i) =>
+          `<li><button type="button" class="vt-nom" onclick="VerRoles.elegir(${i})">${escHtml(x)}</button></li>`).join("")}</ul>
+        <button type="button" class="btn btn-secondary vt-btn" onclick="VerRoles.cerrar()">Cerrar y volver a la partida</button>
+      </div>`;
+    } else if (e.fase === "puerta") {
+      body.innerHTML = `<div class="vt vt-puerta vr">
+        <p class="stage-kicker">Ver roles</p>
+        <h2 class="vt-gran">Solo ${escHtml(n)} mira la pantalla</h2>
+        <p class="vt-texto">Los demás, mirad a otro lado hasta que se tape.</p>
+        <button type="button" class="btn btn-primary vt-btn" onclick="VerRoles.ver()">Soy ${escHtml(n)}: ver</button>
+        <button type="button" class="btn btn-secondary vt-btn" onclick="VerRoles.tapar()">Atrás</button>
+      </div>`;
+    } else {
+      body.innerHTML = `<div class="vt vr">
+        <p class="stage-kicker">${escHtml(n)}, este es tu papel</p>
+        <div class="dossier dossier--static vr-papel">${e.html(n)}</div>
+        <button type="button" class="btn btn-primary vt-btn" onclick="VerRoles.tapar()">Tapar</button>
+      </div>`;
+    }
+  }
+};
+
+// Votación común. Dos modos (Ajustes → «Cómo votáis»):
+//   hablado: «¿A quién acusáis?» → se elige a uno → «Confirmar acusación»
+//   secreto: el móvil pasa de mano (puerta → voto → tapar) → recuento con nombres y votos;
+//            si hay empate: votar otra vez solo entre los empatados, o decidirlo hablando.
+// Cada juego da su configuración con cfg(): { el, votantes, candidatos, confirmar(nombre), nota, alResolver(nombre), alVolver }.
+// Estado serializable en this.e: { modo, fase, cand, vots, votos, turno, sel, ronda, empate }.
+// Fases: acusar | pasar (puerta) | votar (secreto) | listo (puerta) | recuento
+const Votacion = {
+  i: {},
+  crear(juego, cfg) {
+    const v = {
+      juego, cfg, e: null,
+      ref() { return `Votacion.i.${juego}`; },
+      el() { return document.getElementById(cfg().el); },
+
+      abrir() {
+        const c = cfg();
+        const modo = Ajustes.get(juego, "voto") === "secreto" ? "secreto" : "hablado";
+        this.e = { modo, fase: modo === "secreto" ? "pasar" : "acusar", cand: [...c.candidatos], vots: [...c.votantes],
+                   votos: {}, turno: 0, sel: null, ronda: 1, empate: false };
+        this.pintar();
+      },
+
+      // Lista de nombres que se enseña ahora: en el voto secreto, nadie se vota a sí mismo
+      lista() {
+        const e = this.e;
+        return e.fase === "votar" ? e.cand.filter(n => n !== e.vots[e.turno]) : e.cand;
+      },
+      elegir(i) {
+        const n = this.lista()[i];
+        if (!n) return;
+        window.sound.playClick();
+        this.e.sel = n;
+        this.pintar();
+      },
+
+      // --- hablado ---
+      confirmar() {
+        const e = this.e;
+        if (!e || !e.sel) return;
+        window.sound.playClick();
+        this.terminar(e.sel);
+      },
+      terminar(nombre) {
+        const alResolver = cfg().alResolver;
+        this.e = null;
+        alResolver(nombre);
+      },
+      volver() {
+        const c = cfg();
+        window.sound.playClick();
+        this.e = null;
+        if (c.alVolver) c.alVolver();
+      },
+
+      // --- secreto ---
+      ver() { window.sound.playSecret(); if (navigator.vibrate) navigator.vibrate(40); this.e.fase = "votar"; this.e.sel = null; this.pintar(); },
+      guardar() {
+        const e = this.e;
+        if (!e || !e.sel) return;
+        window.sound.playClick();
+        e.votos[e.vots[e.turno]] = e.sel;
+        e.sel = null;
+        e.turno++;
+        e.fase = e.turno < e.vots.length ? "pasar" : "listo";
+        this.pintar();
+      },
+      verRecuento() { window.sound.playClick(); this.e.fase = "recuento"; this.pintar(); },
+      cuenta() {
+        const e = this.e, por = {};
+        e.cand.forEach(c => { por[c] = []; });
+        Object.keys(e.votos).forEach(v => { if (por[e.votos[v]]) por[e.votos[v]].push(v); });
+        const filas = e.cand.map(n => ({ n, v: por[n] }));
+        const max = Math.max(0, ...filas.map(f => f.v.length));
+        return { filas, max, top: filas.filter(f => f.v.length === max).map(f => f.n) };
+      },
+      resolver() {
+        const t = this.cuenta().top;
+        if (t.length !== 1) return;
+        window.sound.playClick();
+        this.terminar(t[0]);
+      },
+      revotar() {
+        const e = this.e, t = this.cuenta().top;
+        window.sound.playClick();
+        e.cand = t; e.votos = {}; e.turno = 0; e.sel = null; e.ronda++; e.fase = "pasar";
+        this.pintar();
+      },
+      hablando() {
+        const e = this.e, t = this.cuenta().top;
+        window.sound.playClick();
+        e.cand = t; e.votos = {}; e.turno = 0; e.sel = null; e.empate = true; e.fase = "acusar";
+        this.pintar();
+      },
+
+      // --- partida a medias: nunca se guarda ni se retoma un voto a medio elegir ---
+      snapshot() {
+        if (!this.e) return null;
+        const c = JSON.parse(JSON.stringify(this.e));
+        c.sel = null;
+        if (c.fase === "votar") c.fase = "pasar";
+        if (c.fase === "recuento") c.fase = "listo";
+        return c;
+      },
+      restore(s) {
+        if (!s) return this.abrir();
+        this.e = JSON.parse(JSON.stringify(s));
+        this.e.sel = null;
+        if (this.e.fase === "votar") this.e.fase = "pasar";
+        if (this.e.fase === "recuento") this.e.fase = "listo";
+        this.pintar();
+      },
+
+      // --- pantallas ---
+      pintar() {
+        const box = this.el();
+        if (!box || !this.e) return;
+        box.innerHTML = this["html_" + this.e.fase]();
+      },
+      botones(lista, sel) {
+        return `<ul class="vt-lista">${lista.map((n, i) =>
+          `<li><button type="button" class="vt-nom${sel === n ? " on" : ""}" aria-pressed="${sel === n}" onclick="${this.ref()}.elegir(${i})">${escHtml(n)}</button></li>`).join("")}</ul>`;
+      },
+      puerta({ kicker, titulo, texto, boton, accion, extra }) {
+        return `<div class="vt vt-puerta">
+          <p class="stage-kicker">${kicker}</p>
+          <h2 class="vt-gran">${titulo}</h2>
+          ${texto ? `<p class="vt-texto">${texto}</p>` : ""}
+          <button type="button" class="btn btn-primary vt-btn" onclick="${accion}">${boton}</button>
+          ${extra || ""}
+        </div>`;
+      },
+
+      html_acusar() {
+        const e = this.e, c = cfg();
+        const volver = c.alVolver && e.ronda === 1 && !e.empate && !Object.keys(e.votos).length
+          ? `<button type="button" class="btn btn-secondary vt-btn" onclick="${this.ref()}.volver()">Volver a la partida</button>` : "";
+        return `<div class="vt">
+          <p class="stage-kicker">${e.empate ? "Empate" : "Votación"}</p>
+          <h2 class="vt-gran">¿A quién acusáis?</h2>
+          <p class="vt-texto">${e.empate ? "Hay empate: decidid hablando cuál de los empatados es." : "Hablad entre vosotros y tocad a quien acusáis."}${c.nota ? " " + c.nota : ""}</p>
+          ${this.botones(e.cand, e.sel)}
+          <button type="button" class="btn btn-primary vt-btn" ${e.sel ? "" : "disabled"} onclick="${this.ref()}.confirmar()">Confirmar acusación${e.sel ? ": " + escHtml(e.sel) : ""}</button>
+          ${volver}
+        </div>`;
+      },
+
+      html_pasar() {
+        const e = this.e, n = e.vots[e.turno];
+        return this.puerta({
+          kicker: `Voto ${e.turno + 1} de ${e.vots.length}${e.ronda > 1 ? " · otra vuelta" : ""}`,
+          titulo: `Móvil para ${escHtml(n)}`,
+          texto: e.turno ? "Pásale el móvil sin enseñar la pantalla. Los votos anteriores están tapados." : "Pásale el móvil. Nadie más debe ver su voto.",
+          boton: `Soy ${escHtml(n)}: votar`, accion: `${this.ref()}.ver()`
+        });
+      },
+
+      html_votar() {
+        const e = this.e, n = e.vots[e.turno];
+        return `<div class="vt">
+          <p class="stage-kicker">${escHtml(n)} · voto ${e.turno + 1} de ${e.vots.length}</p>
+          <h2 class="vt-gran">${escHtml(n)}, ¿a quién votas?</h2>
+          ${this.botones(this.lista(), e.sel)}
+          <button type="button" class="btn btn-primary vt-btn" ${e.sel ? "" : "disabled"} onclick="${this.ref()}.guardar()">Guardar voto y tapar</button>
+        </div>`;
+      },
+
+      html_listo() {
+        return this.puerta({
+          kicker: "Votos hechos", titulo: "Ya han votado todos",
+          texto: "Dejad el móvil donde lo veáis todos. Se va a enseñar quién ha votado a quién.",
+          boton: "Ver el recuento", accion: `${this.ref()}.verRecuento()`
+        });
+      },
+
+      html_recuento() {
+        const e = this.e, c = cfg(), r = this.cuenta(), total = e.vots.length || 1;
+        const quienes = v => v.length ? v.map(escHtml).join(", ") : "nadie";
+        const filas = [...r.filas].sort((a, b) => b.v.length - a.v.length);
+        const lista = `<ul class="vt-recuento">${filas.map(f => `<li class="vt-fila${f.v.length === r.max ? " top" : ""}">
+          <span class="vt-fila-n">${escHtml(f.n)}</span>
+          <strong class="vt-fila-v">${f.v.length}</strong>
+          <span class="vt-barra" aria-hidden="true"><span style="width:${Math.round(f.v.length / total * 100)}%"></span></span>
+          <span class="vt-fila-q">Votan: ${quienes(f.v)}</span></li>`).join("")}</ul>`;
+        if (r.top.length === 1) {
+          const n = r.top[0];
+          return `<div class="vt">
+            <p class="stage-kicker">Recuento</p>
+            <h2 class="vt-gran">Más votado: ${escHtml(n)}</h2>
+            ${lista}
+            <button type="button" class="btn btn-primary vt-btn" onclick="${this.ref()}.resolver()">${escHtml(c.confirmar(n))}</button>
+          </div>`;
+        }
+        return `<div class="vt">
+          <p class="stage-kicker">Recuento</p>
+          <h2 class="vt-gran">Empate a ${r.max} entre ${r.top.map(escHtml).join(" y ")}</h2>
+          ${lista}
+          <p class="vt-texto">Podéis votar otra vez solo entre los empatados, o decidirlo hablando.</p>
+          <button type="button" class="btn btn-primary vt-btn" onclick="${this.ref()}.revotar()">Votar otra vez entre los empatados</button>
+          <button type="button" class="btn btn-secondary vt-btn" onclick="${this.ref()}.hablando()">Decidirlo hablando</button>
+        </div>`;
+      }
+    };
+    this.i[juego] = v;
+    return v;
+  }
+};
+
+// ==========================================
 // 1. EL ESPÍA (SPYFALL)
 // ==========================================
+// Fases: setup → reveal (papel a papel) → play (reloj) → vote (hablado o en secreto)
+//        → ultima (el espía acusado, o que se declara, dice el lugar) → done
+// Reglas oficiales: si acusan al espía, tiene la última oportunidad de decir el lugar (si acierta, gana él).
+// Si acusan a un inocente, gana el espía. El espía también puede parar y decir el lugar cuando quiera.
+// Con 2 espías juegan en equipo: pillar a uno basta para cerrar la votación, y ese espía tiene su
+// última oportunidad; si acusan a un inocente, ganan los dos.
 const Spyfall = {
   players: [],
   location: null,
@@ -971,7 +1255,10 @@ const Spyfall = {
   timerSeconds: 360,
   timerInterval: null,
   isPaused: false,
-  phase: "setup", // setup | reveal | play | done
+  phase: "setup", // setup | reveal | play | vote | ultima | done
+  ult: null,      // { quien, origen: "acusado" | "declara", paso: "puerta" | "lugar" }
+
+  get vot() { return Votacion.i.spyfall || Votacion.crear("spyfall", () => this.cfgVoto()); },
 
   // La fase se marca en la vista para que el CSS decida qué se ve en móvil y en escritorio
   setPhase(phase) {
@@ -979,23 +1266,36 @@ const Spyfall = {
     document.getElementById("view-spyfall").dataset.phase = phase;
   },
 
+  mostrar(cual) {
+    ["setup", "reveal", "play", "voto", "result"].forEach(p => {
+      document.getElementById(`spyfall-${p}`).style.display = p === cual ? "block" : "none";
+    });
+  },
+
   locItems() {
     return GAMES_DATA.spyfall.locations
       .map(loc => `<li class="spy-loc"><span aria-hidden="true">${loc.emoji}</span> ${loc.name}</li>`).join("");
   },
 
+  espias() { return this.players.filter(p => this.roles[p] && this.roles[p].isSpy); },
+
   init() {
     this.setPhase("setup");
     clearTimeout(this._stampTimer);
+    if (this.reloj) this.reloj.parar();
+    this.ult = null;
+    this.vot.e = null;
+    VerRoles.cerrar(true);
+    // Nada de la ronda anterior se queda escrito en pantalla
+    ["spyfall-res-loc", "spyfall-res-spy", "spyfall-res-win"].forEach(id => document.getElementById(id).replaceChildren());
+    document.getElementById("spyfall-res-why").textContent = "";
+    document.getElementById("spyfall-voto-main").innerHTML = "";
     const names = App.friends || [];
     document.getElementById("spyfall-players").textContent = names.length
       ? `Jugáis ${names.length}: ${names.join(", ")}.`
       : "Añade a tus amigos en la portada para repartir los papeles.";
     document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
-    document.getElementById("spyfall-setup").style.display = "block";
-    document.getElementById("spyfall-reveal").style.display = "none";
-    document.getElementById("spyfall-play").style.display = "none";
-    document.getElementById("spyfall-result").style.display = "none";
+    this.mostrar("setup");
   },
 
   startReveal() {
@@ -1036,17 +1336,34 @@ const Spyfall = {
     this.showPlayerReveal();
   },
 
+  // Papel de un jugador: se escribe en pantalla solo cuando le toca verlo
+  papelHtml(player) {
+    const data = this.roles[player];
+    if (data.isSpy) {
+      return `
+          <span class="stamp stamp--bad dossier-stamp">Espía</span>
+          <span class="dossier-text">No sabes dónde estáis. Escucha las preguntas, finge que lo sabes e intenta adivinar el lugar.</span>
+        `;
+    }
+    return `
+          <span class="dossier-label">Lugar</span>
+          <span class="dossier-place">${data.location}</span>
+          <span class="dossier-label">Tu papel</span>
+          <span class="dossier-role">${data.role}</span>
+        `;
+  },
+
   showPlayerReveal() {
     this.isCardRevealed = false;
     this.setPhase("reveal");
-    document.getElementById("spyfall-setup").style.display = "none";
-    document.getElementById("spyfall-reveal").style.display = "block";
+    this.mostrar("reveal");
 
     const playerName = this.players[this.currentIndex];
     document.getElementById("spyfall-player-turn").textContent = `Turno de ${playerName}`;
 
     const cardBox = document.getElementById("spyfall-card-box");
     cardBox.className = "secret-card-container dossier";
+    document.getElementById("spyfall-role-content").innerHTML = ""; // el papel anterior no se queda
     document.getElementById("spyfall-hidden-state").style.display = "block";
     document.getElementById("spyfall-shown-state").style.display = "none";
     document.getElementById("spyfall-next-btn").style.display = "none";
@@ -1068,26 +1385,13 @@ const Spyfall = {
 
       hiddenState.style.display = "none";
       shownState.style.display = "block";
-
-      if (data.isSpy) {
-        cardBox.className = "secret-card-container dossier spy-revealed";
-        roleContent.innerHTML = `
-          <span class="stamp stamp--bad dossier-stamp">Espía</span>
-          <span class="dossier-text">No sabes dónde estáis. Escucha las preguntas, finge que lo sabes e intenta adivinar el lugar.</span>
-        `;
-      } else {
-        cardBox.className = "secret-card-container dossier revealed";
-        roleContent.innerHTML = `
-          <span class="dossier-label">Lugar</span>
-          <span class="dossier-place">${data.location}</span>
-          <span class="dossier-label">Tu papel</span>
-          <span class="dossier-role">${data.role}</span>
-        `;
-      }
+      cardBox.className = data.isSpy ? "secret-card-container dossier spy-revealed" : "secret-card-container dossier revealed";
+      roleContent.innerHTML = this.papelHtml(player);
       nextBtn.style.display = "block";
     } else {
       window.sound.playClick();
       cardBox.className = "secret-card-container dossier";
+      roleContent.innerHTML = "";
       hiddenState.style.display = "block";
       shownState.style.display = "none";
     }
@@ -1096,6 +1400,7 @@ const Spyfall = {
   nextPlayer() {
     window.sound.playClick();
     this.currentIndex++;
+    document.getElementById("spyfall-role-content").innerHTML = "";
     if (this.currentIndex < this.players.length) {
       this.showPlayerReveal();
     } else {
@@ -1103,11 +1408,19 @@ const Spyfall = {
     }
   },
 
+  // ---------- Ver roles (reparto y partida) ----------
+  enCurso() { return this.phase === "reveal" || this.phase === "play"; },
+  verRoles() {
+    if (!this.enCurso()) return;
+    if (this.isCardRevealed) this.toggleCard(); // si alguien tenía su carta abierta, se tapa antes
+    const nombres = (App.friends || []).filter(n => this.players.includes(n));
+    VerRoles.abrir("spyfall", nombres.length ? nombres : this.players, n => this.papelHtml(n), { reloj: this.reloj });
+  },
+
   startPlayPhase(paused) {
     this.setPhase("play");
-    document.getElementById("spyfall-reveal").style.display = "none";
-    document.getElementById("spyfall-play").style.display = "block";
-    if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("spyfall-reloj"), onEnd: () => this.endGame() });
+    this.mostrar("play");
+    if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("spyfall-reloj"), onEnd: () => this.irAVotar(true) });
     this.reloj.iniciar(this.timerSeconds, !!paused);
     this.isPaused = !!paused;
   },
@@ -1132,51 +1445,179 @@ const Spyfall = {
     document.getElementById("modal-locations").classList.remove("active");
   },
 
-  endGame() {
+  // Para el reloj sin perder lo que queda (por si se vuelve a la partida)
+  pararReloj() {
+    this._relojCorria = !!(this.reloj && this.reloj.corriendo);
+    if (this.reloj) this.reloj.pausar();
+    this.timerSeconds = this.segundosQuedan();
+  },
+
+  volverAJugar() {
+    window.sound.playClick();
+    this.ult = null;
+    this.vot.e = null;
+    this.startPlayPhase(!this._relojCorria);
+  },
+
+  // ---------- Votación ----------
+  // Desde el botón o cuando el reloj llega a 0
+  irAVotar(porReloj) {
+    if (this.phase !== "play") return;
+    if (!porReloj) window.sound.playClick();
+    this.pararReloj();
+    this.setPhase("vote");
+    this.mostrar("voto");
+    this.vot.abrir();
+  },
+
+  cfgVoto() {
+    const dos = this.espias().length > 1;
+    return {
+      el: "spyfall-voto-main",
+      votantes: [...this.players], candidatos: [...this.players],
+      nota: dos ? "Hay 2 espías: basta con acusar a uno. Si acusáis a un inocente, ganan los dos espías." : "",
+      confirmar: n => `Acusar a ${n}`,
+      alResolver: n => this.acusado(n),
+      alVolver: this.segundosQuedan() > 0 ? () => this.volverAJugar() : null
+    };
+  },
+
+  acusado(n) {
+    if (!this.roles[n] || !this.roles[n].isSpy) {
+      const dos = this.espias().length > 1;
+      return this.terminar(true, `Habéis acusado a ${n}, que no era ${dos ? "espía" : "el espía"}. ${dos ? "Ganan los espías" : "Gana el espía"}.`);
+    }
+    // Antes de dar la victoria al grupo, el espía tiene la última oportunidad
+    this.ult = { quien: n, origen: "acusado", paso: "puerta" };
+    this.pintarUltima();
+  },
+
+  // El espía se delata y dice el lugar durante la partida
+  declararEspia() {
+    if (this.phase !== "play") return;
+    window.sound.playClick();
+    this.pararReloj();
+    this.ult = { quien: null, origen: "declara", paso: "puerta" };
+    this.pintarUltima();
+  },
+
+  pintarUltima() {
+    this.setPhase("ultima");
+    this.mostrar("voto");
+    document.getElementById("spyfall-voto-main").innerHTML = this.html_ultima();
+  },
+
+  yaLoHaDicho() {
+    window.sound.playSecret();
+    this.ult.paso = "lugar";
+    this.pintarUltima();
+  },
+
+  resolverUltima(acerto) {
+    const u = this.ult;
+    const dos = this.espias().length > 1;
+    const quien = u && u.quien ? `${u.quien} era ${dos ? "uno de los espías" : "el espía"}` : "El espía ha dicho el lugar";
+    if (acerto) {
+      window.sound.playCorrect();
+      return this.terminar(true, `${quien} y ha acertado el lugar: ${this.location.name}. ${dos ? "Ganan los espías" : "Gana el espía"}.`);
+    }
+    return this.terminar(false, `${quien} y no ha acertado el lugar. ${dos ? "Ganan los demás: han pillado a un espía" : "Gana el grupo"}.`);
+  },
+
+  html_ultima() {
+    const u = this.ult, dos = this.espias().length > 1;
+    if (u.paso === "lugar") {
+      return `<div class="vt vt-puerta">
+        <p class="stage-kicker">Última oportunidad</p>
+        <p class="vt-texto">El lugar era</p>
+        <h2 class="vt-gran">${this.location.emoji} ${escHtml(this.location.name)}</h2>
+        <p class="vt-texto">¿Lo ha dicho bien el espía?</p>
+        <div class="vt-dos">
+          <button type="button" class="btn answer-yes vt-btn" onclick="Spyfall.resolverUltima(true)">Sí, acertó</button>
+          <button type="button" class="btn answer-no vt-btn" onclick="Spyfall.resolverUltima(false)">No, falló</button>
+        </div>
+      </div>`;
+    }
+    const texto = u.origen === "acusado"
+      ? `${escHtml(u.quien)} era ${dos ? "uno de los espías" : "el espía"}. Si dice el lugar, gana igualmente. Que lo diga en voz alta; todavía no se enseña.`
+      : "Alguien se ha delatado y se la juega: el reloj está parado. Que diga el lugar en voz alta; todavía no se enseña.";
+    return `<div class="vt vt-puerta">
+      <p class="stage-kicker">Última oportunidad</p>
+      <h2 class="vt-gran">Espía, di el lugar en voz alta</h2>
+      <p class="vt-texto">${texto}</p>
+      <button type="button" class="btn btn-primary vt-btn" onclick="Spyfall.yaLoHaDicho()">Ya lo ha dicho</button>
+      ${u.origen === "declara" && this.segundosQuedan() > 0 ? `<button type="button" class="btn btn-secondary vt-btn" onclick="Spyfall.volverAJugar()">Mejor sigo jugando</button>` : ""}
+    </div>`;
+  },
+
+  terminar(espiaGana, motivo) {
+    this.ult = null;
+    this.endGame(espiaGana, motivo);
+  },
+
+  endGame(espiaGana, motivo) {
     if (this.reloj) this.reloj.parar();
     this.setPhase("done");
+    this.vot.e = null;
+    document.getElementById("spyfall-voto-main").innerHTML = "";
     Saved.clear("spyfall");
     window.sound.playFanfare();
-    document.getElementById("spyfall-play").style.display = "none";
-    document.getElementById("spyfall-result").style.display = "block";
+    this.mostrar("result");
 
     const locBox = document.getElementById("spyfall-res-loc");
     const spyBox = document.getElementById("spyfall-res-spy");
+    const winBox = document.getElementById("spyfall-res-win");
     locBox.replaceChildren();
     spyBox.replaceChildren();
-    const spies = this.players.filter(p => this.roles[p].isSpy);
+    winBox.replaceChildren();
+    const spies = this.espias();
     document.getElementById("spyfall-res-spy-label").textContent = spies.length > 1 ? "Los espías eran" : "El espía era";
+    document.getElementById("spyfall-res-why").textContent = motivo || "";
     // Los sellos caen después de la fanfarria, uno tras otro
     clearTimeout(this._stampTimer);
     this._stampTimer = setTimeout(() => {
       App.stamp(locBox, this.location.name, { tone: "ink" });
-      this._stampTimer = setTimeout(() => App.stamp(spyBox, spies.join(" y ") || "Nadie", { tone: "bad" }), 450);
+      this._stampTimer = setTimeout(() => {
+        App.stamp(spyBox, spies.join(" y ") || "Nadie", { tone: "bad" });
+        this._stampTimer = setTimeout(() => App.stamp(winBox,
+          espiaGana ? (spies.length > 1 ? "Ganan los espías" : "Gana el espía") : "Gana el grupo", { tone: espiaGana ? "bad" : "ok" }), 450);
+      }, 450);
     }, 700);
-    const ask = document.getElementById("spyfall-liga");
-    if (ask) ask.hidden = !App.grupo;
+    this.ligaResult(!!espiaGana);
   },
 
-  // Al acabar, el grupo dice quién se lleva la ronda y se apunta en Ganadores
+  // Se apunta en Ganadores según quién haya ganado
   ligaResult(spyWon) {
-    const ask = document.getElementById("spyfall-liga");
-    if (ask) ask.hidden = true;
-    const spies = this.players.filter(p => this.roles[p] && this.roles[p].isSpy);
+    const spies = this.espias();
     if (spyWon) Liga.award("spyfall", spies, 3, `El espía se salió con la suya en ${this.location.name}`);
     else Liga.award("spyfall", this.players.filter(p => !spies.includes(p)), 1, `Pillado el espía en ${this.location.name}`);
   },
 
-  // Partida a medias: se vuelve a «Pasa el móvil a…» con la carta tapada, o al reloj en pausa
+  // Partida a medias: siempre se vuelve a una puerta (carta tapada, reloj en pausa, «Móvil para…»),
+  // nunca a un papel ni a un voto a medias
   snapshot() {
-    if (this.phase !== "reveal" && this.phase !== "play") return null;
+    if (!["reveal", "play", "vote", "ultima"].includes(this.phase)) return null;
     return { phase: this.phase, players: this.players, roles: this.roles, location: this.location,
-             currentIndex: this.currentIndex, timerSeconds: this.phase === "play" ? this.segundosQuedan() : this.timerSeconds };
+             currentIndex: this.currentIndex, timerSeconds: this.phase === "reveal" ? this.timerSeconds : this.segundosQuedan(),
+             voto: this.phase === "vote" ? this.vot.snapshot() : null,
+             ult: this.phase === "ultima" && this.ult ? { quien: this.ult.quien, origen: this.ult.origen } : null };
   },
 
   restore(s) {
-    Object.assign(this, s);
-    document.getElementById("spyfall-setup").style.display = "none";
+    ["players", "roles", "location", "currentIndex", "timerSeconds"].forEach(k => { this[k] = s[k]; });
     document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
+    this.vot.e = null;
+    this.ult = null;
     if (s.phase === "reveal") return this.showPlayerReveal();
+    if (s.phase === "vote") {
+      this.setPhase("vote");
+      this.mostrar("voto");
+      return this.vot.restore(s.voto);
+    }
+    if (s.phase === "ultima" && s.ult) {
+      this.ult = { quien: s.ult.quien, origen: s.ult.origen, paso: "puerta" }; // el lugar no se enseña al retomar
+      return this.pintarUltima();
+    }
     this.startPlayPhase(true);
   }
 };
@@ -1191,20 +1632,29 @@ const Undercover = {
   isCardRevealed: false,
   pair: null,
   activePlayers: [],
-  phase: "setup", // setup | reveal | play | done
+  phase: "setup", // setup | reveal | play | vote | done
+
+  get vot() { return Votacion.i.undercover || Votacion.crear("undercover", () => this.cfgVoto()); },
+
+  mostrar(cual) {
+    ["setup", "reveal", "play", "voto", "result"].forEach(p => {
+      document.getElementById(`undercover-${p}`).style.display = p === cual ? "block" : "none";
+    });
+  },
 
   init() {
     this.phase = "setup";
     if (this.reloj) this.reloj.parar();
+    this.vot.e = null;
+    VerRoles.cerrar(true);
+    document.getElementById("undercover-res-body").innerHTML = "";
+    document.getElementById("undercover-voto-main").innerHTML = "";
     const names = App.friends || [];
     const nInf = this.numInfiltrados();
     const mw = this.conMrWhite();
     document.getElementById("undercover-players").textContent =
       `Jugáis ${names.length}: ${names.join(", ")}. ${nInf === 2 ? "Dos infiltrados" : "Un infiltrado"}${mw ? " y Mr. White" : ""}.`;
-    document.getElementById("undercover-setup").style.display = "block";
-    document.getElementById("undercover-reveal").style.display = "none";
-    document.getElementById("undercover-play").style.display = "none";
-    document.getElementById("undercover-result").style.display = "none";
+    this.mostrar("setup");
   },
 
   // Mr. White solo con 5 o más: con menos, los civiles no tendrían margen
@@ -1256,17 +1706,33 @@ const Undercover = {
     this.showPlayerReveal();
   },
 
+  // Papel de un jugador: se escribe en pantalla solo cuando le toca verlo
+  papelHtml(player) {
+    const data = this.roles[player];
+    if (data.type === "mrwhite") {
+      return `
+          <span class="stamp stamp--bad dossier-stamp">Mr. White</span>
+          <span class="dossier-text">No tienes palabra. Escucha a los demás y hazte pasar por civil. Si te pillan, podrás adivinar la palabra.</span>
+        `;
+    }
+    return `
+          <span class="dossier-label">Tu palabra</span>
+          <span class="dossier-place">${data.word}</span>
+          <span class="dossier-text">Cuando te toque, di otra palabra que tenga que ver, sin delatarla.</span>
+        `;
+  },
+
   showPlayerReveal() {
     this.isCardRevealed = false;
     this.phase = "reveal";
-    document.getElementById("undercover-setup").style.display = "none";
-    document.getElementById("undercover-reveal").style.display = "block";
+    this.mostrar("reveal");
 
     const playerName = this.players[this.currentIndex];
     document.getElementById("undercover-player-turn").textContent = `Turno de ${playerName}`;
 
     const cardBox = document.getElementById("undercover-card-box");
     cardBox.className = "secret-card-container dossier";
+    document.getElementById("undercover-word-content").innerHTML = ""; // la palabra anterior no se queda
     document.getElementById("undercover-hidden-state").style.display = "block";
     document.getElementById("undercover-shown-state").style.display = "none";
     document.getElementById("undercover-next-btn").style.display = "none";
@@ -1288,25 +1754,13 @@ const Undercover = {
 
       hiddenState.style.display = "none";
       shownState.style.display = "block";
-
-      if (data.type === "mrwhite") {
-        cardBox.className = "secret-card-container dossier spy-revealed";
-        content.innerHTML = `
-          <span class="stamp stamp--bad dossier-stamp">Mr. White</span>
-          <span class="dossier-text">No tienes palabra. Escucha a los demás y hazte pasar por civil. Si te pillan, podrás adivinar la palabra.</span>
-        `;
-      } else {
-        cardBox.className = "secret-card-container dossier revealed";
-        content.innerHTML = `
-          <span class="dossier-label">Tu palabra</span>
-          <span class="dossier-place">${data.word}</span>
-          <span class="dossier-text">Cuando te toque, di otra palabra que tenga que ver, sin delatarla.</span>
-        `;
-      }
+      cardBox.className = data.type === "mrwhite" ? "secret-card-container dossier spy-revealed" : "secret-card-container dossier revealed";
+      content.innerHTML = this.papelHtml(player);
       nextBtn.style.display = "block";
     } else {
       window.sound.playClick();
       cardBox.className = "secret-card-container dossier";
+      content.innerHTML = "";
       hiddenState.style.display = "block";
       shownState.style.display = "none";
     }
@@ -1315,6 +1769,7 @@ const Undercover = {
   nextPlayer() {
     window.sound.playClick();
     this.currentIndex++;
+    document.getElementById("undercover-word-content").innerHTML = "";
     if (this.currentIndex < this.players.length) {
       this.showPlayerReveal();
     } else {
@@ -1322,41 +1777,57 @@ const Undercover = {
     }
   },
 
-  startPlayPhase() {
+  // ---------- Ver roles (reparto y partida) ----------
+  enCurso() { return this.phase === "reveal" || this.phase === "play"; },
+  verRoles() {
+    if (!this.enCurso()) return;
+    if (this.isCardRevealed) this.toggleCard();
+    const vivos = (App.friends || []).filter(n => this.activePlayers.includes(n));
+    VerRoles.abrir("undercover", vivos.length ? vivos : this.activePlayers, n => this.papelHtml(n), { reloj: this.reloj });
+  },
+
+  // conservar: se vuelve de una votación cancelada y el reloj sigue como estaba
+  startPlayPhase(conservar) {
     this.phase = "play";
-    document.getElementById("undercover-setup").style.display = "none";
-    document.getElementById("undercover-reveal").style.display = "none";
-    document.getElementById("undercover-play").style.display = "block";
+    this.mostrar("play");
 
     // Orden de turno
     const orderEl = document.getElementById("undercover-turn-order");
     const order = (this.order || this.players).filter(p => this.activePlayers.includes(p));
-    orderEl.innerHTML = order.map(p => `<li>${p}</li>`).join("");
+    orderEl.innerHTML = order.map(p => `<li>${escHtml(p)}</li>`).join("");
 
-    this.renderEliminationButtons();
-    Reloj.opcional(this, "undercover", document.getElementById("undercover-reloj"), "Votad ya a quién echar", true);
+    if (conservar === true && this.reloj) {
+      if (this._relojCorria) this.reloj.reanudar();
+    } else {
+      Reloj.opcional(this, "undercover", document.getElementById("undercover-reloj"), "Votad ya a quién echar", true);
+    }
   },
 
-  renderEliminationButtons() {
-    const list = document.getElementById("undercover-elimination-list");
-    list.innerHTML = "";
-    this.activePlayers.forEach(p => {
-      const btn = document.createElement("button");
-      btn.className = "vote-btn";
-      btn.innerHTML = `<span class="vote-name">${p}</span><span class="vote-cta">Echar</span>`;
-      btn.onclick = () => this.askEliminate(p);
-      list.appendChild(btn);
-    });
-  },
-
-  async askEliminate(name) {
+  // ---------- Votación para echar a alguien ----------
+  irAVotar() {
+    if (this.phase !== "play") return;
     window.sound.playClick();
-    const ok = await Dialogo.confirmar({ titulo: `¿Echar a ${name}?`, texto: "Hacedlo solo cuando el grupo haya votado.", si: "Echar", peligro: true, arte: false });
-    if (ok) this.eliminatePlayer(name);
+    this._relojCorria = !!(this.reloj && this.reloj.corriendo);
+    if (this.reloj) this.reloj.pausar();
+    this.phase = "vote";
+    this.mostrar("voto");
+    this.vot.abrir();
+  },
+
+  cfgVoto() {
+    return {
+      el: "undercover-voto-main",
+      votantes: [...this.activePlayers], candidatos: [...this.activePlayers],
+      nota: "",
+      confirmar: n => `Echar a ${n}`,
+      alResolver: n => this.eliminatePlayer(n),
+      alVolver: () => { this.vot.e = null; this.startPlayPhase(true); }
+    };
   },
 
   async eliminatePlayer(name) {
     window.sound.playClick();
+    this.phase = "play"; // mientras se enseñan los avisos, lo guardado ya es la partida sin el echado
     const roleData = this.roles[name];
     this.activePlayers = this.activePlayers.filter(p => p !== name);
 
@@ -1374,11 +1845,17 @@ const Undercover = {
     });
 
     // Mr. White pillado: tiene una oportunidad de adivinar la palabra de los civiles
+    // (primero la puerta, y solo después se enseña la palabra)
     if (roleData.type === "mrwhite") {
       const civ = Object.values(this.roles).find(r => r.type === "civilian");
+      await Dialogo.aviso({
+        titulo: "Mr. White, última oportunidad",
+        texto: "Di en voz alta la palabra de los civiles. Los demás, atentos. Cuando la haya dicho, toca el botón: todavía no se enseña.",
+        boton: "Ya la ha dicho", arte: false
+      });
       const guessed = await Dialogo.confirmar({
-        titulo: "Última oportunidad de Mr. White",
-        texto: `Que diga en voz alta la palabra de los civiles. Era «${civ ? civ.word : "?"}». ¿La ha acertado?`,
+        titulo: "¿Ha acertado Mr. White?",
+        texto: `La palabra de los civiles era «${civ ? civ.word : "?"}».`,
         si: "Sí, acertó", no: "No", arte: false
       });
       if (guessed) return this.endGame("¡Gana Mr. White!", `Ha adivinado la palabra sin saberla: «${civ.word}».`, "bad",
@@ -1401,10 +1878,10 @@ const Undercover = {
   endGame(title, desc, tone, ganadores) {
     this.phase = "done";
     if (this.reloj) this.reloj.parar();
+    this.vot.e = null;
     Saved.clear("undercover");
     window.sound.playFanfare();
-    document.getElementById("undercover-play").style.display = "none";
-    document.getElementById("undercover-result").style.display = "block";
+    this.mostrar("result");
 
     document.getElementById("undercover-res-title").textContent = title;
     const label = { civilian: "Civil", undercover: "Infiltrado", mrwhite: "Mr. White" };
@@ -1412,7 +1889,7 @@ const Undercover = {
       <p class="stage-note">${desc}</p>
       <ul class="role-list">
         ${this.players.map(p => `<li class="${this.roles[p].type}${this.activePlayers.includes(p) ? "" : " out"}">
-          <span class="role-name">${p}</span><span class="role-type">${label[this.roles[p].type]}</span>
+          <span class="role-name">${escHtml(p)}</span><span class="role-type">${label[this.roles[p].type]}</span>
           <span class="role-word">${this.roles[p].word || "sin palabra"}</span></li>`).join("")}
       </ul>`;
     const stampBox = document.getElementById("undercover-res-stamp");
@@ -1424,15 +1901,24 @@ const Undercover = {
     else Liga.award("undercover", ganadores || this.players.filter(p => !civiles.includes(p)), 3, title.replace(/[¡!]/g, ""));
   },
 
+  // Partida a medias: nunca se guarda ni se retoma un papel o un voto a medias
   snapshot() {
-    if (this.phase !== "reveal" && this.phase !== "play") return null;
+    if (!["reveal", "play", "vote"].includes(this.phase)) return null;
     return { phase: this.phase, players: this.players, roles: this.roles, pair: this.pair,
-             activePlayers: this.activePlayers, currentIndex: this.currentIndex, order: this.order };
+             activePlayers: this.activePlayers, currentIndex: this.currentIndex, order: this.order,
+             voto: this.phase === "vote" ? this.vot.snapshot() : null };
   },
 
   restore(s) {
-    Object.assign(this, s);
+    ["players", "roles", "pair", "activePlayers", "currentIndex", "order"].forEach(k => { this[k] = s[k]; });
+    this.vot.e = null;
+    if (this.reloj) { this.reloj.parar(); this.reloj = null; } // el reloj de otra partida no se hereda
     if (s.phase === "reveal") return this.showPlayerReveal();
+    if (s.phase === "vote") {
+      this.phase = "vote";
+      this.mostrar("voto");
+      return this.vot.restore(s.voto);
+    }
     this.startPlayPhase();
   }
 };

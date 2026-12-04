@@ -2547,3 +2547,63 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .wave-play .wave-step { font-size: 1.05rem; }
   .wave-feed-list { max-height: 210px; }
 }
+
+/* =========================================================
+   Votación y «Ver roles» (El Espía e Impostor)
+   ========================================================= */
+.vt { display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.vt-gran { font-family: var(--font-display); font-size: clamp(1.7rem, 7vw, 2.3rem); font-weight: 800; line-height: 1.1; margin: 0; }
+.vt-texto { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--print-soft); }
+.vt .stage-kicker { margin: 0; }
+.vt-puerta { align-items: center; padding: 8px 0; }
+.vt-puerta .vt-texto { max-width: 46ch; }
+.vt-btn { width: 100%; min-height: 48px; }
+.vt-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.btn-roles { min-height: 44px; }
+
+.vt-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: 1fr; text-align: left; }
+.vt-nom {
+  display: flex; align-items: center; width: 100%; min-height: 56px; padding: 10px 18px;
+  font: inherit; font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+}
+.vt-nom:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.vt-nom:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.vt-nom.on { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--orange); }
+.vt-nom.on::after { content: "Elegido"; margin-left: auto; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange); }
+
+.vt-recuento { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+.vt-fila {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; padding: 12px 16px;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 14px;
+}
+.vt-fila.top { box-shadow: 3px 3px 0 var(--orange); }
+.vt-fila-n { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
+.vt-fila-v { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.vt-barra { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--paper-deep); border: 1.5px solid var(--ink); overflow: hidden; }
+.vt-barra span { display: block; height: 100%; background: var(--orange); }
+.vt-fila-q { grid-column: 1 / -1; font-size: 0.9rem; color: var(--print-soft); }
+
+/* Ver roles: hoja de abajo en el móvil, tarjeta centrada en el ordenador */
+.vr-sheet .modal-body { padding-top: 4px; }
+.vr-papel { margin: 0; }
+@media (min-width: 720px) { .vt-lista { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) {
+  .vt { gap: 22px; }
+  .vt-gran { font-size: 3rem; }
+  .vt-texto { font-size: 1.15rem; max-width: 70ch; margin-left: auto; margin-right: auto; }
+  .vt-btn { width: min(100%, 460px); align-self: center; }
+  .vt-dos { width: min(100%, 700px); align-self: center; }
+  .vt-lista { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .vt-nom { min-height: 88px; font-size: 1.6rem; padding: 14px 24px; border-radius: 18px; }
+  .vt-recuento { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .vt-fila { padding: 16px 22px; }
+  .vt-fila-n { font-size: 1.5rem; }
+  .vt-fila-v { font-size: 2.2rem; }
+  .vt-fila-q { font-size: 1.05rem; }
+  #modal-verroles { align-items: center; }
+  .vr-sheet { max-width: 860px; border-bottom: 2px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); padding: 22px 34px 30px; }
+  .vr-sheet .vt-lista { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .vr-sheet .vt-nom { min-height: 72px; font-size: 1.4rem; }
+}

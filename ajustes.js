@@ -16,11 +16,15 @@
   const ESQUEMAS = {
     spyfall: [
       { key: "time", label: "Duración de la ronda", radio: "spyfall-time", options: [opt(5, "5 min"), opt(6, "6 min"), opt(8, "8 min"), opt(10, "10 min")], def: 6 },
-      { key: "spies", label: "Espías", radio: "spyfall-spies", options: [opt(1, "1 espía"), opt(2, "2 espías")], def: 1 }
+      { key: "spies", label: "Espías", radio: "spyfall-spies", options: [opt(1, "1 espía"), opt(2, "2 espías")], def: 1 },
+      { key: "voto", label: "Cómo votáis", options: [opt("hablado", "Hablado"), opt("secreto", "En secreto")], def: "hablado",
+        hint: "Hablado: lo decidís en voz alta y se confirma en la pantalla. En secreto: el móvil pasa de mano y cada uno vota sin que los demás lo vean." }
     ],
     undercover: [
       { key: "mrwhite", label: "Mr. White", radio: "undercover-mrwhite", options: [opt("yes", "Con Mr. White"), opt("no", "Sin Mr. White")], def: "yes" },
       { key: "infiltrados", label: "Infiltrados", options: [opt(1, "1"), opt(2, "2")], def: 1, hint: "Con 2 infiltrados hacen falta al menos 6 jugadores, o 7 si también hay Mr. White. Mr. White entra a partir de 5." },
+      { key: "voto", label: "Cómo votáis", options: [opt("hablado", "Hablado"), opt("secreto", "En secreto")], def: "hablado",
+        hint: "Hablado: lo decidís en voz alta y se confirma en la pantalla. En secreto: el móvil pasa de mano y cada uno vota sin que los demás lo vean." },
       TIMER("Reloj para cada ronda de pistas y debate", [[60, "1 min"], [90, "1 min 30"], [120, "2 min"], [180, "3 min"]])
     ],
     wavelength: [
@@ -233,6 +237,12 @@
           const o = f && f.options[parseInt(b.dataset.i, 10)];
           if (o) { this.set(this.game, f.key, o.v); this.pintarJuego(); }
         }
+        if (e.target.closest("[data-verroles]")) {
+          const G = App.game && this.game ? App.game(this.game) : null;
+          this.close();
+          if (G && G.verRoles) G.verRoles();
+          return;
+        }
         const del = e.target.closest("[data-borrar]");
         if (del) this.borrarJugador(parseInt(del.dataset.borrar, 10));
         const num = e.target.closest("[data-num]");
@@ -283,8 +293,11 @@
     pintarJuego() {
       const box = document.getElementById("ajustes-juego");
       const campos = ESQUEMAS[this.game] || [];
-      box.hidden = !campos.length;
-      if (!campos.length) { box.innerHTML = ""; return; }
+      // «Ver roles» solo mientras haya partida en marcha en un juego que lo ofrece
+      const G = App.game && this.game ? App.game(this.game) : null;
+      const roles = !!(G && G.verRoles && G.enCurso && G.enCurso());
+      box.hidden = !campos.length && !roles;
+      if (box.hidden) { box.innerHTML = ""; return; }
       box.innerHTML = `<h4 class="ajustes-h">Partida</h4>` + campos.map(f => {
         const cur = String(this.get(this.game, f.key));
         return `<div class="ajustes-campo">
@@ -293,7 +306,11 @@
             `<button type="button" class="hub-chip${String(o.v) === cur ? " on" : ""}" data-campo="${f.key}" data-i="${i}" aria-pressed="${String(o.v) === cur}">${esc(o.t)}</button>`).join("")}</div>
           ${f.hint ? `<p class="ajustes-hint">${esc(f.hint)}</p>` : ""}
         </div>`;
-      }).join("");
+      }).join("") + (roles ? `<div class="ajustes-campo">
+          <span class="ajustes-k">Papeles</span>
+          <button type="button" class="btn btn-secondary" data-verroles="1">Ver roles</button>
+          <p class="ajustes-hint">Para quien se haya pasado de turno sin mirar su papel. Cada uno lo ve a solas.</p>
+        </div>` : "");
     },
     pintarJugadores() {
       const ul = document.getElementById("ajustes-jugadores");

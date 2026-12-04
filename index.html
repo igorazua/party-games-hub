@@ -302,7 +302,7 @@
                 <label><input type="radio" name="spyfall-spies" value="1" checked><span>1 espía</span></label>
                 <label><input type="radio" name="spyfall-spies" value="2"><span>2 espías</span></label>
               </div>
-              <p class="choice-hint">Con 7 o más jugadores, dos espías lo hacen más divertido.</p>
+              <p class="choice-hint">Dos espías (a partir de 6) juegan en equipo: si acusáis a uno, ese espía tiene su última oportunidad de decir el lugar; si acusáis a un inocente, ganan los dos.</p>
             </fieldset>
 
             <button class="btn btn-primary" onclick="Spyfall.startReveal()">Repartir los papeles</button>
@@ -326,6 +326,7 @@
             </button>
 
             <button id="spyfall-next-btn" class="btn btn-secondary" onclick="Spyfall.nextPlayer()" style="display:none;">Cerrado, siguiente jugador</button>
+            <button type="button" class="btn btn-secondary btn-roles" onclick="Spyfall.verRoles()">Ver roles</button>
           </div>
 
           <!-- Ronda de preguntas -->
@@ -334,7 +335,14 @@
             <div id="spyfall-reloj"></div>
             <button class="btn btn-secondary desktop-hide" onclick="Spyfall.showLocationsModal()">Ver los lugares</button>
             <p class="spy-tip desktop-hide">Pregunta a alguien por su nombre, por ejemplo: <em>«¿Cómo vas vestido hoy?»</em>. Quien responde pregunta al siguiente, pero no a quien le acaba de preguntar.</p>
-            <button class="btn btn-accent" onclick="Spyfall.endGame()">Votad y destapad al espía</button>
+            <button class="btn btn-accent" onclick="Spyfall.irAVotar()">Votar al espía</button>
+            <button type="button" class="btn btn-secondary" onclick="Spyfall.declararEspia()">Soy el espía: digo el lugar</button>
+            <button type="button" class="btn btn-secondary btn-roles" onclick="Spyfall.verRoles()">Ver roles</button>
+          </div>
+
+          <!-- Votación y última oportunidad del espía (todo se pinta desde Spyfall) -->
+          <div id="spyfall-voto" class="card stage-card" style="display:none;">
+            <div id="spyfall-voto-main" class="vt-main" aria-live="polite"></div>
           </div>
 
           <!-- Resultado -->
@@ -349,13 +357,11 @@
               <p class="verdict-label" id="spyfall-res-spy-label">El espía era</p>
               <div id="spyfall-res-spy" class="verdict-stamp"></div>
             </div>
-            <div id="spyfall-liga" class="liga-ask">
-              <p class="verdict-label">¿Quién se lleva la ronda? Se apunta en Ganadores</p>
-              <div class="liga-ask-btns">
-                <button class="btn btn-secondary" type="button" onclick="Spyfall.ligaResult(false)">Le hemos pillado</button>
-                <button class="btn btn-secondary" type="button" onclick="Spyfall.ligaResult(true)">Gana el espía</button>
-              </div>
+            <div class="verdict">
+              <p class="verdict-label">Resultado</p>
+              <div id="spyfall-res-win" class="verdict-stamp"></div>
             </div>
+            <p id="spyfall-res-why" class="stage-note"></p>
             <button class="btn btn-primary" onclick="App.openGame('spyfall')">Otra ronda</button>
           </div>
         </div>
@@ -395,6 +401,7 @@
           </span>
         </button>
         <button id="undercover-next-btn" class="btn btn-secondary" onclick="Undercover.nextPlayer()" style="display:none;">Tapada, siguiente jugador</button>
+        <button type="button" class="btn btn-secondary btn-roles" onclick="Undercover.verRoles()">Ver roles</button>
       </div>
 
       <div id="undercover-play" class="card stage-card" style="display:none;">
@@ -403,8 +410,12 @@
         <p class="stage-note">Por este orden. Luego votad a quién echar.</p>
         <ol id="undercover-turn-order" class="turn-order"></ol>
         <div id="undercover-reloj" hidden></div>
-        <h3 class="deck-sub">Votar para echar a</h3>
-        <div id="undercover-elimination-list" class="vote-list"></div>
+        <button class="btn btn-accent" onclick="Undercover.irAVotar()">Votar a quién echar</button>
+        <button type="button" class="btn btn-secondary btn-roles" onclick="Undercover.verRoles()">Ver roles</button>
+      </div>
+
+      <div id="undercover-voto" class="card stage-card" style="display:none;">
+        <div id="undercover-voto-main" class="vt-main" aria-live="polite"></div>
       </div>
 
       <div id="undercover-result" class="card stage-card" style="display:none;">
@@ -907,6 +918,17 @@
             <button class="btn btn-secondary" type="button" onclick="App.answerResume(false)">Empezar otra</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Ver roles (El Espía, Impostor y los juegos que lo usen): lista → puerta → papel -->
+    <div id="modal-verroles" class="modal-overlay" onclick="if (event.target === this) VerRoles.cerrar()">
+      <div class="modal-content vr-sheet" role="dialog" aria-modal="true" aria-labelledby="verroles-title">
+        <div class="modal-header">
+          <h3 id="verroles-title">Ver roles</h3>
+          <button class="icon-btn" type="button" aria-label="Cerrar" onclick="VerRoles.cerrar()">✕</button>
+        </div>
+        <div id="verroles-body" class="modal-body"></div>
       </div>
     </div>
 
