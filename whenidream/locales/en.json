@@ -2,24 +2,24 @@
   "meta": {
     "language": "en",
     "name": "English",
-    "flag": "🇬🇧"
+    "flag": "ES"
   },
   "app": {
     "title": "When I Dream",
     "subtitle": "The dreaming game",
-    "loaded": "🌙 When I Dream - Loaded successfully",
-    "wordsAvailable": "📚 {count} words available",
+    "loaded": "When I Dream - Loaded successfully",
+    "wordsAvailable": "{count} words available",
     "backToHub": "More travel games",
     "myProjects": "My other projects"
   },
   "buttons": {
-    "newGame": "✨ New Game",
+    "newGame": "New Game",
     "continue": "▶ Continue Game",
-    "rules": "📖 Rules",
+    "rules": "Rules",
     "tips": "Tips",
     "back": "← Back",
     "next": "Continue →",
-    "start": "Start! 🎮",
+    "start": "Start!",
     "cancel": "Cancel",
     "accept": "Accept",
     "confirm": "Confirm",
@@ -28,34 +28,34 @@
     "ok": "OK, Got it",
     "resume": "Resume",
     "pause": "Pause",
-    "pauseTurn": "⏸ Pause Turn",
+    "pauseTurn": "Pause Turn",
     "resumeTurn": "▶ Resume Turn",
-    "restartRound": "🔄 Restart Round",
-    "finishTurn": "⏹ End Turn",
-    "finishTurnShort": "⏹ Finish",
-    "finishGame": "🏁 End Game",
-    "newGameShort": "🔄 New Game",
-    "statistics": "📈 Statistics",
-    "pointsDetail": "📊 Points Detail",
-    "scoreboard": "📊 Scoreboard",
-    "viewRoles": "👁️ View Roles",
-    "revealRole": "👁 Reveal My Role",
-    "viewRole": "👁 View Role",
+    "restartRound": "Restart Round",
+    "finishTurn": "End Turn",
+    "finishTurnShort": "Finish",
+    "finishGame": "End Game",
+    "newGameShort": "New Game",
+    "statistics": "Statistics",
+    "pointsDetail": "Points Detail",
+    "scoreboard": "Scoreboard",
+    "viewRoles": "View Roles",
+    "revealRole": "Reveal My Role",
+    "viewRole": "View Role",
     "nextPlayer": "Next Player →",
-    "startRound": "Start Round 🌙",
-    "startDream": "💤 Start Dream",
+    "startRound": "Start Round",
+    "startDream": "Start Dream",
     "seeSecretRoles": "See Secret Roles →",
-    "calculateScore": "✨ Calculate Score",
+    "calculateScore": "Calculate Score",
     "confirmAndContinue": "Confirm and Continue →",
-    "editScores": "✏️ Correct",
-    "editScoresLong": "✏️ Edit Scores",
-    "viewScoreboard": "📊 View Scoreboard",
+    "editScores": "Correct",
+    "editScoresLong": "Edit Scores",
+    "viewScoreboard": "View Scoreboard",
     "previous": "← Previous",
     "finishDream": "End Dream",
     "skipTurn": "Skip Turn",
     "changeDreamer": "Change Dreamer",
     "add": "Add",
-    "editPlayers": "👥 Edit Players",
+    "editPlayers": "Edit Players",
     "gameSettings": "Settings",
     "undo": "Undo",
     "fixWords": "Fix",
@@ -63,76 +63,76 @@
   },
   "screens": {
     "config": {
-      "title": "⚙️ Configuration",
+      "title": "Configuration",
       "playerCount": "Number of Players",
       "totalRounds": "Total Rounds",
       "timePerTurn": "Turn Time (Dream)",
       "recallTime": "Narrative Time"
     },
     "names": {
-      "title": "👥 Player Names",
-      "playerLabel": "👤 Player {number}",
+      "title": "Player Names",
+      "playerLabel": "Player {number}",
       "placeholder": "Player {number} name",
       "defaultName": "Player {number}",
       "errorRequired": "All names are required",
       "errorDuplicate": "Names cannot be repeated"
     },
     "dreamerAnnouncement": {
-      "title": "🌙 Round {number}",
+      "title": "Round {number}",
       "subtitle": "The Dreamer for this round is:",
       "getReady": "Get ready to dream!",
       "passDevice": "Now pass the device to the other players so they can discover their",
       "secretRoles": "Secret Roles",
-      "dreamerWarning": "⚠️ The Dreamer must NOT look!"
+      "dreamerWarning": "The Dreamer must NOT look!"
     },
     "roleReveal": {
-      "title": "🔒 Reveal Role",
+      "title": "Reveal Role",
       "passTo": "Pass the device to:",
       "onlyLook": "Only this person should look",
       "yourRole": "Your Role"
     },
     "rolesOverview": {
-      "title": "👁️ Check Roles",
+      "title": "Check Roles",
       "subtitle": "Choose a player to see their role privately"
     },
     "checkSingleRole": {
-      "title": "🔒 Security",
+      "title": "Security",
       "passTo": "Pass the device to:",
       "noOneWatch": "No one else should look!",
       "roleOf": "Role of"
     },
     "dreamPrep": {
-      "title": "🌙 Round {number}",
+      "title": "Round {number}",
       "dreamerIs": "The Dreamer is:",
-      "dreamerWarning": "⚠️ The Dreamer must close their eyes or use a blindfold"
+      "dreamerWarning": "The Dreamer must close their eyes or use a blindfold"
     },
     "dream": {
       "hits": "Correct",
       "misses": "Wrong",
       "timeUp": "Time's Up!",
       "decideLastWord": "Decide on the last word and press the button.",
-      "paused": "⏸ PAUSED",
+      "paused": "PAUSED",
       "markCorrect": "Correct",
       "markSkip": "Skip",
       "markWrong": "Wrong",
       "lastWord": "TIME! Last word"
     },
     "recall": {
-      "title": "💭 Narrative Phase",
+      "title": "Narrative Phase",
       "instructions": "The Dreamer must tell their dream (\"I dreamed that...\").",
       "markWords": "Mark the words they include in their story:",
       "remembered": "Remembered: {count} / {total}",
-      "timerLabel": "⏱️ Narrative Time:",
+      "timerLabel": "Narrative Time:",
       "wrongWords": "Failed Words (Imp)",
       "none": "None",
       "tapHelp": "The dreamer tells the dream. Tap ☆ each correct word they remember. Grey words were missed or skipped, so you can see the whole dream.",
-      "editHelp": "Fix any word marked by mistake: ✓ correct, ⏭ skipped, ✗ wrong."
+      "editHelp": "Fix any word marked by mistake: ✓ correct,  skipped, ✗ wrong."
     },
     "scoring": {
-      "title": "🏆 Round {number} Results",
+      "title": "Round {number} Results",
       "hits": "Correct",
       "misses": "Wrong",
-      "perfectBalance": "⚖️ Perfect Balance! (Trickster is happy)",
+      "perfectBalance": "Perfect Balance! (Trickster is happy)",
       "noBalance": "Difference: {diff} (No balance)",
       "scores": "Scores",
       "summaryHits": "Hits",
@@ -141,7 +141,7 @@
       "summaryRemembered": "Remembered"
     },
     "globalRanking": {
-      "title": "📊 Global Ranking"
+      "title": "Global Ranking"
     },
     "results": {
       "titleTie": "It's a Tie!",
@@ -156,7 +156,7 @@
       "subtitle": "Game Found",
       "description": "You have a saved game in progress. Do you want to continue?",
       "resumeBtn": "▶ Continue previous game",
-      "homeBtn": "🏠 Go to Home"
+      "homeBtn": "Go to Home"
     },
     "changeDreamer": {
       "title": "Change Dreamer",
@@ -170,7 +170,7 @@
   },
   "modals": {
     "pause": {
-      "title": "⏸️ Turn Paused",
+      "title": "Turn Paused",
       "message": "The timer is paused"
     },
     "confirmRestart": {
@@ -183,11 +183,11 @@
     },
     "confirmFinishGame": {
       "title": "End Game",
-      "message": "⚠️ Are you sure you want to END THE GAME?\nCurrent results will be shown."
+      "message": "Are you sure you want to END THE GAME?\nCurrent results will be shown."
     },
     "confirmRestartGame": {
       "title": "Restart Game",
-      "message": "⚠️ Are you sure you want to RESTART THE GAME?\nCurrent progress will be lost."
+      "message": "Are you sure you want to RESTART THE GAME?\nCurrent progress will be lost."
     },
     "confirmEndGame": {
       "title": "End Game?",
@@ -202,7 +202,7 @@
       "message": "If you go to home, you will LOSE the current saved game. Are you sure?"
     },
     "gameMenu": {
-      "title": "⚙️ Game Menu",
+      "title": "Game Menu",
       "quickConfig": "Quick Settings",
       "timerLabel": "Time per Turn (seconds)",
       "timerHint": "Will change for the next round",
@@ -214,14 +214,14 @@
       "config": "Global settings"
     },
     "stats": {
-      "title": "📈 Game Statistics",
+      "title": "Game Statistics",
       "rounds": "Rounds",
       "words": "Words",
       "hits": "Correct",
       "accuracy": "Accuracy"
     },
     "scoreboard": {
-      "title": "📊 Scoreboard",
+      "title": "Scoreboard",
       "subtitle": "Score by round and role",
       "player": "Player",
       "total": "Total",
@@ -229,10 +229,10 @@
       "manualCorrection": "Manual Correction"
     },
     "editScores": {
-      "title": "✏️ Correct Points"
+      "title": "Correct Points"
     },
     "editPlayers": {
-      "title": "👥 Edit Players",
+      "title": "Edit Players",
       "addPlaceholder": "New player name",
       "minPlayersError": "Minimum 4 players required",
       "maxPlayersError": "Maximum 10 players",
@@ -241,7 +241,7 @@
       "pending": "PENDING"
     },
     "rules": {
-      "title": "📖 Game Rules",
+      "title": "Game Rules",
       "tabs": {
         "goal": "Goal",
         "roles": "Roles",
@@ -250,38 +250,38 @@
       }
     },
     "tips": {
-      "title": "💡 Tips & Tricks"
+      "title": "Tips & Tricks"
     }
   },
   "rules": {
     "goal": {
-      "title": "🎯 Game Objective",
+      "title": "Game Objective",
       "p1": "The game is divided into two main phases: the <strong>Dream Phase</strong> and the <strong>Narrative Phase</strong>.",
       "p2": "Each round, one player is the <strong>Dreamer</strong> and must guess words with their eyes closed based on clues from the other \"Dream Spirits\".",
       "p3": "<strong>But beware!</strong> Not all players are on your side. Some will give <strong>true clues</strong> (Fairies) to help you guess correctly, while others will give <strong>misleading clues</strong> (Imps) to confuse you. The Trickster will switch sides as needed to maintain balance.",
       "p4": "The goal is NOT just to guess, but to <strong>remember</strong>. At the end of the round, the Dreamer must tell their dream (\"I dreamed that...\") mentioning all the words they guessed correctly. Only the ones they remember and include in their story will give them points!"
     },
     "roles": {
-      "title": "🎭 The Roles",
+      "title": "The Roles",
       "dreamer": {
-        "title": "💤 Dreamer",
+        "title": "Dreamer",
         "desc": "Must guess words and weave a final story with them."
       },
       "fairy": {
-        "title": "🧚 Fairy Spirit",
+        "title": "Fairy Spirit",
         "desc": "Wants the Dreamer to guess correctly. Gives true and helpful clues."
       },
       "imp": {
-        "title": "👹 Imp Spirit",
+        "title": "Imp Spirit",
         "desc": "Wants the Dreamer to fail. Gives misleading clues to confuse them."
       },
       "trickster": {
-        "title": "🎭 Trickster Spirit",
+        "title": "Trickster Spirit",
         "desc": "Wants balance between correct and wrong guesses. Switches sides as needed to have equal cards on both sides."
       }
     },
     "round": {
-      "title": "🎮 How a Turn is Played",
+      "title": "How a Turn is Played",
       "steps": [
         "<strong>Preparation:</strong> The Dreamer covers their eyes. Others receive secret roles and see the first word.",
         "<strong>Clue Order:</strong> Clues are given in <strong>round order</strong>, always following the same order established at the start. Each player has <strong>maximum 10 seconds</strong> to give their clue (a single word).",
@@ -292,22 +292,22 @@
       ]
     },
     "scoring": {
-      "title": "🏆 Scoring System",
+      "title": "Scoring System",
       "dreamer": {
-        "title": "💤 Dreamer",
+        "title": "Dreamer",
         "p1": "+1 point for each correct word they manage to <strong>include in their story</strong>.",
         "p2": "+2 bonus points if they include all correct words in their story."
       },
       "fairy": {
-        "title": "🧚 Fairy",
+        "title": "Fairy",
         "desc": "+1 point for each word guessed correctly by the Dreamer (regardless of the story)."
       },
       "imp": {
-        "title": "👹 Imp",
+        "title": "Imp",
         "desc": "+1 point for each word missed by the Dreamer."
       },
       "trickster": {
-        "title": "🎭 Trickster",
+        "title": "Trickster",
         "desc": "Scores points if there's <strong>balance</strong> at the end of the round:",
         "rules": [
           "If Correct == Wrong: Scores 1 point for each card in one pile plus 2 bonus points.",
@@ -320,7 +320,7 @@
   "tips": {
     "dreamer": {
       "title": "If you're the Dreamer",
-      "icon": "💤",
+      "icon": "☾",
       "tips": [
         "Don't blindly trust all clues.",
         "Pay attention if someone gives very different clues.",
@@ -331,7 +331,7 @@
     },
     "fairy": {
       "title": "If you're a Fairy",
-      "icon": "🧚",
+      "icon": "✦",
       "tips": [
         "Your goal is for the Dreamer to guess correctly.",
         "Cooperate with others to describe the word.",
@@ -340,7 +340,7 @@
     },
     "imp": {
       "title": "If you're an Imp",
-      "icon": "👹",
+      "icon": "▲",
       "tips": [
         "Your goal is for the Dreamer to fail.",
         "Give clues that seem valid but lead to error (e.g., if it's 'Apple', say 'Green' thinking of Pear).",
@@ -350,7 +350,7 @@
     },
     "trickster": {
       "title": "If you're a Trickster",
-      "icon": "🎭",
+      "icon": "◆",
       "tips": [
         "If there's an exact tie: You get one pile + 2 points.",
         "If there's a difference of 1: You get the HIGHER score.",

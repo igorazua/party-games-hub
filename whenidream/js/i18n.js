@@ -301,7 +301,7 @@ async function verifyI18n() {
     }
 
     if (missingInEn.length === 0 && missingInEs.length === 0) {
-        console.log('[i18n] ✅ All keys are present in both languages!');
+        console.log('[i18n] All keys are present in both languages!');
     }
 
     console.log(`[i18n] ES keys: ${esKeys.size}, EN keys: ${enKeys.size}`);
