@@ -249,7 +249,7 @@ const Gastos = {
   },
 
   async createGroup() {
-    if (this.draftMembers.length < 2) return alert("Hacen falta al menos 2 personas.");
+    if (this.draftMembers.length < 2) return Dialogo.aviso({ titulo: "Faltan personas", texto: "Para repartir gastos hacen falta al menos 2 personas." });
     const name = document.getElementById("gastos-new-name").value.trim() || "Viaje";
     try {
       const code = await GASTOS_API.rpc("gastos_crear_grupo", { p_nombre: name, p_miembros: this.draftMembers, p_autor: this.draftMembers[0] });
@@ -258,14 +258,14 @@ const Gastos = {
       window.sound?.playCorrect?.();
       await this.load(true);
     } catch (e) {
-      alert("No se pudo crear el grupo. ¿Tienes conexión?");
+      Dialogo.aviso({ titulo: "No se pudo crear el grupo", texto: "Comprueba que tienes conexión e inténtalo otra vez." });
     }
   },
 
   joinGroup() {
     const v = document.getElementById("gastos-join-code").value.trim().toLowerCase();
     const m = v.match(/([a-f0-9]{6,20})\s*$/);
-    if (!m) return alert("Ese código no parece válido.");
+    if (!m) return Dialogo.aviso({ titulo: "Código no válido", texto: "Revisa el código o pega el enlace completo del grupo." });
     this.code = m[1];
     localStorage.setItem("gastos_grupo", this.code);
     this.load(true);
@@ -448,13 +448,13 @@ const Gastos = {
       await navigator.clipboard.writeText(url);
       this.setStatus("Enlace copiado. Pásalo por el grupo de WhatsApp.");
     } catch (e) {
-      prompt("Copia este enlace:", url);
+      Dialogo.copiar({ titulo: "Enlace del grupo", texto: "Cópialo y pásalo por el grupo de WhatsApp.", valor: url });
     }
   },
 
   requireMe() {
     if (this.me) return true;
-    alert("Primero elige quién eres en «Soy», para que el registro sepa quién hace cada cambio.");
+    Dialogo.aviso({ titulo: "¿Quién eres?", texto: "Elige tu nombre en «Soy», para que el registro sepa quién hace cada cambio." });
     document.getElementById("gastos-me-select")?.focus();
     return false;
   },
@@ -708,7 +708,7 @@ const Gastos = {
   async deleteMov() {
     const mv = this.editing;
     if (!mv) return;
-    if (!confirm(`¿Borrar ${this.movLabel(mv)}? Quedará en el registro.`)) return;
+    if (!(await Dialogo.confirmar({ titulo: `¿Borrar ${this.movLabel(mv)}?`, texto: "Quedará apuntado en el registro.", si: "Borrar", peligro: true }))) return;
     try {
       await GASTOS_API.rpc("gastos_borrar", { p_codigo: this.code, p_id: mv.id, p_autor: this.me, p_detalle: `borró ${this.movLabel(mv)}` });
       this.closeMov();
@@ -722,14 +722,14 @@ const Gastos = {
     if (!this.requireMe()) return;
     const t = this._plan?.[i];
     if (!t) return;
-    if (!confirm(`¿Apuntar que ${t.de} ha pagado ${GastosCalc.eur(t.cent)} a ${t.para}?`)) return;
+    if (!(await Dialogo.confirmar({ titulo: "¿Pago hecho?", texto: `Se apuntará que ${t.de} ha pagado ${GastosCalc.eur(t.cent)} a ${t.para}.`, si: "Apuntar" }))) return;
     const mov = { id: null, tipo: "pago", descripcion: "Liquidación", importe_cent: t.cent, pagador: t.de, reparto: { [t.para]: t.cent }, modo: "igual", config: null, fecha: null };
     try {
       await GASTOS_API.rpc("gastos_guardar", { p_codigo: this.code, p_mov: mov, p_autor: this.me, p_detalle: `marcó como hecho el ${this.movLabel(mov)}` });
       window.sound?.playCorrect?.();
       await this.load(false);
     } catch (e) {
-      alert("No se pudo apuntar. Comprueba la conexión.");
+      Dialogo.aviso({ titulo: "No se pudo apuntar", texto: "Comprueba la conexión e inténtalo otra vez." });
     }
   },
 
@@ -785,7 +785,7 @@ const Gastos = {
   },
 
   async saveGroup() {
-    if (this.draftMembers.length < 2) return alert("Hacen falta al menos 2 personas.");
+    if (this.draftMembers.length < 2) return Dialogo.aviso({ titulo: "Faltan personas", texto: "Un grupo necesita al menos 2 personas." });
     const name = document.getElementById("gg-name").value.trim() || this.group.nombre;
     const before = this.group.miembros || [];
     const added = this.draftMembers.filter(m => !before.includes(m));
@@ -800,12 +800,12 @@ const Gastos = {
       this.closeGroupModal();
       await this.load(false);
     } catch (e) {
-      alert("No se pudo guardar. Comprueba la conexión.");
+      Dialogo.aviso({ titulo: "No se pudo guardar", texto: "Comprueba la conexión e inténtalo otra vez." });
     }
   },
 
-  leaveGroup() {
-    if (!confirm("Este móvil dejará de mostrar este grupo (los datos no se borran; puedes volver con el enlace o el código). ¿Seguro?")) return;
+  async leaveGroup() {
+    if (!(await Dialogo.confirmar({ titulo: "¿Salir del grupo en este móvil?", texto: "Los datos no se borran: puedes volver con el enlace o el código.", si: "Salir", peligro: true }))) return;
     localStorage.removeItem("gastos_grupo");
     this.code = null;
     this.group = null;

@@ -1070,7 +1070,7 @@ const Undercover = {
     });
   },
 
-  eliminatePlayer(name) {
+  async eliminatePlayer(name) {
     window.sound.playClick();
     const roleData = this.roles[name];
     this.activePlayers = this.activePlayers.filter(p => p !== name);
@@ -1079,7 +1079,14 @@ const Undercover = {
     if (roleData.type === "undercover") roleName = "Infiltrado";
     if (roleData.type === "mrwhite") roleName = "Mr. White";
 
-    alert(`¡${name} ha sido eliminado! Su rol era: ${roleName.toUpperCase()}`);
+    await Dialogo.aviso({
+      sello: { texto: roleName, tono: roleData.type === "civilian" ? "ink" : "bad" },
+      titulo: `${name} queda fuera`,
+      texto: roleData.type === "civilian" ? "Era civil: habéis echado a uno de los vuestros."
+        : roleData.type === "mrwhite" ? "Era Mr. White: no sabía la palabra."
+        : "Era un infiltrado: tenía una palabra distinta.",
+      boton: "Seguir"
+    });
 
     // Comprobar condiciones de victoria
     const remainingUndercover = this.activePlayers.some(p => this.roles[p].type === "undercover");
@@ -1597,7 +1604,7 @@ const TimesUp = {
     if (this.round === 1) {
       this.nextCard(); // En ronda 1 se puede pasar
     } else {
-      alert("¡En esta ronda no se permite pasar! Tienes que intentarlo.");
+      Dialogo.aviso({ titulo: "En esta ronda no se pasa", texto: "Desde la segunda ronda hay que intentarlo con cada tarjeta." });
     }
   },
 
@@ -1750,7 +1757,7 @@ const JustOne = {
     });
 
     if (rawClues.length === 0) {
-      alert("Por favor introduce al menos una pista.");
+      Dialogo.aviso({ titulo: "Falta una pista", texto: "Escribe al menos una pista antes de seguir.", arte: false });
       return;
     }
 
@@ -1788,15 +1795,15 @@ const JustOne = {
       : "¡Ninguna pista anulada!";
   },
 
-  endRound(success) {
+  async endRound(success) {
     if (success) {
       window.sound.playCorrect();
       this.score++;
       this.updateScoreDisplay();
-      alert("¡Enhorabuena! ¡Punto conseguido!");
+      await Dialogo.aviso({ sello: { texto: "Punto", tono: "ok" }, titulo: "¡Acertado!", texto: `La palabra era «${this.targetWord}».`, boton: "Siguiente palabra" });
     } else {
       window.sound.playBuzzer();
-      alert(`Ohhh... La palabra secreta era: ${this.targetWord}`);
+      await Dialogo.aviso({ sello: { texto: "Fallo", tono: "bad" }, titulo: "Esta vez no", texto: `La palabra era «${this.targetWord}».`, boton: "Siguiente palabra" });
     }
     this.init();
   },
