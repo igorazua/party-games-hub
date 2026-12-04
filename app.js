@@ -62,11 +62,32 @@ const App = {
     if (standalone || Date.now() - dismissed < 30 * 24 * 3600 * 1000) return;
     const btn = document.getElementById("hub-install-btn");
     const text = document.getElementById("hub-install-text");
-    document.getElementById("hub-install-close").onclick = () => {
-      window.sound.playClick();
+    const cerrar = () => {
       try { localStorage.setItem("party_hub_install_no", String(Date.now())); } catch (e) {}
       box.hidden = true;
+      box.style.translate = box.style.opacity = "";
     };
+    document.getElementById("hub-install-close").onclick = () => { window.sound.playClick(); cerrar(); };
+    // Deslizar el aviso hacia un lado (o hacia abajo) también lo quita
+    let ini = null;
+    box.addEventListener("pointerdown", e => { if (!e.target.closest("button")) ini = { x: e.clientX, y: e.clientY }; });
+    box.addEventListener("pointermove", e => {
+      if (!ini) return;
+      const dx = e.clientX - ini.x, dy = Math.max(0, e.clientY - ini.y);
+      box.classList.add("arrastrando");
+      box.style.translate = `${dx}px ${dy}px`;
+      box.style.opacity = String(Math.max(0.2, 1 - Math.max(Math.abs(dx), dy) / 220));
+    });
+    const soltar = e => {
+      if (!ini) return;
+      const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+      ini = null;
+      box.classList.remove("arrastrando");
+      if (Math.abs(dx) > 80 || dy > 50) cerrar();
+      else box.style.translate = box.style.opacity = "";
+    };
+    box.addEventListener("pointerup", soltar);
+    box.addEventListener("pointercancel", soltar);
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ios) {
       text.innerHTML = "Instálala y funcionará sin internet: pulsa <strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.";

@@ -3279,3 +3279,24 @@ body[data-game="equipos"] { --game: var(--blue); --game-2: var(--orange); }
 
 /* ¿Quién juega? en el móvil: dos fichas por fila para que no se pisen con sus botones */
 @media (max-width: 459px) { .quien-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* =========================================================
+   Portada en el móvil (5/12): ilustración a sangre, jugadores a la vista y aviso de instalar
+   ========================================================= */
+@media (max-width: 899px) {
+  /* La ilustración ocupa todo el ancho, sin caja: se funde con el papel por abajo */
+  #view-hub .hub-cab { margin: 0 -16px 14px; border: 0; border-radius: 0; background: transparent; }
+  .hub-cab-bg { opacity: 0.6; object-position: center 30%; }
+  .hub-cab-in { padding: 26px 16px 12px; }
+  /* Todos los jugadores y «Añadir» a la vista, sin fila que se desliza de lado */
+  .hub-grupo-fila { margin: 0; padding: 4px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); justify-items: center; overflow: visible; }
+  .hub-grupo-fila > li { scroll-snap-align: none; }
+}
+.hub-grupo-mas-c { border-color: var(--ink); color: var(--ink); }
+
+/* Aviso de instalar: la X se ve sobre el fondo oscuro y se puede deslizar para quitarlo */
+.toast-instalar { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.toast-instalar.arrastrando { animation: none; transition: none; }
+.toast-instalar:not(.arrastrando) { transition: translate 0.2s ease-out, opacity 0.2s ease-out; }
+.toast-instalar .toast-instalar-x { width: 44px; height: 44px; color: var(--paper) !important; opacity: 1; font-size: 1.15rem; font-weight: 800; }
+
