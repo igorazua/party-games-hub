@@ -179,7 +179,7 @@ window.LogicGen = {
 };
 
 const Logic = {
-  CATS: { all: "Todas", numeros: "🔢 Números", letras: "🔤 Letras", patrones: "🧩 Patrones", logica: "🧠 Lógica", infinitas: "♾️ Series infinitas" },
+  CATS: { all: "Todas", numeros: "Números", letras: "Letras", patrones: "Patrones", logica: "Lógica", infinitas: "Series infinitas" },
   cat: "all",
   mode: "solo",
   streak: 0,
@@ -253,9 +253,9 @@ const Logic = {
     const seen = this.getSeen().size;
     const who = this.mode === "solo" ? "Tu récord" : "Récord del equipo";
     el.innerHTML = [
-      rec ? `🏆 ${who} (${this.CATS[this.cat]}, ${this.roundSize} retos): <b>${rec} pts</b>` : `🏆 ${who}: todavía sin partidas en esta modalidad`,
-      best ? `🔥 Mejor racha: <b>${best}</b> seguidos` : "",
-      `👀 Retos vistos: ${Math.min(seen, LOGIC_DATA.length)} / ${LOGIC_DATA.length}${seen ? ' · <a href="#" onclick="Logic.resetSeen();return false;">empezar de cero</a>' : ""}`
+      rec ? `${who} (${this.CATS[this.cat]}, ${this.roundSize} retos): <b>${rec} pts</b>` : `${who}: todavía sin partidas en esta modalidad`,
+      best ? `Mejor racha: <b>${best}</b> seguidos` : "",
+      `Retos vistos: ${Math.min(seen, LOGIC_DATA.length)} / ${LOGIC_DATA.length}${seen ? ' · <a href="#" onclick="Logic.resetSeen();return false;">empezar de cero</a>' : ""}`
     ].filter(Boolean).join("<br>");
   },
 
@@ -299,8 +299,8 @@ const Logic = {
 
   renderStatus() {
     const el = document.getElementById("logic-turn");
-    if (this.mode === "turnos") el.textContent = `🎯 Responde: ${this.currentPlayer()}`;
-    else el.textContent = `${this.mode === "solo" ? "🙋" : "👥"} ${this.fmt(this.teamScore)} pts${this.streak >= 2 ? ` · 🔥 ${this.streak}` : ""}`;
+    if (this.mode === "turnos") el.textContent = `Responde ${this.currentPlayer()}`;
+    else el.textContent = `${this.fmt(this.teamScore)} pts${this.streak >= 2 ? ` · racha de ${this.streak}` : ""}`;
   },
 
   render() {
@@ -318,7 +318,7 @@ const Logic = {
     qEl.classList.toggle("long", r.q.length > 110);
     const hintEl = document.getElementById("logic-hint");
     hintEl.style.display = "none";
-    hintEl.textContent = `💡 ${r.hint}`;
+    hintEl.textContent = `Pista: ${r.hint}`;
     const hintBtn = document.getElementById("logic-hint-btn");
     hintBtn.style.display = "block";
     hintBtn.disabled = false;
@@ -373,7 +373,7 @@ const Logic = {
     document.getElementById("logic-hint-btn").style.display = "none";
 
     const next = document.getElementById("logic-next");
-    next.textContent = this.idx + 1 >= this.deck.length ? "Ver resultado 🏁" : "Siguiente reto ➔";
+    next.textContent = this.idx + 1 >= this.deck.length ? "Ver resultado" : "Siguiente reto →";
     next.style.display = "block";
     // racha y retos vistos
     this.streak = ok ? this.streak + 1 : 0;
@@ -402,7 +402,7 @@ const Logic = {
       const ranking = Object.entries(this.scores).sort((a, b) => b[1] - a[1]);
       body.innerHTML = ranking.map(([name, s], i) => `
         <div class="logic-rank${i === 0 && s > 0 ? " top" : ""}">
-          <span>${i === 0 && s > 0 ? "👑" : `${i + 1}.`} ${name}</span><strong>${this.fmt(s)} pts</strong>
+          <span>${i + 1}. ${name}</span><strong>${this.fmt(s)} pts</strong>
         </div>`).join("");
     } else {
       const rec = parseFloat((this.store(this.recordKey()) || "0").replace(",", ".")) || 0;
@@ -410,12 +410,17 @@ const Logic = {
       if (isRecord) this.store(this.recordKey(), this.fmt(this.teamScore));
       const pct = this.teamScore / total;
       const solo = this.mode === "solo";
-      const msg = pct >= 0.9 ? (solo ? "¡Cerebro de élite! 🧠✨" : "¡Cerebros de élite! 🧠✨") : pct >= 0.6 ? (solo ? "¡Muy bien! 💪" : "¡Muy bien, equipo! 💪") : pct >= 0.3 ? "No está mal… ¡a por la revancha! 🔁" : "Hoy el cerebro está de vacaciones 🏖️";
+      const msg = pct >= 0.9 ? (solo ? "¡Cerebro de élite!" : "¡Cerebros de élite!") : pct >= 0.6 ? (solo ? "¡Muy bien!" : "¡Muy bien, equipo!") : pct >= 0.3 ? "No está mal. ¿Revancha?" : "Hoy el cerebro está de vacaciones.";
+      const stampBox = document.getElementById("logic-result-stamp");
+      stampBox.replaceChildren();
+      clearTimeout(this._stampTimer);
+      this._stampTimer = setTimeout(() => App.stamp(stampBox, isRecord ? "Récord" : pct >= 0.6 ? "Aprobado" : "Revancha",
+        { tone: isRecord || pct >= 0.6 ? "ok" : "bad" }), 700);
       body.innerHTML = `
         <div class="logic-big">${this.fmt(this.teamScore)} <span>/ ${total}</span></div>
         <p class="logic-msg">${msg}</p>
-        ${this.bestStreakGame >= 2 ? `<p class="logic-msg">🔥 Mejor racha: ${this.bestStreakGame} seguidos</p>` : ""}
-        ${isRecord ? `<p class="logic-new-record">🏆 ¡Nuevo récord!${rec ? ` (antes ${this.fmt(rec)})` : ""}</p>` : `<p class="logic-msg" style="color:var(--text-muted)">Récord: ${this.fmt(rec)} pts</p>`}`;
+        ${this.bestStreakGame >= 2 ? `<p class="logic-msg">Mejor racha: ${this.bestStreakGame} seguidos</p>` : ""}
+        ${isRecord ? `<p class="logic-new-record">¡Nuevo récord!${rec ? ` (antes ${this.fmt(rec)})` : ""}</p>` : `<p class="logic-msg" style="color:var(--text-muted)">Récord: ${this.fmt(rec)} pts</p>`}`;
     }
     document.getElementById("logic-progress-bar").style.width = "100%";
     this.show("result");

@@ -1257,7 +1257,7 @@ const Wavelength = {
 
   show(id) {
     ["start", "psychic", "team", "steal", "result"].forEach(p => {
-      document.getElementById(`wavelength-${p}`).style.display = p === id ? "block" : "none";
+      document.getElementById(`wavelength-${p === "start" ? "setup" : p}`).style.display = p === id ? "block" : "none";
     });
     this.phase = id;
   },
@@ -1300,7 +1300,7 @@ const Wavelength = {
   },
 
   renderStart() {
-    document.querySelectorAll("#wavelength-start [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === this.mode));
+    document.querySelectorAll("#wavelength-setup [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === this.mode));
     const teams = this.mode === "teams";
     document.getElementById("wave-mode-hint").textContent = teams
       ? "Cada ronda juega un equipo. Al acabar, el otro equipo dice si la diana está a la izquierda o a la derecha de la aguja y puede robar 1 punto."
@@ -1469,7 +1469,7 @@ const Wavelength = {
       const a = this.teamScores.a, b = this.teamScores.b;
       line += `${line ? " " : ""}Marcador: azul ${a} · naranja ${b}.`;
       this.winner = (a >= this.WIN || b >= this.WIN) && a !== b ? (a > b ? "a" : "b") : null;
-      if (this.winner) line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}! 🏆`;
+      if (this.winner) line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}!`;
       extra.textContent = line;
       extra.style.display = "block";
       this.activeTeam = other; // la siguiente ronda es del otro equipo
@@ -1477,7 +1477,7 @@ const Wavelength = {
     } else {
       this.score += pts;
       extra.style.display = "none";
-      nextBtn.textContent = "Siguiente Espectro";
+      nextBtn.textContent = "Siguiente espectro";
     }
 
     this.show("result");
@@ -1485,8 +1485,13 @@ const Wavelength = {
     document.getElementById("wave-res-desc").textContent = texts[pts][1];
     document.getElementById("wave-res-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-res-right").textContent = this.currentSpectrum.right;
-    document.getElementById("wave-res-pts").textContent = `+${pts}`;
-    document.getElementById("wave-res-pts").className = `wave-pts-chip pts-${pts}`;
+    const ptsBox = document.getElementById("wave-res-pts");
+    ptsBox.replaceChildren();
+    clearTimeout(this._stampTimer);
+    this._stampTimer = setTimeout(() => {
+      App.stamp(ptsBox, this.winner ? `¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}!` : `+${pts}`,
+        { tone: this.winner || pts >= 3 ? "ok" : pts > 0 ? "ink" : "bad" });
+    }, 450);
     WaveDial.render(document.getElementById("wave-dial-result"), {
       target: this.targetPos, guess: this.guessPos, showTarget: true, showNeedle: true, reveal: true
     });

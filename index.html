@@ -406,15 +406,14 @@
 
     <!-- VISTA 3: WAVELENGTH -->
     <section id="view-wavelength" class="view">
-      <div id="wavelength-start" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 8px;">📻 Wavelength (Longitud de Onda)</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Un jugador es el Psíquico y conoce la posición exacta en el dial. Da una pista y su equipo ajusta la aguja.
-        </p>
+      <div id="wavelength-setup" class="card stage-card">
+        <p class="stage-kicker">Wavelength</p>
+        <h2 class="stage-title">¿Estáis en la misma onda?</h2>
+        <p class="stage-note">El psíquico ve dónde cae la diana en el dial y da una pista. Su equipo mueve la aguja hasta donde cree que cae.</p>
         <label class="tab-label">¿Cómo jugáis?</label>
         <div class="tab-chips wave-modes">
-          <button type="button" class="tab-chip" data-mode="coop" onclick="Wavelength.setMode('coop')">🤝 Un equipo</button>
-          <button type="button" class="tab-chip" data-mode="teams" onclick="Wavelength.setMode('teams')">⚔️ Dos equipos enfrentados</button>
+          <button type="button" class="tab-chip" data-mode="coop" onclick="Wavelength.setMode('coop')">Un equipo</button>
+          <button type="button" class="tab-chip" data-mode="teams" onclick="Wavelength.setMode('teams')">Dos equipos enfrentados</button>
         </div>
         <p id="wave-mode-hint" class="wave-mode-hint"></p>
 
@@ -438,12 +437,12 @@
           <p class="wave-goal">Gana el primero que llegue a 10 puntos. <button type="button" class="link-btn" onclick="Wavelength.resetScore()">Reiniciar marcador</button></p>
         </div>
 
-        <button id="wave-start-btn" class="btn btn-primary" onclick="Wavelength.newRound()">Empezar Nueva Ronda</button>
+        <button id="wave-start-btn" class="btn btn-primary" onclick="Wavelength.newRound()">Empezar ronda</button>
       </div>
 
       <!-- Fase Psíquico -->
-      <div id="wavelength-psychic" class="card" style="display:none; text-align:center;">
-        <span class="pill-warn">👁️ Solo para el psíquico</span>
+      <div id="wavelength-psychic" class="card stage-card" style="display:none; text-align:center;">
+        <span class="pill-warn">Solo para el psíquico</span>
         <h3 id="wavelength-psychic-name" class="phase-title">Turno de Igor</h3>
 
         <div id="wave-psychic-gate" style="display:none;">
@@ -461,13 +460,13 @@
             <p class="dial-hint">Di en voz alta una pista que caiga en el <strong>4</strong>. ¡Nada de números!</p>
           </div>
 
-          <button class="btn btn-accent" onclick="Wavelength.passToTeam()">Ya he dado la pista → Pasar al equipo</button>
+          <button class="btn btn-accent" onclick="Wavelength.passToTeam()">Ya he dado la pista: pasar al equipo</button>
         </div>
       </div>
 
       <!-- Fase Equipo -->
-      <div id="wavelength-team" class="card" style="display:none; text-align:center;">
-        <h3 id="wave-team-title" class="phase-title">🎯 Turno del Equipo</h3>
+      <div id="wavelength-team" class="card stage-card" style="display:none; text-align:center;">
+        <h3 id="wave-team-title" class="phase-title">Turno del equipo</h3>
         <p class="phase-sub">Debatid y arrastrad la aguja hasta donde creáis que cae la pista.</p>
 
         <div class="dial-panel">
@@ -479,11 +478,11 @@
           <input type="range" id="wave-slider" min="0" max="100" value="50" class="slider-custom" aria-label="Posición de la aguja" oninput="Wavelength.updateGuess(this.value)">
         </div>
 
-        <button class="btn btn-success" onclick="Wavelength.lockGuess()">¡Fijar aguja!</button>
+        <button class="btn btn-primary" onclick="Wavelength.lockGuess()">Fijar la aguja</button>
       </div>
 
       <!-- Fase Rival: ¿izquierda o derecha? (solo con dos equipos) -->
-      <div id="wavelength-steal" class="card" style="display:none; text-align:center;">
+      <div id="wavelength-steal" class="card stage-card" style="display:none; text-align:center;">
         <h3 id="wave-steal-title" class="phase-title">Turno del equipo naranja</h3>
         <p class="phase-sub">¿La diana está a la izquierda o a la derecha de la aguja? Si acertáis, +1 punto.</p>
 
@@ -502,8 +501,8 @@
       </div>
 
       <!-- Fase Resultado -->
-      <div id="wavelength-result" class="card" style="display:none; text-align:center;">
-        <span id="wave-res-pts" class="wave-pts-chip">+0</span>
+      <div id="wavelength-result" class="card stage-card" style="display:none; text-align:center;">
+        <div id="wave-res-pts" class="verdict-stamp"></div>
         <h3 id="wave-res-title" class="phase-title">¡3 Puntos!</h3>
         <div id="wave-res-desc" class="phase-sub"></div>
         <p id="wave-res-extra" class="wave-res-extra" style="display:none;"></p>
@@ -516,7 +515,7 @@
           </div>
         </div>
 
-        <button id="wave-next-btn" class="btn btn-primary" onclick="Wavelength.nextRound()">Siguiente Espectro</button>
+        <button id="wave-next-btn" class="btn btn-primary" onclick="Wavelength.nextRound()">Siguiente espectro</button>
       </div>
     </section>
 
@@ -774,56 +773,58 @@
 
     <!-- VISTA 10: LÓGICA Y SERIES -->
     <section id="view-logic" class="view">
-      <div id="logic-setup" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🧩 Lógica y Series</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Adivina qué viene después en la serie o resuelve el reto. Cada acierto suma 1 punto; con pista, 0,5.
-        </p>
-        <label class="logic-label">Tipo de retos:</label>
-        <div id="logic-cats" class="logic-chips"></div>
-        <label class="logic-label">Modo de juego:</label>
-        <div class="input-row">
-          <select id="logic-mode" onchange="Logic.setOption('mode', this.value)">
-            <option value="solo" selected>Solo (tu récord y tu racha)</option>
-            <option value="equipo">Todos juntos (puntuación de equipo)</option>
-            <option value="turnos">Por turnos (cada amigo responde uno)</option>
-          </select>
-        </div>
-        <label class="logic-label">Retos por partida:</label>
-        <div class="input-row">
-          <select id="logic-size" onchange="Logic.setOption('roundSize', this.value)">
-            <option value="10" selected>10 retos</option>
-            <option value="15">15 retos</option>
-            <option value="20">20 retos</option>
-          </select>
-        </div>
+      <div id="logic-setup" class="card stage-card">
+        <p class="stage-kicker">Lógica y Series</p>
+        <h2 class="stage-title">¿Qué viene después?</h2>
+        <p class="stage-note">Completa la serie o resuelve el reto. Cada acierto vale 1 punto; con pista, 0,5.</p>
+        <fieldset class="choice">
+          <legend>Tipo de retos</legend>
+          <div id="logic-cats" class="logic-chips"></div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>Cómo jugáis</legend>
+          <div class="choice-chips">
+            <label><input type="radio" name="logic-mode" value="solo" checked onchange="Logic.setOption('mode', this.value)"><span>Solo</span></label>
+            <label><input type="radio" name="logic-mode" value="equipo" onchange="Logic.setOption('mode', this.value)"><span>Todos juntos</span></label>
+            <label><input type="radio" name="logic-mode" value="turnos" onchange="Logic.setOption('mode', this.value)"><span>Por turnos</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>Retos por partida</legend>
+          <div class="choice-chips">
+            <label><input type="radio" name="logic-size" value="10" checked onchange="Logic.setOption('roundSize', this.value)"><span>10</span></label>
+            <label><input type="radio" name="logic-size" value="15" onchange="Logic.setOption('roundSize', this.value)"><span>15</span></label>
+            <label><input type="radio" name="logic-size" value="20" onchange="Logic.setOption('roundSize', this.value)"><span>20</span></label>
+          </div>
+        </fieldset>
         <p id="logic-record" class="logic-record"></p>
         <button class="btn btn-primary" onclick="Logic.start()">Empezar partida</button>
       </div>
-
-      <div id="logic-play" class="card" style="display:none;">
+      <div id="logic-play" class="card stage-card" style="display:none;">
         <div class="logic-top">
           <span id="logic-progress" class="logic-progress">1 / 10</span>
           <span id="logic-turn" class="logic-turn"></span>
         </div>
         <div class="logic-bar"><div id="logic-progress-bar"></div></div>
         <div class="logic-tags">
-          <span id="logic-cat" class="badge">Números</span>
-          <span id="logic-diff" class="badge logic-diff">Fácil</span>
+          <span id="logic-cat" class="tag">Números</span>
+          <span id="logic-diff" class="tag tag-soft logic-diff">Fácil</span>
         </div>
         <div id="logic-q" class="logic-q"></div>
         <div id="logic-opts" class="logic-opts"></div>
-        <button id="logic-hint-btn" class="btn btn-secondary" onclick="Logic.showHint()">💡 Ver pista (el acierto vale 0,5)</button>
+        <button id="logic-hint-btn" class="btn btn-secondary" onclick="Logic.showHint()">Ver pista (el acierto vale 0,5)</button>
         <div id="logic-hint" class="logic-hint" style="display:none;"></div>
         <div id="logic-feedback" class="logic-feedback" style="display:none;"></div>
-        <button id="logic-next" class="btn btn-primary" style="display:none;" onclick="Logic.next()">Siguiente reto ➔</button>
+        <button id="logic-next" class="btn btn-primary" style="display:none;" onclick="Logic.next()">Siguiente reto →</button>
       </div>
-
-      <div id="logic-result" class="card" style="display:none; text-align:center;">
-        <h2 style="font-size:1.5rem; margin-bottom: 12px;">🏁 ¡Partida terminada!</h2>
-        <div id="logic-result-body" style="margin-bottom:16px;"></div>
-        <button class="btn btn-primary" onclick="Logic.start()">Jugar otra partida</button>
-        <button class="btn btn-secondary" style="margin-top:10px;" onclick="Logic.init()">Cambiar opciones</button>
+      <div id="logic-result" class="card stage-card" style="display:none; text-align:center;">
+        <p class="stage-kicker">Partida terminada</p>
+        <div id="logic-result-stamp" class="verdict-stamp"></div>
+        <div id="logic-result-body"></div>
+        <div class="logic-result-actions">
+          <button class="btn btn-primary" onclick="Logic.start()">Otra partida</button>
+          <button class="btn btn-secondary" onclick="Logic.init()">Cambiar opciones</button>
+        </div>
       </div>
     </section>
 

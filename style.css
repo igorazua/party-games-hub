@@ -1941,3 +1941,45 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .ml-count { font-size: 8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ml-text.ml-in, .ml-count.pop, .clue-chip { animation: none; } }
+
+/* ---------- Smart 10 en grabado: tinta, papel, esmeralda y bermellón ---------- */
+.s10-shade { border-bottom: 2px solid var(--ink); }
+.s10-sky { background: var(--paper-deep); border-bottom: 2px solid var(--ink); }
+.s10-title, .s10-question { font-weight: 700 !important; }
+.s10-diff { background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 14px; }
+.s10-diff button.on small { color: var(--orange-soft); }
+.s10-turn { background: var(--ink); color: var(--paper); border-radius: 12px; }
+.s10-turn-label { color: var(--line); }
+.s10-pot-num { color: var(--paper); }
+.s10-row { background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
+.s10-row.is-passed { background: color-mix(in srgb, var(--accent-emerald) 12%, var(--paper)); border-color: var(--accent-emerald); }
+.s10-row.is-passed .s10-row-state, .s10-row.is-passed .s10-row-pot { color: var(--accent-emerald); }
+.s10-row.is-out { background: var(--orange-soft); border-color: var(--orange-ink); }
+.s10-row.is-out .s10-row-name { color: var(--text-muted); }
+.s10-row.is-out .s10-row-state, .s10-row.is-out .s10-row-pot { color: var(--orange-ink); }
+.s10-slot { border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); }
+.s10-slot.is-closed:hover { border-color: var(--ink); background: var(--paper-deep); }
+.s10-slot.is-closed:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.s10-slot.is-closed:focus-visible { outline-color: var(--orange); }
+.s10-num { background: var(--ink); color: var(--paper); border-radius: 8px; font-family: var(--font-display); }
+.s10-cover { border: 2px solid var(--ink); }
+.s10-slot.is-right { background: color-mix(in srgb, var(--accent-emerald) 12%, var(--paper)); border-color: var(--accent-emerald); box-shadow: 3px 3px 0 var(--accent-emerald); }
+.s10-slot.is-right .s10-num { background: var(--accent-emerald); color: var(--paper); }
+.s10-slot.is-right .s10-answer, .s10-slot.is-right .s10-verdict { color: var(--accent-emerald); }
+.s10-slot.is-wrong { background: var(--orange-soft); border-color: var(--orange-ink); box-shadow: 3px 3px 0 var(--orange-ink); }
+.s10-slot.is-wrong .s10-num { background: var(--orange-ink); color: var(--paper); }
+.s10-slot.is-wrong .s10-answer, .s10-slot.is-wrong .s10-verdict { color: var(--orange-ink); }
+@media (min-width: 1000px) {
+  .s10-question { font-size: 2rem; }
+  .s10-slots { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Lógica y Series en grabado ---------- */
+.logic-chip { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.logic-chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.logic-bar { border: 2px solid var(--ink); background: var(--paper); }
+#logic-progress-bar { background: var(--orange); }
+.logic-progress { font-family: var(--font-display); font-weight: 800; }
+.logic-q { font-family: var(--font-display); }
+.logic-result-actions { display: grid; gap: 10px; margin-top: 16px; }
+@media (min-width: 1000px) { .logic-q { font-size: 1.6rem; } }
