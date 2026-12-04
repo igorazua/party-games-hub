@@ -106,7 +106,8 @@ const App = {
     blackstories: "Black Stories",
     logic: "Lógica y Series",
     cuatro: "4 en raya",
-    tres: "3 en raya infinito"
+    tres: "3 en raya infinito",
+    equipos: "Equipos y quién empieza"
   },
 
   // Controlador de cada juego (Logic, Cuatro y Tres viven en sus propios ficheros)
@@ -116,7 +117,8 @@ const App = {
       justone: JustOne, mostlikely: MostLikely, smart10: Smart10, riddles: Riddles, blackstories: BlackStories,
       logic: typeof Logic !== "undefined" ? Logic : null,
       cuatro: typeof Cuatro !== "undefined" ? Cuatro : null,
-      tres: typeof Tres !== "undefined" ? Tres : null
+      tres: typeof Tres !== "undefined" ? Tres : null,
+      equipos: typeof Equipos !== "undefined" ? Equipos : null
     };
     return map[id] || null;
   },
@@ -722,6 +724,16 @@ const App = {
                  <li>Si la partida se alarga mucho, podéis acordar tablas.</li>
                </ul>`
       },
+      equipos: {
+        title: "Reglas: Equipos y quién empieza",
+        body: `<p>Herramientas para cualquier juego de mesa. Aquí no hay nada secreto: se pasa el móvil o se deja en el centro.</p>
+               <ul>
+                 <li><strong>Equipos:</strong> elige 2, 3 o 4 equipos, o por parejas (con impares, un grupo de tres). Toca a alguien para pasarlo al equipo siguiente. El último reparto se guarda para otros juegos.</li>
+                 <li><strong>Quién empieza:</strong> la ruleta gira y se para sola.</li>
+                 <li><strong>Orden de turno:</strong> baraja a todos y enseña la lista numerada.</li>
+                 <li><strong>Dado y moneda:</strong> uno o dos dados de seis caras, y cara o cruz.</li>
+               </ul>`
+      },
       logic: {
         title: "Reglas: Lógica y Series",
         body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
@@ -856,7 +868,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     return true;
@@ -955,7 +967,8 @@ const App = {
     todos: "",
     grupo: "Para 4 o más, pasando un solo móvil.",
     dos: "Para jugar con quien tienes al lado: avión, tren, terraza…",
-    solo: "Para cuando vas por tu cuenta."
+    solo: "Para cuando vas por tu cuenta.",
+    mesa: "Herramientas para cualquier juego de mesa: equipos, quién empieza, dado y moneda."
   },
 
   loadFilter() {
