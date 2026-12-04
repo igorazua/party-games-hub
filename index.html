@@ -13,59 +13,39 @@
   <link rel="preload" href="fonts/work-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script>
-    /* Temas de prueba: ?tema=1..4 lo guarda en este móvil y carga temas/tema-N.css; ?tema=0 lo quita.
-       Con un tema activo sale un selector pequeño abajo a la izquierda para cambiar al vuelo. */
+    /* Estilo de la app: se elige en Ajustes y se guarda en este móvil. Por defecto, el 2 (Cuaderno de viaje).
+       ?tema=0..4 en la URL también lo cambia. 0 = el grabado original, sin hoja de tema. */
     (function () {
-      var K = "modo_avion_tema_prueba";
-      var NOMBRES = ["Actual", "Papel suave", "Cuaderno de viaje", "Noche cálida", "Imprenta limpia"];
+      var K = "modo_avion_tema", DEF = "2";
+      var NOMBRES = ["Grabado original", "Papel suave", "Cuaderno de viaje", "Noche cálida", "Imprenta limpia"];
       var FONDO = ["#f1e4c7", "#f6efe3", "#f2efe8", "#1d1814", "#f7f6f3"];
-      var t = null;
+      var t = DEF;
       try {
         var q = new URLSearchParams(location.search).get("tema");
-        if (q !== null) { if (/^[1-4]$/.test(q)) localStorage.setItem(K, q); else localStorage.removeItem(K); }
-        t = localStorage.getItem(K);
+        if (q !== null && /^[0-4]$/.test(q)) localStorage.setItem(K, q);
+        var g = localStorage.getItem(K);
+        if (g !== null && /^[0-4]$/.test(g)) t = g;
       } catch (e) {}
-      if (!/^[1-4]$/.test(t || "")) return;
-      document.write('<link rel="stylesheet" id="tema-prueba" href="temas/tema-' + t + '.css">');
       var meta = document.querySelector('meta[name="theme-color"]');
+      if (t !== "0") document.write('<link rel="stylesheet" id="tema-css" href="temas/tema-' + t + '.css">');
       if (meta) meta.setAttribute("content", FONDO[t]);
-
-      function poner(n, caja) {
-        n = String(n);
-        try { if (n === "0") localStorage.removeItem(K); else localStorage.setItem(K, n); } catch (e) {}
-        try {
-          var u = new URL(location.href);
-          if (n === "0") u.searchParams.delete("tema"); else u.searchParams.set("tema", n);
-          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
-        } catch (e) {}
-        var link = document.getElementById("tema-prueba");
-        if (meta) meta.setAttribute("content", FONDO[n]);
-        if (n === "0") { if (link) link.remove(); caja.remove(); return; }
-        if (link) link.href = "temas/tema-" + n + ".css";
-        pintar(caja, n);
-      }
-      function pintar(caja, actual) {
-        caja.innerHTML = "";
-        var nom = document.createElement("button");
-        nom.type = "button"; nom.className = "tema-sel-nom";
-        nom.textContent = actual + " · " + NOMBRES[actual];
-        nom.setAttribute("aria-expanded", caja.classList.contains("abierto") ? "true" : "false");
-        nom.onclick = function () { caja.classList.toggle("abierto"); nom.setAttribute("aria-expanded", caja.classList.contains("abierto") ? "true" : "false"); };
-        caja.appendChild(nom);
-        for (var i = 0; i <= 4; i++) {
-          var b = document.createElement("button");
-          b.type = "button"; b.className = "tema-sel-n" + (String(i) === String(actual) ? " on" : "");
-          b.textContent = i; b.title = NOMBRES[i]; b.setAttribute("aria-label", "Tema " + i + ": " + NOMBRES[i]);
-          b.onclick = (function (n) { return function () { poner(n, caja); }; })(i);
-          caja.appendChild(b);
+      document.documentElement.dataset.tema = t;
+      window.Tema = {
+        NOMBRES: NOMBRES,
+        actual: function () { return t; },
+        poner: function (n) {
+          n = String(n);
+          if (!/^[0-4]$/.test(n)) return;
+          t = n;
+          try { localStorage.setItem(K, n); } catch (e) {}
+          var link = document.getElementById("tema-css");
+          if (n === "0") { if (link) link.remove(); }
+          else if (link) link.href = "temas/tema-" + n + ".css";
+          else { link = document.createElement("link"); link.rel = "stylesheet"; link.id = "tema-css"; link.href = "temas/tema-" + n + ".css"; document.head.appendChild(link); }
+          if (meta) meta.setAttribute("content", FONDO[n]);
+          document.documentElement.dataset.tema = n;
         }
-      }
-      document.addEventListener("DOMContentLoaded", function () {
-        var caja = document.createElement("div");
-        caja.className = "tema-sel"; caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Tema de prueba");
-        pintar(caja, t);
-        document.body.appendChild(caja);
-      });
+      };
     })();
   </script>
 </head>
@@ -94,38 +74,39 @@
 
     <!-- VISTA 0: MENÚ PRINCIPAL (HUB) -->
     <main id="view-hub" class="view active">
-      <figure class="hub-hero">
-        <img src="assets/ilustraciones/portada.webp" alt="Un avión entre nubes con amigos jugando en las ventanillas" width="1400" height="600" fetchpriority="high">
-        <figcaption>
-          <span class="hub-hero-kicker">Para el viaje</span>
-          <span class="hub-hero-title">Juegos para un solo móvil, sin internet</span>
-        </figcaption>
-      </figure>
-      <div id="hub-resume" class="card hub-resume" hidden>
-        <p id="hub-resume-text">Tienes una partida a medias.</p>
-        <button id="hub-resume-btn" class="btn btn-primary" type="button">Continuar</button>
-      </div>
-      <div id="hub-install" class="card hub-install" hidden>
-        <img class="hub-install-art" src="assets/ilustraciones/instalar.webp" alt="" width="800" height="600" loading="lazy">
-        <p id="hub-install-text">Instálala en el móvil y funcionará sin internet, también en el avión.</p>
-        <div class="hub-install-actions">
-          <button id="hub-install-btn" class="btn btn-primary btn-sm" type="button">Instalar</button>
-          <button id="hub-install-close" class="btn btn-secondary btn-sm" type="button">Ahora no</button>
+      <!-- Cabecera de la portada: la ilustración va de fondo y encima el grupo -->
+      <section class="hub-cab" aria-label="Tu grupo">
+        <img class="hub-cab-bg" src="assets/ilustraciones/portada.webp" alt="" width="1400" height="600" fetchpriority="high">
+        <div class="hub-cab-in">
+          <p class="hub-cab-k">Para el viaje · sin internet</p>
+          <h2 class="hub-cab-t">¿A qué jugamos?</h2>
+          <div id="hub-jugadores" class="hub-grupo"></div>
         </div>
+      </section>
+
+      <!-- Partida a medias: tarjeta con la portada del juego -->
+      <div id="hub-resume" class="hub-seguir" hidden>
+        <img id="hub-resume-img" class="hub-seguir-img" src="" alt="" width="800" height="600">
+        <div class="hub-seguir-txt">
+          <span class="hub-seguir-k">Partida a medias</span>
+          <strong id="hub-resume-title">El Espía</strong>
+          <span id="hub-resume-text">hace un momento</span>
+        </div>
+        <button id="hub-resume-btn" class="btn btn-primary" type="button">Seguir</button>
+        <button id="hub-resume-x" class="icon-btn hub-seguir-x" type="button" aria-label="Descartar la partida">✕</button>
       </div>
+
       <div class="hub-top">
-      <div id="hub-jugadores" class="card hub-friends"></div>
       <button type="button" class="card hub-tile hub-tile-liga" onclick="Liga.open()">
         <img src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
         <span class="hub-tile-k">Ganadores</span>
         <span class="hub-tile-v" id="hub-liga-lead">Quién gana cada juego</span>
       </button>
-
-      <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
-        <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
-        <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> En grupo</button>
-        <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')"><svg class="ico" aria-hidden="true"><use href="#i-two"/></svg> Para dos</button>
-        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Solo</button>
+      <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
+        <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
+        <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> En grupo</button>
+        <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')"><svg class="ico" aria-hidden="true"><use href="#i-two"/></svg> Para dos</button>
+        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Solo</button>
       </div>
       </div>
       <p class="hub-filter-hint" id="hub-filter-hint"></p>
@@ -307,6 +288,13 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div id="hub-install" class="toast-instalar" role="status" hidden>
+        <svg class="ico toast-instalar-ico" aria-hidden="true"><use href="#i-plane"/></svg>
+        <p id="hub-install-text">Instálala y funcionará sin internet, también en el avión.</p>
+        <button id="hub-install-btn" class="btn btn-primary btn-sm" type="button">Instalar</button>
+        <button id="hub-install-close" class="icon-btn toast-instalar-x" type="button" aria-label="Ahora no">✕</button>
       </div>
 
       <div class="hub-foot">

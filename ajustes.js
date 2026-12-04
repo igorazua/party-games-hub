@@ -223,12 +223,20 @@
                 <button type="button" class="hub-chip" data-sonido="0">Silencio</button>
               </div>
             </section>
+            <section class="ajustes-sec ajustes-tema">
+              <h4 class="ajustes-h">Estilo</h4>
+              <div class="tema-ops" role="group" aria-label="Estilo de la app">
+                ${[2, 1, 4, 3, 0].map(n => `<button type="button" class="tema-op" data-tema="${n}"><span class="tema-mues tema-mues-${n}" aria-hidden="true"><i></i><i></i><i></i></span><span>${window.Tema ? Tema.NOMBRES[n] : n}</span></button>`).join("")}
+              </div>
+            </section>
             <button class="btn btn-primary" type="button" data-cerrar>Listo</button>
           </div>
         </div>`;
       document.body.appendChild(m);
       m.addEventListener("click", e => {
         if (e.target === m || e.target.closest("[data-cerrar]")) this.close();
+        const tm = e.target.closest("[data-tema]");
+        if (tm && window.Tema) { window.sound.playClick(); Tema.poner(tm.dataset.tema); this.pintarSonido(); }
         const s = e.target.closest("[data-sonido]");
         if (s) {
           const quiere = s.dataset.sonido === "1";
@@ -337,6 +345,11 @@
         </li>`).join("");
     },
     pintarSonido() {
+      const t = window.Tema ? Tema.actual() : "0";
+      document.querySelectorAll("#modal-ajustes [data-tema]").forEach(b => {
+        b.classList.toggle("on", b.dataset.tema === t);
+        b.setAttribute("aria-pressed", b.dataset.tema === t ? "true" : "false");
+      });
       document.querySelectorAll("#modal-ajustes [data-sonido]").forEach(b =>
         b.classList.toggle("on", (b.dataset.sonido === "1") === !!window.sound.enabled));
     },

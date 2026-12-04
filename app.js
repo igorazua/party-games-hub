@@ -65,13 +65,13 @@ const App = {
     if (ios) {
       text.innerHTML = "Instálala y funcionará sin internet: pulsa <strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.";
       btn.hidden = true;
-      box.hidden = false;
+      setTimeout(() => { box.hidden = false; }, 2500);
       return;
     }
     window.addEventListener("beforeinstallprompt", e => {
       e.preventDefault();
       this._installEvent = e;
-      box.hidden = false;
+      setTimeout(() => { box.hidden = false; }, 2500);
     });
     btn.onclick = async () => {
       window.sound.playClick();
@@ -185,9 +185,21 @@ const App = {
     });
     box.hidden = !best;
     if (!best) return;
-    document.getElementById("hub-resume-text").innerHTML =
-      `Tienes una partida a medias de <strong>${this.TITLES[best.id]}</strong> · ${Saved.ago(best.r.t)}`;
+    const cover = document.querySelector(`.game-item.${best.id} .game-cover`);
+    const img = document.getElementById("hub-resume-img");
+    if (cover) img.src = cover.getAttribute("src");
+    img.hidden = !cover;
+    document.getElementById("hub-resume-title").textContent = this.TITLES[best.id];
+    document.getElementById("hub-resume-text").textContent = `La dejasteis ${Saved.ago(best.r.t)}`;
     document.getElementById("hub-resume-btn").onclick = () => this.openGame(best.id, true);
+    document.getElementById("hub-resume-x").onclick = async () => {
+      const ok = await Dialogo.confirmar({ titulo: "¿Descartar la partida?", texto: `Se borra la partida a medias de ${this.TITLES[best.id]}.`, si: "Descartar", no: "Cancelar", peligro: true, arte: false });
+      if (!ok) return;
+      Saved.clear(best.id);
+      const G = this.game(best.id);
+      if (G && G.fresh) G.fresh();
+      this.renderResumeBanner();
+    };
   },
 
   // Pantalla actual fuera de los juegos
@@ -286,31 +298,113 @@ const App = {
     if (window.Liga) Liga.renderHub();
   },
 
+  // Portada: el grupo como fila de fichas; tocar una abre su hoja (nombre, avatar, color, quitar)
   updateFriendsSummary() {
     const box = document.getElementById("hub-jugadores");
     if (!box) return;
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const lista = this.roster;
-    const n = lista.length;
-    if (!this.grupo) {
-      box.classList.remove("con-nombres");
-      box.innerHTML = `
-        <span class="hj-k">Jugáis</span>
-        <div class="hj-num" role="group" aria-label="Número de jugadores">
-          <button type="button" class="icon-btn" aria-label="Uno menos" onclick="App.cambiarNumero(-1)" ${n <= 2 ? "disabled" : ""}>−</button>
-          <strong aria-live="polite">${n}</strong>
-          <button type="button" class="icon-btn" aria-label="Uno más" onclick="App.cambiarNumero(1)" ${n >= 12 ? "disabled" : ""}>+</button>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm hj-btn" onclick="App.ponerNombres(); Ajustes.open(null)">Poner nombres</button>`;
-      return;
-    }
-    box.classList.add("con-nombres");
-    const shown = lista.slice(0, 6);
     box.innerHTML = `
-      <div class="avatars fichas-fila" aria-hidden="true">${shown.map(nm => this.ficha(nm, { tam: "s", sinNombre: true })).join("")}${n > 6 ? `<span class="avatar more">+${n - 6}</span>` : ""}</div>
-      <p class="hj-names">${esc(lista.slice(0, 4).join(", "))}${n > 4 ? ` y ${n - 4} más` : ""}</p>
-      <ul class="hj-grid" aria-label="Jugadores del grupo">${lista.map((nm, i) => `<li><button type="button" class="hj-ficha" onclick="App.editarPerfil(${i})" aria-label="Cambiar avatar y color de ${esc(nm)}">${this.ficha(nm, { tam: "l", vertical: true })}</button></li>`).join("")}</ul>
-      <button type="button" class="btn btn-secondary btn-sm hj-btn" onclick="Ajustes.open(null)">Editar</button>`;
+      <div class="hub-grupo-h"><span>${this.grupo ? "Tu grupo" : "Jugáis"} · ${lista.length}</span>
+        ${this.grupo ? "" : `<span class="hub-grupo-n">Toca a uno para ponerle nombre y avatar</span>`}</div>
+      <ul class="hub-grupo-fila">
+        ${lista.map((nm, i) => `<li><button type="button" class="hub-grupo-j${/^Jugador \d+$/.test(nm) ? " generico" : ""}" onclick="App.editarJugador(${i})" aria-label="Editar a ${esc(nm)}">${this.ficha(nm, { tam: "l", vertical: true })}</button></li>`).join("")}
+        ${lista.length < 12 ? `<li><button type="button" class="hub-grupo-mas" onclick="App.editarJugador(-1)" aria-label="Añadir jugador"><span class="hub-grupo-mas-c" aria-hidden="true">+</span><span>Añadir</span></button></li>` : ""}
+      </ul>`;
+  },
+
+  // Hoja de un jugador del grupo. i = -1 para uno nuevo.
+  editarJugador(i) {
+    if (!window.Jugadores) return;
+    window.sound.playClick();
+    const nuevo = i < 0, antes = nuevo ? "" : this.roster[i];
+    const generico = !nuevo && /^Jugador \d+$/.test(antes);
+    let pf;
+    if (nuevo) {
+      const p = Jugadores.todos(), otros = this.roster.filter(n => p[n]).map(n => p[n]);
+      pf = { color: Jugadores.libre(Jugadores.COLORES.length, otros.map(o => o.color)), avatar: Jugadores.libre(Jugadores.AVATARES.length, otros.map(o => o.avatar)) };
+    } else pf = Object.assign({}, Jugadores.perfil(antes));
+    const st = this._jug = { i, nuevo, antes, nombre: generico ? "" : antes, color: pf.color, avatar: pf.avatar };
+    let m = document.getElementById("modal-jugador");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "modal-jugador";
+      m.className = "modal-overlay";
+      m.addEventListener("click", e => {
+        const s = this._jug;
+        if (e.target === m || e.target.closest("[data-j-cerrar]")) return m.classList.remove("active");
+        const av = e.target.closest("[data-pf-av]"), co = e.target.closest("[data-pf-co]");
+        if (av || co) {
+          window.sound.playClick();
+          if (av) s.avatar = parseInt(av.dataset.pfAv, 10);
+          if (co) s.color = parseInt(co.dataset.pfCo, 10);
+          m.querySelector(".jug-hoja-elige").innerHTML = Jugadores.cuadriculaHtml(s.color, s.avatar);
+          m.querySelector(".jug-hoja-prev").innerHTML = Jugadores.ficha("", { tam: "xl", sinNombre: true, perfil: { color: s.color, avatar: s.avatar } });
+          return;
+        }
+        if (e.target.closest("[data-j-quitar]")) return this.quitarJugador();
+      });
+      m.addEventListener("input", e => { if (e.target.id === "jug-hoja-nombre") this._jug.nombre = e.target.value; });
+      m.addEventListener("submit", e => { e.preventDefault(); this.guardarJugador(); });
+    }
+    document.body.appendChild(m);
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    m.innerHTML = `<div class="modal-content jug-hoja" role="dialog" aria-modal="true" aria-labelledby="jug-hoja-t">
+      <form class="modal-body" autocomplete="off">
+        <div class="jug-hoja-cab">
+          <span class="jug-hoja-prev">${Jugadores.ficha("", { tam: "xl", sinNombre: true, perfil: { color: st.color, avatar: st.avatar } })}</span>
+          <div class="jug-hoja-nom">
+            <h3 id="jug-hoja-t">${nuevo ? "Nuevo jugador" : generico ? "Ponle nombre" : "Editar jugador"}</h3>
+            <input id="jug-hoja-nombre" type="text" maxlength="16" value="${esc(st.nombre)}" placeholder="${generico ? esc(antes) : "Nombre"}" aria-label="Nombre" autocapitalize="words" spellcheck="false">
+          </div>
+        </div>
+        <div class="jug-hoja-elige">${Jugadores.cuadriculaHtml(st.color, st.avatar)}</div>
+        <div class="jug-hoja-acc">
+          ${!nuevo && this.roster.length > 2 ? `<button type="button" class="btn btn-secondary jug-hoja-quitar" data-j-quitar>Quitar</button>` : ""}
+          <button type="button" class="btn btn-secondary" data-j-cerrar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">${nuevo ? "Añadir" : "Guardar"}</button>
+        </div>
+      </form></div>`;
+    m.classList.add("active");
+    if (nuevo || generico) setTimeout(() => { const inp = document.getElementById("jug-hoja-nombre"); if (inp && window.matchMedia("(hover: hover)").matches) inp.focus(); }, 60);
+  },
+
+  guardarJugador() {
+    const s = this._jug, m = document.getElementById("modal-jugador");
+    if (!s) return;
+    let nombre = String(s.nombre || "").trim().slice(0, 16);
+    // Sin grupo, las fichas «Jugador N» son asientos libres: se puede dejar el nombre genérico
+    if (!nombre && !s.nuevo) nombre = s.antes;
+    if (!nombre) return Dialogo.aviso({ titulo: "Falta el nombre", texto: "Escribe cómo se llama.", arte: false });
+    if (!this.grupo) this.guardarGrupo();
+    let final = nombre;
+    if (s.nuevo) {
+      // Sin nombres todavía: el nuevo ocupa el primer asiento «Jugador N» libre
+      const libre = this.roster.find(n => /^Jugador \d+$/.test(n));
+      if (libre && nombre.toLowerCase() !== libre.toLowerCase()) { if (!this.renameFriend(libre, nombre)) return; }
+      else if (!this.addFriendName(nombre)) return;
+    } else if (nombre !== s.antes) {
+      if (!this.renameFriend(s.antes, nombre)) return;
+    }
+    Jugadores.poner(final, { color: s.color, avatar: s.avatar });
+    window.sound.playClick();
+    if (m) m.classList.remove("active");
+    this.updateFriendsSummary();
+    if (window.Ajustes && document.getElementById("modal-ajustes")) Ajustes.pintarJugadores();
+    if (window.Liga) Liga.renderHub();
+  },
+
+  async quitarJugador() {
+    const s = this._jug, m = document.getElementById("modal-jugador");
+    const idx = this.roster.indexOf(s.antes);
+    if (idx < 0 || this.roster.length <= 2) return;
+    const ok = await Dialogo.confirmar({ titulo: `¿Quitar a ${s.antes}?`, texto: "Sus partidas ganadas se quedan apuntadas por si vuelve.", si: "Quitar", no: "Cancelar", peligro: true, arte: false });
+    if (!ok) return;
+    if (!this.grupo) this.guardarGrupo();
+    this.removeFriend(this.roster.indexOf(s.antes));
+    if (m) m.classList.remove("active");
+    this.updateFriendsSummary();
+    if (window.Ajustes && document.getElementById("modal-ajustes")) Ajustes.pintarJugadores();
   },
 
   renderFriendsTags() {
