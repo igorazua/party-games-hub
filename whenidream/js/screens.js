@@ -646,7 +646,7 @@ function startRoleReveal() {
 /**
  * Role Revelation Screen (Sequential by Role Groups)
  */
-// Lista de jugadores con su papel: avatar y nombre a un lado, ilustración, papel y qué hace al otro
+// Cartas cuadradas por jugador con su papel en color, icono y avatar (Propuesta 2)
 function rolesListHtml(round, conSonador) {
     const orden = ['dreamer', 'fairy', 'imp', 'trickster'];
     const lang = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'es') === 'en' ? 'en' : 'es';
@@ -655,23 +655,28 @@ function rolesListHtml(round, conSonador) {
         .map(p => ({ p, role: p.id === round.dreamerId ? 'dreamer' : round.roles[p.id] }))
         .filter(x => ROLE_NAMES[x.role])
         .sort((a, b) => orden.indexOf(a.role) - orden.indexOf(b.role));
-    return `<ul class="wid-roles-lista">${filas.map(({ p, role }) => {
+    return `<div class="wid-cards-grid">${filas.map(({ p, role }) => {
         const r = ROLE_NAMES[role];
-        return `<li class="wid-roles-fila ${role}">
-            <span class="wid-roles-j">${avWid(p, 52)}<strong style="color: ${p.color || 'inherit'}">${escapeHtml(p.name)}</strong></span>
-            <span class="wid-roles-r">${r.icon}<span><b>${t('roles.' + role)}</b><small>${r.desc[lang]}</small></span></span>
-        </li>`;
-    }).join('')}</ul>`;
+        const av = avWid(p, 44);
+        return `<div class="wid-card ${role}">
+            <div class="wid-card-head">${escapeHtml(t('roles.' + role))}</div>
+            <div class="wid-card-body">
+                <div class="wid-card-duo">${r.icon}${av}</div>
+                <strong class="wid-card-name">${escapeHtml(p.name)}</strong>
+                <small class="wid-card-desc">${escapeHtml(r.desc[lang])}</small>
+            </div>
+        </div>`;
+    }).join('')}</div>`;
 }
 
-// Papeles de la ronda: todos en una pantalla, jugador y su papel (el soñador no mira)
+// Papeles de la ronda: todos en una pantalla en cartas cuadradas por jugador (el soñador no mira)
 function renderRoleRevealScreen() {
     const round = gameState.currentRound;
     const dreamer = gameState.players.find(p => p.id === round.dreamerId);
     app.innerHTML = `
         <div class="screen wid-roles">
+            <p class="wid-roles-aviso wid-dreamer-pill">${avWid(dreamer, 28)}<span><strong>${escapeHtml(dreamer.name)}</strong>: ${t('screens.dreamPrep.dreamerWarning')}</span></p>
             <h2 class="mb-sm">${t('screens.dreamerAnnouncement.secretRoles')}</h2>
-            <p class="wid-roles-aviso">${avWid(dreamer, 36)}<span><strong>${escapeHtml(dreamer.name)}</strong>: ${t('screens.dreamPrep.dreamerWarning')}</span></p>
             ${rolesListHtml(round, false)}
             <div class="btn-group">
                 <button class="btn btn-gold btn-large" onclick="safeNavigate(() => navigateTo('dreamPrep'))">¡COMENZAR RONDA!</button>

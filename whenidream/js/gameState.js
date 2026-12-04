@@ -13,7 +13,7 @@ const ROLE_DISTRIBUTION = {
     10: { fairy: 4, imp: 3, trickster: 2 }
 };
 
-// Ilustración a tinta de cada papel (assets/roles), tintada con el color del rol para distinguirla en móvil
+// Ilustración en acuarela a color de cada papel (assets/roles)
 const ROLE_IMG = (archivo, rol) => `<span class="wid-rol wid-rol-${rol}"><img src="../assets/roles/${archivo}.webp" alt="" width="160" height="160" decoding="async"></span>`;
 
 // Role display names

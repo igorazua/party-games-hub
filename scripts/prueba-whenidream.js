@@ -51,6 +51,7 @@ ok(/wid-av-big/.test(appEl.innerHTML) && /avatares\/princesa\.webp/.test(appEl.i
   const h = appEl.innerHTML;
   const otros = W.gs.players.filter(p => p.id !== r.dreamerId);
   ok(otros.every(p => h.includes(p.name)) && /assets\/roles\/(hada|duende|embaucador)\.webp/.test(h), "una sola pantalla con cada jugador y la ilustración de su papel");
+  ok(/wid-cards-grid/.test(h) && /wid-card-head/.test(h), "muestra las cartas cuadradas por jugador (Propuesta 2)");
   ok(!/assets\/roles\/sonador\.webp/.test(h), "en el reparto el soñador no sale en la lista");
   ok(/navigateTo\('dreamerAnnouncement'\)/.test(h), "en ver roles hay botón para volver al anuncio del soñador");
 }

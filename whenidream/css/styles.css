@@ -2510,31 +2510,32 @@ h3 { color: var(--blue); }
 /* Iconos de los papeles: línea a tinta, del tamaño del texto que los rodea */
 .wid-ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; }
 
-/* Ilustraciones de los papeles: medalla tintada con el color de cada rol para distinguirlos en móvil */
+/* Ilustraciones de los papeles: acuarela a color sobre crema con borde del rol */
 .wid-rol { display: inline-block; flex: none; width: 1.9em; height: 1.9em; border-radius: 12px; overflow: hidden; border: 2.5px solid #1c1917; background: #faf3e4; vertical-align: middle; }
-.wid-rol img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; filter: contrast(1.18); }
-.wid-rol-dreamer { background: #bae6fd; border-color: #1d4ed8; }
-.wid-rol-fairy { background: #86efac; border-color: #15803d; }
-.wid-rol-imp { background: #fca5a5; border-color: #b91c1c; }
-.wid-rol-trickster { background: #fde68a; border-color: #b45309; }
+.wid-rol img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wid-rol-dreamer { border-color: #1d4ed8; }
+.wid-rol-fairy { border-color: #15803d; }
+.wid-rol-imp { border-color: #b91c1c; }
+.wid-rol-trickster { border-color: #b45309; }
 
-/* Pantalla de papeles: jugador y su papel en cada fila */
+/* Pantalla de papeles: cartas cuadradas por jugador (Propuesta 2) */
 .wid-roles { width: 100%; max-width: 640px; margin: 0 auto; }
-.wid-roles-aviso { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 16px; font-weight: 700; color: #9a3412; }
-.wid-roles-lista { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; width: 100%; }
-.wid-roles-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 10px; padding: 10px 12px; background: #fffaf0; border: 2px solid #1c1917; border-radius: 16px; box-shadow: 3px 3px 0 #1c1917; text-align: left; }
-.wid-roles-fila.fairy { border-left: 8px solid var(--color-fairy); }
-.wid-roles-fila.imp { border-left: 8px solid var(--color-imp); }
-.wid-roles-fila.trickster { border-left: 8px solid var(--color-trickster); }
-.wid-roles-fila.dreamer { border-left: 8px solid var(--color-dreamer); }
-.wid-roles-j { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.wid-roles-j strong { font-size: 1.15rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wid-roles-r { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 2rem; }
-.wid-roles-r > span:last-child { display: grid; font-size: 1rem; line-height: 1.2; min-width: 0; }
-.wid-roles-r b { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.04em; }
-.wid-roles-r small { font-size: 0.8rem; color: #57534e; }
-@media (max-width: 420px) {
-  .wid-roles-fila { grid-template-columns: 1fr; }
-  .wid-roles-r { font-size: 1.8rem; }
+.wid-roles-aviso { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font-weight: 700; color: #9a3412; }
+.wid-dreamer-pill { background: #dbeafe; border: 2px solid #1d4ed8; color: #1e3a8a; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; text-align: left; line-height: 1.25; }
+.wid-cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; width: 100%; }
+@media (min-width: 600px) {
+  .wid-cards-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
+.wid-card { --rc: #1c1917; --rbg: #fffaf0; --rtx: #1c1917; display: flex; flex-direction: column; align-items: center; text-align: center; border: 2.5px solid var(--rc); border-radius: 18px; background: var(--rbg); box-shadow: 3px 3px 0 var(--rc); overflow: hidden; }
+.wid-card.dreamer { --rc: #1d4ed8; --rbg: #dbeafe; --rtx: #1e3a8a; }
+.wid-card.fairy { --rc: #15803d; --rbg: #dcfce7; --rtx: #14532d; }
+.wid-card.imp { --rc: #b91c1c; --rbg: #fee2e2; --rtx: #7f1d1d; }
+.wid-card.trickster { --rc: #b45309; --rbg: #fef3c7; --rtx: #78350f; }
+.wid-card-head { width: 100%; padding: 6px 8px; background: var(--rc); color: #fff; font-weight: 900; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.wid-card-body { padding: 12px 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.wid-card-duo { display: flex; align-items: center; justify-content: center; }
+.wid-card-duo .wid-rol { font-size: 2.1rem; }
+.wid-card-duo .wid-av { margin-left: -12px; position: relative; z-index: 2; border-color: var(--rc); }
+.wid-card-name { font-size: 1.05rem; font-weight: 900; color: var(--rtx); line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wid-card-desc { font-size: 0.76rem; line-height: 1.25; color: var(--rtx); opacity: 0.88; }
 
