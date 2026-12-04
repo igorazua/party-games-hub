@@ -9,7 +9,7 @@ const el = id => els[id] || (els[id] = { id, innerHTML: "", textContent: "", sty
 const ctx = {
   document: { getElementById: el },
   window: { sound: new Proxy({}, { get: () => () => {} }), matchMedia: () => ({ matches: false }) },
-  navigator: {}, App: { friends: ["Igor", "Ana", "Luis", "Marta"], persist() {} },
+  navigator: {}, App: { friends: ["Igor", "Ana", "Luis", "Marta"], persist() {}, ficha: (n, o) => `<span class="ficha ficha-${o.tam}">F:${n}</span>` },
   Memo: { pick: () => "ORQUÍDEA" }, GAMES_DATA: { justone: { words: [] } },
   Ajustes: { get: (g, k) => (k === "rondas" ? 13 : 0) }, Saved: { clear() {} },
   Reloj: { opcional() {} }, Dialogo: { aviso: o => { avisos.push(o.titulo); return Promise.resolve(); }, nota() {} }
@@ -24,7 +24,9 @@ const sinPalabra = m => ok(!/ORQU/i.test(main()), m);
 JustOne.init(); sinPalabra("inicio sin palabra");
 JustOne.newRound(); ok(JustOne.fase === "puerta", "puerta del que adivina"); sinPalabra("la puerta no enseña la palabra");
 ok(JustOne.ronda.adivina === "Igor" && JustOne.ronda.dan.join() === "Ana,Luis,Marta", "adivina Igor y dan pistas en orden de mesa");
+ok(/F:Igor/.test(main()), "la puerta enseña la ficha de quien adivina");
 JustOne.empezarPistas(); sinPalabra("puerta de Ana sin palabra");
+ok(/F:Ana/.test(main()), "la puerta «Móvil para Ana» enseña su ficha");
 const pistas = ["flor", "Flores", "jardín"];
 pistas.forEach((p, i) => {
   ok(JustOne.fase === "pasar", `puerta antes de la pista ${i + 1}`);

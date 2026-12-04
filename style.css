@@ -2126,7 +2126,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .ajustes-k { display: block; font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
 .ajustes-hint { font-size: 0.82rem; color: var(--text-muted); line-height: 1.4; margin: 6px 0 10px; }
 .ajustes-sheet .choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ajustes-sheet .hub-chip { min-height: 42px; }
+.ajustes-sheet .hub-chip { min-height: 44px; }
 .jug-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
 .jug { display: grid; grid-template-columns: 36px 1fr 40px; align-items: center; gap: 10px; }
 .jug-ini {
@@ -2366,7 +2366,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .hub-friends { display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px; flex-wrap: wrap; }
 .hj-k { font-weight: 800; font-size: 0.95rem; }
 .hj-num { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); }
-.hj-num .icon-btn { width: 40px; height: 40px; font-size: 1.3rem; font-weight: 800; box-shadow: none; border-width: 0; }
+.hj-num .icon-btn { width: 44px; height: 44px; font-size: 1.3rem; font-weight: 800; box-shadow: none; border-width: 0; }
 .hj-num .icon-btn:disabled { opacity: 0.3; }
 .hj-num strong { min-width: 2ch; text-align: center; font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .hj-btn { width: auto !important; margin-left: auto; min-height: 44px; padding: 8px 14px; }
@@ -2470,10 +2470,10 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .hub-install-actions { flex: none; gap: 6px; }
   .hub-install-actions .btn { min-height: 44px; padding: 6px 10px; font-size: 0.82rem; }
   .hub-friends { flex-wrap: nowrap; padding: 6px 8px 6px 12px; gap: 8px; }
-  .hub-friends .hj-num .icon-btn { width: 38px; height: 38px; }
+  .hub-friends .hj-num .icon-btn { width: 44px; height: 44px; }
   .hub-friends .hj-num strong { font-size: 1.25rem; }
   .hub-friends .hj-btn { padding: 6px 10px; font-size: 0.85rem; white-space: nowrap; }
-  .hub-friends.con-nombres .avatars { display: none; }
+  .hub-friends.con-nombres .fichas-fila .ficha:nth-child(n+5) { display: none; }
 }
 #view-hub .hub-tile-liga.vacio { display: none; }
 
@@ -2865,4 +2865,112 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .vr-sheet { max-width: 860px; border-bottom: 2px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); padding: 22px 34px 30px; }
   .vr-sheet .vt-lista { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .vr-sheet .vt-nom { min-height: 72px; font-size: 1.4rem; }
+
+
+/* =========================================================
+   Fichas de jugador (avatar con aro de color) y «¿Quién juega?»
+   ========================================================= */
+.ficha { --fc: #2b4c7e; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; vertical-align: middle; }
+.ficha-av { flex: none; display: block; width: 44px; height: 44px; margin: 2px; border-radius: 50%; overflow: hidden;
+  border: 4px solid var(--fc); background: var(--paper); box-shadow: 0 0 0 2px var(--ink); }
+.ficha-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ficha-n { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-s .ficha-av { width: 28px; height: 28px; border-width: 3px; box-shadow: 0 0 0 1.5px var(--ink); }
+.ficha-l .ficha-av { width: 72px; height: 72px; border-width: 5px; }
+.ficha-xl .ficha-av { width: 112px; height: 112px; border-width: 6px; }
+.ficha-v { flex-direction: column; gap: 6px; text-align: center; }
+.ficha-v .ficha-n { max-width: 100%; font-size: 0.95rem; }
+.fichas-fila { display: flex; align-items: center; margin: 0; }
+.fichas-fila .ficha + .ficha, .fichas-fila .ficha + .avatar { margin-left: -6px; }
+.hj-grid { display: none; list-style: none; margin: 0; padding: 0; }
+.hj-ficha, .jug-ficha, .qf-av, .qf-main { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.hj-ficha { min-width: 44px; min-height: 44px; border-radius: 14px; padding: 6px; }
+.hj-ficha:hover, .jug-ficha:hover { background: var(--bg-inset); }
+.jug { grid-template-columns: 52px 1fr 44px; }
+.jug-ficha { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; }
+.jug-del { width: 44px; height: 44px; }
+.jo-j .ficha-s { flex: none; }
+.jo-j.adivina .ficha-av { background: var(--paper); }
+.jo-quien { display: flex; justify-content: center; }
+
+/* Hoja para cambiar avatar y color */
+.perfil-sheet { max-width: 520px; }
+.pf-prev { display: flex; justify-content: center; margin-bottom: 12px; }
+.pf-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+.pf-av { padding: 3px; min-width: 44px; min-height: 44px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--line); background: var(--paper); cursor: pointer; overflow: hidden; }
+.pf-av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pf-av.on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--orange); }
+.pf-colores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; justify-items: center; }
+.pf-co { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--paper); background: var(--fc); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.pf-co.on { box-shadow: 0 0 0 3px var(--ink); transform: scale(1.08); }
+@media (min-width: 440px) { .pf-colores { grid-template-columns: repeat(10, 1fr); } }
+
+/* ¿Quién juega? */
+.quien-head { align-items: flex-end; }
+.quien-head h3 { margin: 0; font-family: var(--font-display); font-size: 1.7rem; }
+.quien-head .stage-kicker { margin: 0 0 2px; }
+.quien-cuenta { margin: 0; text-align: right; font-size: 0.9rem; color: var(--text-muted); font-weight: 700; }
+.quien-cuenta strong { font-family: var(--font-display); font-size: 1.8rem; color: var(--orange-ink); }
+.quien-cuenta.ok strong { color: var(--accent-emerald); }
+.quien-ayuda { margin: 0 0 12px; }
+.quien-grid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.qf { position: relative; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); }
+.qf.on { border-color: var(--ink); background: var(--paper-deep); box-shadow: 3px 3px 0 var(--ink); }
+.qf:not(.on):not(.qf-edit) .ficha { opacity: 0.45; filter: grayscale(0.8); }
+.qf-main { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 44px; padding: 10px 6px 8px; border-radius: 14px; }
+.qf-tag { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange-ink); }
+.qf-check { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.qf.on .qf-check { color: var(--accent-emerald); }
+.qf-cfg, .qf-x { position: absolute; top: 2px; width: 44px; height: 44px; font-size: 0.95rem; box-shadow: none; border-width: 0; background: transparent; }
+.qf-cfg { left: 2px; }
+.qf-x { right: 2px; }
+.qf-cfg .ico { width: 18px; height: 18px; }
+.qf-edit { display: grid; grid-template-columns: 1fr 44px; grid-template-areas: "av x" "inp inp"; align-items: center; justify-items: center; gap: 4px; padding: 8px 6px; border-color: var(--ink); }
+.qf-edit .qf-av { grid-area: av; }
+.qf-edit .qf-input { grid-area: inp; }
+.qf-edit .qf-x { position: static; grid-area: x; align-self: start; }
+.qf-input { width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; font-weight: 700; text-align: center; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
+.qf-input:focus { outline: none; border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.quien-mas { margin-bottom: 12px; }
+.quien-inv { margin: 0 0 14px; padding: 14px; border: 2px dashed var(--ink); border-radius: 16px; display: grid; gap: 12px; }
+.quien-inv-h { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
+.quien-inv .pf-grid, .quien-inv .pf-colores { margin-bottom: 0; }
+.quien-chk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.quien-chk input { width: 24px; height: 24px; accent-color: var(--ink); }
+.quien-inv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quien-error { margin: 0 0 10px; padding: 8px 12px; border: 2px solid var(--accent-red); border-radius: 10px; background: var(--orange-soft); color: var(--ink); font-weight: 700; }
+.quien-pie { display: grid; gap: 10px; justify-items: center; }
+.quien-pie .btn { min-height: 52px; }
+.quien-pie .btn[aria-disabled="true"] { opacity: 0.55; }
+.quien-pie .link-btn { min-height: 44px; }
+.quien-sheet { max-width: 640px; }
+@media (min-width: 560px) { .quien-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Ordenador: «¿Quién juega?» a todo el ancho y fichas grandes en cuadrícula */
+@media (min-width: 1000px) {
+  #modal-quien { align-items: stretch; }
+  .quien-sheet { max-width: none; width: 100%; max-height: none; height: 100%; border: 0; border-radius: 0; padding: 32px max(40px, 5vw) 40px; }
+  .quien-sheet::before { display: none; }
+  .quien-head h3 { font-size: 2.6rem; }
+  .quien-cuenta { font-size: 1.1rem; }
+  .quien-cuenta strong { font-size: 2.6rem; }
+  .quien-ayuda { font-size: 1.05rem; }
+  .quien-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .qf-main { padding: 18px 8px 12px; gap: 8px; }
+  .qf .ficha-l .ficha-av { width: 112px; height: 112px; border-width: 6px; }
+  .qf .ficha-n { font-size: 1.15rem; }
+  .qf-input { font-size: 1.1rem; }
+  .quien-pie { grid-template-columns: minmax(260px, 420px); justify-content: center; }
+  .quien-pie .btn { min-height: 64px; font-size: 1.25rem; }
+  .quien-inv { max-width: 720px; }
+  .perfil-sheet { max-width: 620px; }
+  .pf-grid { gap: 12px; }
+
+  /* Portada: el grupo en cuadrícula con fichas grandes */
+  #view-hub .hub-friends.con-nombres { grid-column: 1 / -1; align-items: flex-start; }
+  .hub-friends.con-nombres .fichas-fila, .hub-friends.con-nombres .hj-names { display: none; }
+  .hub-friends.con-nombres .hj-grid { display: grid; flex: 1 1 0; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px 10px; }
+  .hub-friends.con-nombres .hj-ficha { width: 100%; display: flex; justify-content: center; }
+  .hub-friends.con-nombres .hj-ficha .ficha-av { width: 88px; height: 88px; border-width: 5px; }
+  .hub-friends.con-nombres .hj-btn { align-self: center; }
 }

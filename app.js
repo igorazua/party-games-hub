@@ -2,7 +2,11 @@
 const App = {
   currentGame: null,
   // Sin grupo, los jugadores son «Jugador 1…N» (N se elige en la portada); con grupo, sus nombres.
+  // `roster` es el grupo (o «Jugador 1…N»); `friends` es lo que leen los juegos: los jugadores de la partida
+  // abierta (los que se eligen en «¿Quién juega?») o, fuera de una partida, el grupo entero.
+  roster: ["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"],
   friends: ["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"],
+  enPartida: false,
   grupo: false,
 
   init() {
@@ -86,6 +90,7 @@ const App = {
     document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
     VerRoles.cerrar(true);
     this._asking = null;
+    this._eligiendo = false;
     if (this.currentGame) this.goToHub(false, true);
   },
 
@@ -122,7 +127,7 @@ const App = {
   // Guarda la partida del juego abierto; si ha terminado, borra lo guardado
   persist() {
     const id = this.currentGame;
-    if (!id || this._asking) return;
+    if (!id || this._asking || this._eligiendo) return;
     const G = this.game(id);
     if (!G || !G.snapshot) return;
     try {
@@ -163,7 +168,7 @@ const App = {
       Saved.clear(ask.id);
       const G = this.game(ask.id);
       if (G.fresh) G.fresh();
-      G.init();
+      this.empezar(ask.id);
     }
   },
 
@@ -214,6 +219,7 @@ const App = {
     VerRoles.cerrar(true);
     this.stopTimers();
     this.currentGame = null;
+    this.salirPartida();
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
   },
 
@@ -230,7 +236,9 @@ const App = {
       if (Array.isArray(p) && p.length >= 2) nombres = p.map(String);
     } catch (e) {}
     this.grupo = !!nombres;
-    this.friends = nombres || this.genericos(this.numJugadores());
+    this.roster = nombres || this.genericos(this.numJugadores());
+    this.salirPartida();
+    if (window.Jugadores) this.roster.forEach(n => Jugadores.perfil(n, this.roster));
   },
   numJugadores() {
     const n = parseInt(localStorage.getItem("party_hub_n"), 10);
@@ -239,15 +247,24 @@ const App = {
   genericos(n) { return Array.from({ length: n }, (_, i) => `Jugador ${i + 1}`); },
   guardarGrupo() {
     this.grupo = true;
-    try { localStorage.setItem("party_hub_friends", JSON.stringify(this.friends)); } catch (e) {}
+    try { localStorage.setItem("party_hub_friends", JSON.stringify(this.roster)); } catch (e) {}
   },
   // Sin nombres: cuántos sois
   cambiarNumero(d) {
     if (this.grupo) return;
-    const n = Math.max(2, Math.min(12, this.friends.length + d));
-    if (n === this.friends.length) return;
+    const n = Math.max(2, Math.min(12, this.roster.length + d));
+    if (n === this.roster.length) return;
     try { localStorage.setItem("party_hub_n", String(n)); } catch (e) {}
-    this.friends = this.genericos(n);
+    this.roster = this.genericos(n);
+    if (this.enPartida) {
+      // Con la partida abierta se suma o se quita a uno de los que juegan
+      if (d > 0) {
+        let k = 1;
+        while (this.friends.includes(`Jugador ${k}`)) k++;
+        this.friends.push(`Jugador ${k}`);
+      } else if (this.friends.length > 2) this.friends.pop();
+    } else this.friends = this.roster.slice();
+    if (window.Jugadores) this.roster.forEach(x => Jugadores.perfil(x, this.roster));
     window.sound.playTick();
     this.updateFriendsSummary();
     this.alCambiarJugadores();
@@ -260,9 +277,10 @@ const App = {
     if (window.Liga) Liga.renderHub();
   },
   quitarNombres() {
-    try { localStorage.removeItem("party_hub_friends"); localStorage.setItem("party_hub_n", String(Math.max(2, Math.min(12, this.friends.length)))); } catch (e) {}
+    try { localStorage.removeItem("party_hub_friends"); localStorage.setItem("party_hub_n", String(Math.max(2, Math.min(12, this.roster.length)))); } catch (e) {}
     this.grupo = false;
-    this.friends = this.genericos(this.numJugadores());
+    this.roster = this.genericos(this.numJugadores());
+    if (!this.enPartida) this.friends = this.roster.slice();
     this.updateFriendsSummary();
     this.alCambiarJugadores();
     if (window.Liga) Liga.renderHub();
@@ -272,7 +290,8 @@ const App = {
     const box = document.getElementById("hub-jugadores");
     if (!box) return;
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-    const n = this.friends.length;
+    const lista = this.roster;
+    const n = lista.length;
     if (!this.grupo) {
       box.classList.remove("con-nombres");
       box.innerHTML = `
@@ -286,11 +305,11 @@ const App = {
       return;
     }
     box.classList.add("con-nombres");
-    const shown = this.friends.slice(0, 6);
+    const shown = lista.slice(0, 6);
     box.innerHTML = `
-      <div class="avatars" aria-hidden="true">${shown.map((nm, i) =>
-        `<span class="avatar ${i % 2 ? "o" : "b"}">${esc((nm.trim()[0] || "?").toUpperCase())}</span>`).join("")}${n > 6 ? `<span class="avatar more">+${n - 6}</span>` : ""}</div>
-      <p class="hj-names">${esc(this.friends.slice(0, 4).join(", "))}${n > 4 ? ` y ${n - 4} más` : ""}</p>
+      <div class="avatars fichas-fila" aria-hidden="true">${shown.map(nm => this.ficha(nm, { tam: "s", sinNombre: true })).join("")}${n > 6 ? `<span class="avatar more">+${n - 6}</span>` : ""}</div>
+      <p class="hj-names">${esc(lista.slice(0, 4).join(", "))}${n > 4 ? ` y ${n - 4} más` : ""}</p>
+      <ul class="hj-grid" aria-label="Jugadores del grupo">${lista.map((nm, i) => `<li><button type="button" class="hj-ficha" onclick="App.editarPerfil(${i})" aria-label="Cambiar avatar y color de ${esc(nm)}">${this.ficha(nm, { tam: "l", vertical: true })}</button></li>`).join("")}</ul>
       <button type="button" class="btn btn-secondary btn-sm hj-btn" onclick="Ajustes.open(null)">Editar</button>`;
   },
 
@@ -298,10 +317,10 @@ const App = {
     const container = document.getElementById("friends-tags-list");
     if (!container) return;
     container.innerHTML = "";
-    this.friends.forEach((name, idx) => {
+    this.roster.forEach((name, idx) => {
       const tag = document.createElement("div");
       tag.className = "player-tag";
-      tag.innerHTML = `<span>${name}</span> ${this.friends.length > 3 ? `<span class="remove-tag" onclick="App.removeFriend(${idx})">✕</span>` : ''}`;
+      tag.innerHTML = `<span>${name}</span> ${this.roster.length > 3 ? `<span class="remove-tag" onclick="App.removeFriend(${idx})">✕</span>` : ''}`;
       container.appendChild(tag);
     });
   },
@@ -309,8 +328,9 @@ const App = {
   addFriend() {
     const input = document.getElementById("new-friend-input");
     const val = input.value.trim();
-    if (val && !this.friends.includes(val)) {
-      this.friends.push(val);
+    if (val && !this.roster.includes(val)) {
+      this.roster.push(val);
+      if (this.enPartida && !this.friends.includes(val)) this.friends.push(val);
       this.guardarGrupo();
       input.value = "";
       this.updateFriendsSummary();
@@ -319,9 +339,13 @@ const App = {
     }
   },
 
+  // Quita a alguien del grupo (idx es su posición en el grupo); si estaba jugando, también de la partida
   removeFriend(idx) {
-    if (this.friends.length > 2) {
-      this.friends.splice(idx, 1);
+    if (this.roster.length > 2) {
+      const [nombre] = this.roster.splice(idx, 1);
+      if (this.enPartida) {
+        if (this.friends.length > 2) this.friends = this.friends.filter(f => f !== nombre);
+      } else this.friends = this.roster.slice();
       this.guardarGrupo();
       this.updateFriendsSummary();
       this.renderFriendsTags();
@@ -334,11 +358,14 @@ const App = {
   addFriendName(name) {
     const val = String(name || "").trim().slice(0, 16);
     if (!val) return false;
-    if (this.friends.some(f => f.toLowerCase() === val.toLowerCase())) {
+    if (this.roster.some(f => f.toLowerCase() === val.toLowerCase())) {
       Dialogo.aviso({ titulo: "Ese nombre ya está", texto: "Ponle un apellido o un mote para distinguirlos.", arte: false });
       return false;
     }
-    this.friends.push(val);
+    this.roster.push(val);
+    // Color y avatar libres para el que llega
+    if (window.Jugadores) Jugadores.asignar(val, this.roster);
+    if (this.enPartida) { if (!this.friends.includes(val)) this.friends.push(val); } else this.friends = this.roster.slice();
     this.guardarGrupo();
     this.updateFriendsSummary();
     this.renderFriendsTags();
@@ -347,11 +374,11 @@ const App = {
     return true;
   },
 
-  // Cambia un nombre en todas partes: amigos, Liga, partida en curso y partidas guardadas
+  // Cambia un nombre en todas partes: grupo, partida, Liga, selecciones, perfil y partidas guardadas
   renameFriend(oldName, newName) {
     const nuevo = String(newName || "").trim().slice(0, 16);
     if (!nuevo || nuevo === oldName) return false;
-    if (this.friends.some(f => f !== oldName && f.toLowerCase() === nuevo.toLowerCase())) {
+    if (this.roster.some(f => f !== oldName && f.toLowerCase() === nuevo.toLowerCase())) {
       Dialogo.aviso({ titulo: "Ese nombre ya está", texto: "Elige otro para no confundirlos.", arte: false });
       return false;
     }
@@ -365,17 +392,21 @@ const App = {
       }
       return v;
     };
+    this.roster = this.roster.map(f => (f === oldName ? nuevo : f));
     this.friends = this.friends.map(f => (f === oldName ? nuevo : f));
     this.guardarGrupo();
+    // El perfil (color y avatar) sigue a la persona
+    if (window.Jugadores) Jugadores.renombrar(oldName, nuevo);
     // Ganadores
     const gan = this.readJSON("ganadores_viaje", null);
     if (gan) this.writeJSON("ganadores_viaje", swap(gan));
-    // Partidas guardadas
+    // Partidas guardadas y última selección de cada juego
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("save_")) this.writeJSON(k, swap(this.readJSON(k, null)));
-      }
+      const claves = [];
+      for (let i = 0; i < localStorage.length; i++) claves.push(localStorage.key(i));
+      claves.forEach(k => {
+        if (k && (k.startsWith("save_") || k.startsWith("party_hub_sel_"))) this.writeJSON(k, swap(this.readJSON(k, null)));
+      });
     } catch (e) {}
     // Estado en memoria de cada juego
     ["spyfall", "undercover", "wavelength", "timesup", "justone", "smart10", "logic", "cuatro", "tres"].forEach(id => {
@@ -707,10 +738,76 @@ const App = {
     if (!G) return;
     if (window.Ajustes) Ajustes.syncRadios(gameId);
     const saved = G.restore ? Saved.get(gameId) : null;
+    // Al retomar una partida no se pregunta quién juega: se usan los de esa partida
+    if (saved) this.usarSeleccion(gameId); else this.salirPartida();
     if (saved && resume === true) this.resumeGame(gameId, saved);
     else if (saved) { G.init(); this.askResume(gameId, saved); }
-    else G.init();
-    if (!saved) this.comprobarMinimo(gameId);
+    else this.empezar(gameId);
+  },
+
+  // ---- Quién juega en cada partida ----
+  // Juegos que usan los nombres de los jugadores (los demás no preguntan)
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic"],
+  usaJugadores(id) {
+    if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
+    if (id === "logic") return !(window.Ajustes && Ajustes.get("logic", "mode") === "solo");
+    return true;
+  },
+  // Última selección de ese juego: lista de nombres o null
+  seleccion(id) {
+    const l = this.readJSON("party_hub_sel_" + id, null);
+    return Array.isArray(l) && l.length >= 2 && l.every(n => typeof n === "string" && n) ? l : null;
+  },
+  guardarSel(id, lista) { this.writeJSON("party_hub_sel_" + id, lista); },
+  // Los juegos pasan a leer los jugadores de la partida; el grupo se guarda aparte en `roster`
+  comenzar(id, lista) {
+    this.friends = lista.slice();
+    this.enPartida = true;
+    this.guardarSel(id, lista);
+  },
+  salirPartida() {
+    this.friends = this.roster.slice();
+    this.enPartida = false;
+  },
+  usarSeleccion(id) {
+    const l = this.usaJugadores(id) ? this.seleccion(id) : null;
+    if (l) { this.friends = l.slice(); this.enPartida = true; } else this.salirPartida();
+  },
+  // Partida nueva: pregunta quién juega (si el juego usa nombres) y arranca el juego
+  empezar(id) {
+    const G = this.game(id);
+    if (!G) return;
+    const arrancar = () => { G.init(); this.comprobarMinimo(id); };
+    if (this.usaJugadores(id) && window.Jugadores) {
+      this.salirPartida();
+      Jugadores.quien(id, lista => { this.comenzar(id, lista); arrancar(); });
+    } else {
+      this.salirPartida();
+      arrancar();
+    }
+  },
+  // Guarda a un invitado en el grupo sin avisar al juego (la partida aún no ha empezado)
+  guardarEnGrupo(nombre) {
+    const val = String(nombre || "").trim().slice(0, 16);
+    if (!val || this.roster.some(f => f.toLowerCase() === val.toLowerCase())) return false;
+    this.roster.push(val);
+    this.guardarGrupo();
+    this.updateFriendsSummary();
+    return true;
+  },
+  ficha(nombre, o) {
+    return window.Jugadores ? Jugadores.ficha(nombre, o) : String(nombre).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  },
+  // Cambiar avatar y color de alguien del grupo
+  editarPerfil(i) {
+    const n = this.roster[i];
+    if (!n || !window.Jugadores) return;
+    const pf = Jugadores.perfil(n);
+    Jugadores.hoja({ titulo: n, color: pf.color, avatar: pf.avatar, alCambiar: (c, a) => {
+      Jugadores.poner(n, { color: c, avatar: a });
+      this.updateFriendsSummary();
+      if (window.Ajustes && document.getElementById("modal-ajustes")) Ajustes.pintarJugadores();
+    } });
   },
 
   // Baraja un array en el sitio (Fisher-Yates) y lo devuelve
@@ -726,12 +823,14 @@ const App = {
     if (!silent) window.sound.playClick();
     const mm = document.getElementById("modal-minimo");
     if (mm) mm.classList.remove("active");
+    if (window.Jugadores) Jugadores.cerrarQuien();
     // Volver desde dentro de la app: deshacer la entrada del juego en el historial
     if (!fromHistory && history.state && history.state.game) { this._skipPop = true; history.back(); }
     this.persist();
     VerRoles.cerrar(true);
     this.stopTimers();
     this.currentGame = null;
+    this.salirPartida();
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
     this.renderResumeBanner();
   },
@@ -2989,13 +3088,22 @@ const JustOne = {
         else if (j === r.turno && (this.fase === "pasar" || this.fase === "escribir")) { estado = "Escribiendo"; cls = "ahora"; }
         else estado = "Espera";
       }
-      return `<li class="jo-j ${cls}"><span class="jo-ini" aria-hidden="true">${this.esc((n[0] || "?").toUpperCase())}</span>
+      return `<li class="jo-j ${cls}">${this.avatar(n, "s")}
         <span class="jo-n">${this.esc(n)}</span>${estado ? `<span class="jo-e">${estado}</span>` : ""}</li>`;
     }).join("");
   },
 
-  puerta({ kicker, titulo, texto, boton, accion, aviso }) {
+  // Avatar de la persona (con el aro de su color); si no hay fichas, su inicial
+  avatar(n, tam) {
+    return App.ficha
+      ? App.ficha(n, { tam, sinNombre: true, clase: "jo-av" })
+      : `<span class="jo-ini" aria-hidden="true">${this.esc((n[0] || "?").toUpperCase())}</span>`;
+  },
+
+  // quien: la persona a la que se le pasa el móvil; se enseña su ficha grande
+  puerta({ kicker, titulo, texto, boton, accion, aviso, quien }) {
     return `<div class="jo-puerta">
+      ${quien ? `<div class="jo-quien">${this.avatar(quien, "xl")}</div>` : ""}
       ${aviso ? `<span class="jo-aviso"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>${aviso}</span>` : ""}
       <p class="stage-kicker">${kicker}</p>
       <h2 class="jo-gran">${titulo}</h2>
@@ -3025,7 +3133,7 @@ const JustOne = {
     const r = this.ronda;
     return this.puerta({
       aviso: `${this.esc(r.adivina)} no mira`, kicker: "Nueva carta",
-      titulo: `Adivina ${this.esc(r.adivina)}`,
+      quien: r.adivina, titulo: `Adivina ${this.esc(r.adivina)}`,
       texto: `${this.esc(r.adivina)}, date la vuelta o tápate los ojos hasta que te avisen. Los demás vais a escribir las pistas de uno en uno.`,
       boton: `${this.esc(r.adivina)} ya no mira`, accion: "JustOne.empezarPistas()"
     });
@@ -3035,7 +3143,7 @@ const JustOne = {
     const r = this.ronda, n = r.dan[r.turno];
     return this.puerta({
       aviso: `${this.esc(r.adivina)} no mira`, kicker: `Pista ${r.turno + 1} de ${r.dan.length}`,
-      titulo: `Móvil para ${this.esc(n)}`,
+      quien: n, titulo: `Móvil para ${this.esc(n)}`,
       texto: r.turno ? "Pásale el móvil sin enseñar la pantalla. Las pistas anteriores están tapadas." : "Pásale el móvil. Solo tú verás la palabra.",
       boton: `Soy ${this.esc(n)}: ver la palabra`, accion: "JustOne.verPalabra()"
     });
@@ -3092,7 +3200,7 @@ const JustOne = {
   html_dar() {
     const r = this.ronda;
     return this.puerta({
-      kicker: "Ya puede mirar", titulo: `Dadle el móvil a ${this.esc(r.adivina)}`,
+      quien: r.adivina, kicker: "Ya puede mirar", titulo: `Dadle el móvil a ${this.esc(r.adivina)}`,
       texto: "Verá solo las pistas que valen. Tiene un intento: si no lo tiene claro, mejor pasar.",
       boton: `Soy ${this.esc(r.adivina)}: ver mis pistas`, accion: "JustOne.verPistas()"
     });

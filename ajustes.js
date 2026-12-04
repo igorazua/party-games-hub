@@ -208,7 +208,7 @@
                 </div>
                 <button type="button" class="btn btn-secondary" data-nombres="1">Poner nombres</button>
               </div>
-              <p id="ajustes-hint-nombres" class="ajustes-hint">Toca un nombre para cambiarlo. La partida en curso y los ganadores apuntados se mantienen.</p>
+              <p id="ajustes-hint-nombres" class="ajustes-hint">Toca la ficha para cambiar su avatar y color, o el nombre para renombrarlo. La partida en curso y los ganadores apuntados se mantienen.</p>
               <ul id="ajustes-jugadores" class="jug-list"></ul>
               <form id="ajustes-add" class="jug-add" autocomplete="off">
                 <input type="text" id="ajustes-add-input" maxlength="16" placeholder="Añadir jugador" aria-label="Nombre del nuevo jugador">
@@ -248,6 +248,8 @@
           if (G && G.verRoles) G.verRoles();
           return;
         }
+        const pf = e.target.closest("[data-perfil]");
+        if (pf) { window.sound.playClick(); App.editarPerfil(parseInt(pf.dataset.perfil, 10)); }
         const del = e.target.closest("[data-borrar]");
         if (del) this.borrarJugador(parseInt(del.dataset.borrar, 10));
         const num = e.target.closest("[data-num]");
@@ -269,8 +271,8 @@
         const inp = e.target.closest("[data-renombrar]");
         if (!inp) return;
         const i = parseInt(inp.dataset.renombrar, 10);
-        const ok = App.renameFriend(App.friends[i], inp.value);
-        if (!ok) inp.value = App.friends[i];
+        const ok = App.renameFriend(App.roster[i], inp.value);
+        if (!ok) inp.value = App.roster[i];
         this.pintarJugadores();
       });
       document.addEventListener("keydown", e => {
@@ -322,14 +324,14 @@
       if (!ul) return;
       const con = !!App.grupo;
       document.getElementById("ajustes-sin-nombres").hidden = con;
-      document.getElementById("ajustes-num").textContent = App.friends.length;
+      document.getElementById("ajustes-num").textContent = App.roster.length;
       ["ajustes-hint-nombres", "ajustes-add", "ajustes-quitar-nombres"].forEach(id => { document.getElementById(id).hidden = !con; });
       ul.hidden = !con;
       if (!con) { ul.innerHTML = ""; return; }
-      const pocos = App.friends.length <= 2;
-      ul.innerHTML = App.friends.map((n, i) => `
-        <li class="jug ${i % 2 ? "o" : "b"}">
-          <span class="jug-ini" aria-hidden="true">${esc((n.trim()[0] || "?").toUpperCase())}</span>
+      const pocos = App.roster.length <= 2;
+      ul.innerHTML = App.roster.map((n, i) => `
+        <li class="jug">
+          <button type="button" class="jug-ficha" data-perfil="${i}" aria-label="Cambiar avatar y color de ${esc(n)}">${App.ficha(n, { tam: "m", sinNombre: true })}</button>
           <input type="text" value="${esc(n)}" maxlength="16" data-renombrar="${i}" aria-label="Nombre del jugador ${i + 1}">
           <button type="button" class="icon-btn jug-del" data-borrar="${i}" aria-label="Quitar a ${esc(n)}" ${pocos ? "disabled" : ""}>✕</button>
         </li>`).join("");
@@ -339,8 +341,8 @@
         b.classList.toggle("on", (b.dataset.sonido === "1") === !!window.sound.enabled));
     },
     async borrarJugador(i) {
-      if (App.friends.length <= 2) return;
-      const n = App.friends[i];
+      if (App.roster.length <= 2) return;
+      const n = App.roster[i];
       const ok = await Dialogo.confirmar({ titulo: `¿Quitar a ${n}?`, texto: "Sus partidas ganadas se quedan apuntadas por si vuelve.", si: "Quitar", no: "Cancelar", arte: false });
       if (ok) { App.removeFriend(i); this.pintarJugadores(); }
     }
