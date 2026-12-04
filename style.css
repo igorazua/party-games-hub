@@ -1382,3 +1382,25 @@ body[data-game] .card::before { background: var(--orange); height: 3px; opacity:
   #view-hub .game-item { padding: 18px; }
   #view-hub .game-title { font-size: 1.2rem; }
 }
+
+/* ---------- Wavelength: un equipo o dos enfrentados ---------- */
+.wave-modes { margin-bottom: 6px; }
+.wave-mode-hint { font-size: 0.85rem; color: #475569; margin: 4px 0 14px; line-height: 1.45; }
+.wave-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.wave-team { border-radius: 16px; padding: 10px 12px; background: var(--blue-soft); }
+.wave-team.b { background: var(--orange-soft); }
+.wave-team-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 900; }
+.wave-team-head strong { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; line-height: 1; color: var(--blue-ink); }
+.wave-team.b .wave-team-head strong { color: var(--orange-ink); }
+.wave-members { font-size: 0.8rem; color: #475569; margin: 4px 0 0; line-height: 1.35; }
+.wave-goal { grid-column: 1 / -1; font-size: 0.82rem; color: #475569; margin: 2px 0 0; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wave-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wave-res-extra { font-size: 0.92rem; font-weight: 700; margin: 4px 0 10px; }
+
+/* ---------- Partida a medias y «vistos» ---------- */
+.seen-line { font-size: 0.8rem; color: #475569; margin: 4px 0 10px; }
+.hub-resume { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 14px; background: var(--orange-soft); border-color: #fed7aa; }
+.hub-resume p { margin: 0; font-size: 0.9rem; line-height: 1.35; }
+.hub-resume .btn { width: auto; min-height: 44px; padding: 8px 16px; flex: none; }
+.resume-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }

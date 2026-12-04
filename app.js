@@ -29,8 +29,111 @@ const App = {
     document.getElementById("btn-rules").addEventListener("click", () => this.openRules());
     document.getElementById("btn-open-friends").addEventListener("click", () => this.openFriends());
 
+    // Guardar la partida en curso tras cada toque o cambio, y al salir o bloquear el móvil
+    const later = () => setTimeout(() => this.persist(), 0);
+    document.addEventListener("click", later, true);
+    document.addEventListener("input", later, true);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") this.persist(); });
+    window.addEventListener("pagehide", () => this.persist());
+
     this.goToHub(true);
     this.setFilter(this.loadFilter(), true);
+  },
+
+  TITLES: {
+    spyfall: "El Espía",
+    undercover: "El Impostor",
+    wavelength: "Wavelength",
+    timesup: "Time's Up!",
+    justone: "Just One",
+    mostlikely: "¿Quién es más probable?",
+    smart10: "Smart 10",
+    riddles: "Acertijos Lógicos",
+    blackstories: "Black Stories",
+    logic: "Lógica y Series",
+    cuatro: "4 en raya",
+    tres: "3 en raya infinito"
+  },
+
+  // Controlador de cada juego (Logic, Cuatro y Tres viven en sus propios ficheros)
+  game(id) {
+    const map = {
+      spyfall: Spyfall, undercover: Undercover, wavelength: Wavelength, timesup: TimesUp,
+      justone: JustOne, mostlikely: MostLikely, smart10: Smart10, riddles: Riddles, blackstories: BlackStories,
+      logic: typeof Logic !== "undefined" ? Logic : null,
+      cuatro: typeof Cuatro !== "undefined" ? Cuatro : null,
+      tres: typeof Tres !== "undefined" ? Tres : null
+    };
+    return map[id] || null;
+  },
+
+  // ===== Partida a medias (como en When I Dream) =====
+  _asking: null,
+
+  // Guarda la partida del juego abierto; si ha terminado, borra lo guardado
+  persist() {
+    const id = this.currentGame;
+    if (!id || this._asking) return;
+    const G = this.game(id);
+    if (!G || !G.snapshot) return;
+    try {
+      const s = G.snapshot();
+      if (s) Saved.put(id, s); else Saved.clear(id);
+    } catch (e) {}
+  },
+
+  resumeGame(id, saved) {
+    const G = this.game(id);
+    try {
+      G.init();
+      G.restore(saved.state);
+    } catch (e) {
+      console.warn("No se pudo retomar la partida:", e);
+      Saved.clear(id);
+      if (G.fresh) G.fresh();
+      G.init();
+    }
+  },
+
+  askResume(id, saved) {
+    this._asking = { id, saved };
+    document.getElementById("resume-text").textContent =
+      `Dejasteis una partida de ${this.TITLES[id] || "este juego"} sin terminar (${Saved.ago(saved.t)}). ¿La seguís?`;
+    document.getElementById("modal-resume").classList.add("active");
+  },
+
+  answerResume(cont) {
+    const ask = this._asking;
+    this._asking = null;
+    document.getElementById("modal-resume").classList.remove("active");
+    if (!ask) return;
+    window.sound.playClick();
+    if (cont) {
+      this.resumeGame(ask.id, ask.saved);
+    } else {
+      Saved.clear(ask.id);
+      const G = this.game(ask.id);
+      if (G.fresh) G.fresh();
+      G.init();
+    }
+  },
+
+  // Aviso en la portada con la última partida sin terminar
+  renderResumeBanner() {
+    const box = document.getElementById("hub-resume");
+    if (!box) return;
+    let best = null;
+    Object.keys(this.TITLES).forEach(id => {
+      const G = this.game(id);
+      if (!G || !G.restore) return;
+      const r = Saved.get(id);
+      if (r && (!best || r.t > best.r.t)) best = { id, r };
+    });
+    box.hidden = !best;
+    if (!best) return;
+    document.getElementById("hub-resume-text").innerHTML =
+      `Tienes una partida a medias de <strong>${this.TITLES[best.id]}</strong> · ${Saved.ago(best.r.t)}`;
+    document.getElementById("hub-resume-btn").onclick = () => this.openGame(best.id, true);
   },
 
   // Pantalla actual fuera de los juegos
@@ -55,8 +158,8 @@ const App = {
 
   goHome() {
     window.sound.playClick();
-    if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
-    if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
+    this.persist();
+    this.stopTimers();
     this.currentGame = null;
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
   },
@@ -282,7 +385,8 @@ const App = {
     document.getElementById("modal-rules").classList.remove("active");
   },
 
-  openGame(gameId) {
+  // resume = true: viene del aviso de la portada y se continúa sin preguntar
+  openGame(gameId, resume) {
     window.sound.playClick();
     this.currentGame = gameId;
 
@@ -294,21 +398,8 @@ const App = {
     // Header updates
     document.getElementById("btn-back-menu").style.display = "flex";
     document.getElementById("btn-rules").style.display = "flex";
-    const titles = {
-      spyfall: "El Espía",
-      undercover: "El Impostor",
-      wavelength: "Wavelength",
-      timesup: "Time's Up!",
-      justone: "Just One",
-      mostlikely: "¿Quién es más probable?",
-      smart10: "Smart 10",
-      riddles: "Acertijos Lógicos",
-      blackstories: "Black Stories",
-      logic: "Lógica y Series",
-      cuatro: "4 en raya",
-      tres: "3 en raya infinito"
-    };
-    document.getElementById("app-title").textContent = titles[gameId] || "Modo Avión";
+
+    document.getElementById("app-title").textContent = this.TITLES[gameId] || "Modo Avión";
     document.getElementById("app-subtitle").textContent = "En Juego";
 
     // Tema visual por juego (color de acento e icono de cabecera)
@@ -317,19 +408,13 @@ const App = {
     if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
     window.scrollTo(0, 0);
 
-    // Inicializar controlador del juego
-    if (gameId === 'spyfall') Spyfall.init();
-    if (gameId === 'undercover') Undercover.init();
-    if (gameId === 'wavelength') Wavelength.init();
-    if (gameId === 'timesup') TimesUp.init();
-    if (gameId === 'justone') JustOne.init();
-    if (gameId === 'mostlikely') MostLikely.init();
-    if (gameId === 'smart10') Smart10.init();
-    if (gameId === 'riddles') Riddles.init();
-    if (gameId === 'blackstories') BlackStories.init();
-    if (gameId === 'logic') Logic.init();
-    if (gameId === 'cuatro') Cuatro.init();
-    if (gameId === 'tres') Tres.init();
+    // Inicializar el juego; si hay una partida a medias, se ofrece seguirla
+    const G = this.game(gameId);
+    if (!G) return;
+    const saved = G.restore ? Saved.get(gameId) : null;
+    if (saved && resume === true) this.resumeGame(gameId, saved);
+    else if (saved) { G.init(); this.askResume(gameId, saved); }
+    else G.init();
   },
 
   // Baraja un array en el sitio (Fisher-Yates) y lo devuelve
@@ -343,11 +428,17 @@ const App = {
 
   goToHub(silent) {
     if (!silent) window.sound.playClick();
-    if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
-    if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
-
+    this.persist();
+    this.stopTimers();
     this.currentGame = null;
     this.showView("hub", "Modo Avión", "Juegos de viaje · sin internet", "brand");
+    this.renderResumeBanner();
+  },
+
+  stopTimers() {
+    if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
+    if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
+    if (MostLikely.countdownInterval) clearInterval(MostLikely.countdownInterval);
   },
 
   // ===== Filtros de la portada: todos / en grupo / para dos / solo =====
@@ -377,6 +468,75 @@ const App = {
 };
 
 // ==========================================
+// MEMORIA EN ESTE MÓVIL: lo ya visto y las partidas a medias
+// Todo vive en localStorage de este dispositivo; no sale de aquí.
+// ==========================================
+const Memo = {
+  get(key) {
+    try { return new Set(JSON.parse(localStorage.getItem("seen_" + key) || "[]")); } catch (e) { return new Set(); }
+  },
+  put(key, set) {
+    try { localStorage.setItem("seen_" + key, JSON.stringify([...set])); } catch (e) {}
+  },
+  mark(key, id) {
+    const s = this.get(key);
+    if (!s.has(id)) { s.add(id); this.put(key, s); }
+  },
+  // Cuántas de este montón ya se han visto en este móvil
+  count(key, pool, idOf) {
+    const s = this.get(key);
+    return pool.filter(x => s.has(idOf(x))).length;
+  },
+  // Olvida las de este montón (y deja las demás)
+  forget(key, pool, idOf) {
+    const s = this.get(key);
+    pool.forEach(x => s.delete(idOf(x)));
+    this.put(key, s);
+  },
+  // Primero las no vistas, barajadas; si ya se vieron todas, se empieza de cero
+  order(key, pool, idOf) {
+    const s = this.get(key);
+    let fresh = pool.filter(x => !s.has(idOf(x)));
+    if (!fresh.length) { this.forget(key, pool, idOf); return App.shuffle([...pool]); }
+    const old = pool.filter(x => s.has(idOf(x)));
+    return [...App.shuffle(fresh), ...App.shuffle(old)];
+  },
+  // Saca una no vista al azar y la marca como vista
+  pick(key, pool, idOf) {
+    if (!pool.length) return undefined;
+    const it = this.order(key, pool, idOf)[0];
+    this.mark(key, idOf(it));
+    return it;
+  }
+};
+
+const Saved = {
+  V: 1,
+  MAX_AGE: 24 * 3600 * 1000, // una partida de hace más de un día ya no se ofrece
+  key(game) { return "save_" + game; },
+  put(game, state) {
+    try { localStorage.setItem(this.key(game), JSON.stringify({ v: this.V, t: Date.now(), state })); } catch (e) {}
+  },
+  get(game) {
+    try {
+      const r = JSON.parse(localStorage.getItem(this.key(game)));
+      if (!r || r.v !== this.V || !r.state || Date.now() - r.t > this.MAX_AGE) return null;
+      return r;
+    } catch (e) { return null; }
+  },
+  clear(game) {
+    try { localStorage.removeItem(this.key(game)); } catch (e) {}
+  },
+  ago(t) {
+    const min = Math.round((Date.now() - t) / 60000);
+    if (min < 1) return "hace un momento";
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.round(min / 60);
+    return h === 1 ? "hace 1 hora" : `hace ${h} horas`;
+  }
+};
+
+// ==========================================
 // 1. EL ESPÍA (SPYFALL)
 // ==========================================
 const Spyfall = {
@@ -388,8 +548,10 @@ const Spyfall = {
   timerSeconds: 360,
   timerInterval: null,
   isPaused: false,
+  phase: "setup", // setup | reveal | play | done
 
   init() {
+    this.phase = "setup";
     document.getElementById("spyfall-setup").style.display = "block";
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "none";
@@ -403,8 +565,7 @@ const Spyfall = {
     this.timerSeconds = timeMin * 60;
 
     // Seleccionar ubicación aleatoria
-    const locations = GAMES_DATA.spyfall.locations;
-    this.location = locations[Math.floor(Math.random() * locations.length)];
+    this.location = Memo.pick("spyfall", GAMES_DATA.spyfall.locations, l => l.name);
 
     // Asignar jugadores
     this.players = [...App.friends];
@@ -436,6 +597,7 @@ const Spyfall = {
 
   showPlayerReveal() {
     this.isCardRevealed = false;
+    this.phase = "reveal";
     document.getElementById("spyfall-setup").style.display = "none";
     document.getElementById("spyfall-reveal").style.display = "block";
 
@@ -503,9 +665,11 @@ const Spyfall = {
   },
 
   startPlayPhase() {
+    this.phase = "play";
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "block";
     this.isPaused = false;
+    document.getElementById("spyfall-pause-btn").textContent = "Pausar";
     this.updateTimerDisplay();
 
     if (this.timerInterval) clearInterval(this.timerInterval);
@@ -562,6 +726,8 @@ const Spyfall = {
 
   endGame() {
     if (this.timerInterval) clearInterval(this.timerInterval);
+    this.phase = "done";
+    Saved.clear("spyfall");
     window.sound.playFanfare();
     document.getElementById("spyfall-play").style.display = "none";
     document.getElementById("spyfall-result").style.display = "block";
@@ -569,6 +735,22 @@ const Spyfall = {
     document.getElementById("spyfall-res-loc").textContent = `${this.location.emoji} ${this.location.name}`;
     const spies = this.players.filter(p => this.roles[p].isSpy);
     document.getElementById("spyfall-res-spy").textContent = spies.join(" y ");
+  },
+
+  // Partida a medias: se vuelve a «Pasa el móvil a…» con la carta tapada, o al reloj en pausa
+  snapshot() {
+    if (this.phase !== "reveal" && this.phase !== "play") return null;
+    return { phase: this.phase, players: this.players, roles: this.roles, location: this.location,
+             currentIndex: this.currentIndex, timerSeconds: this.timerSeconds };
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    document.getElementById("spyfall-setup").style.display = "none";
+    if (s.phase === "reveal") return this.showPlayerReveal();
+    this.startPlayPhase();
+    this.isPaused = true;
+    document.getElementById("spyfall-pause-btn").textContent = "Reanudar";
   }
 };
 
@@ -582,8 +764,10 @@ const Undercover = {
   isCardRevealed: false,
   pair: null,
   activePlayers: [],
+  phase: "setup", // setup | reveal | play | done
 
   init() {
+    this.phase = "setup";
     document.getElementById("undercover-setup").style.display = "block";
     document.getElementById("undercover-reveal").style.display = "none";
     document.getElementById("undercover-play").style.display = "none";
@@ -593,8 +777,7 @@ const Undercover = {
   startReveal() {
     window.sound.playClick();
     const includeMrWhite = document.getElementById("undercover-mrwhite").value === "yes";
-    const pairs = GAMES_DATA.undercover.pairs;
-    this.pair = pairs[Math.floor(Math.random() * pairs.length)];
+    this.pair = Memo.pick("undercover", GAMES_DATA.undercover.pairs, pr => pr.civ + "|" + pr.und);
 
     // Decidir al azar si la palabra A o B es de los civiles
     const civWord = Math.random() < 0.5 ? this.pair.civ : this.pair.und;
@@ -625,6 +808,7 @@ const Undercover = {
 
   showPlayerReveal() {
     this.isCardRevealed = false;
+    this.phase = "reveal";
     document.getElementById("undercover-setup").style.display = "none";
     document.getElementById("undercover-reveal").style.display = "block";
 
@@ -691,6 +875,8 @@ const Undercover = {
   },
 
   startPlayPhase() {
+    this.phase = "play";
+    document.getElementById("undercover-setup").style.display = "none";
     document.getElementById("undercover-reveal").style.display = "none";
     document.getElementById("undercover-play").style.display = "block";
 
@@ -740,6 +926,8 @@ const Undercover = {
   },
 
   endGame(title, desc) {
+    this.phase = "done";
+    Saved.clear("undercover");
     window.sound.playFanfare();
     document.getElementById("undercover-play").style.display = "none";
     document.getElementById("undercover-result").style.display = "block";
@@ -751,6 +939,18 @@ const Undercover = {
         ${this.players.map(p => `<div><strong>${p}:</strong> ${this.roles[p].type.toUpperCase()} ${this.roles[p].word ? `("${this.roles[p].word}")` : ''}</div>`).join('')}
       </div>
     `;
+  },
+
+  snapshot() {
+    if (this.phase !== "reveal" && this.phase !== "play") return null;
+    return { phase: this.phase, players: this.players, roles: this.roles, pair: this.pair,
+             activePlayers: this.activePlayers, currentIndex: this.currentIndex };
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    if (s.phase === "reveal") return this.showPlayerReveal();
+    this.startPlayPhase();
   }
 };
 
@@ -758,64 +958,143 @@ const Undercover = {
 // 3. WAVELENGTH (LONGITUD DE ONDA)
 // ==========================================
 const Wavelength = {
-  score: 0,
+  WIN: 10,
+  TEAM_NAMES: { a: "Equipo azul", b: "Equipo naranja" },
+  mode: "coop",            // "coop" (un equipo) | "teams" (dos equipos enfrentados)
+  score: 0,                // modo un equipo
+  teamScores: { a: 0, b: 0 },
+  teams: { a: [], b: [] },
+  activeTeam: "a",
+  teamTurn: { a: 0, b: 0 },
+  psychicIndex: 0,
+  phase: "start",          // start | psychic | team | steal | result
   currentSpectrum: null,
+  psychicName: "",
   targetPos: 50,
   guessPos: 50,
-  psychicIndex: 0,
+  lastPts: 0,
+  lastSteal: null,         // null | { team, ok }
+  winner: null,
+
+  show(id) {
+    ["start", "psychic", "team", "steal", "result"].forEach(p => {
+      document.getElementById(`wavelength-${p}`).style.display = p === id ? "block" : "none";
+    });
+    this.phase = id;
+  },
 
   init() {
-    document.getElementById("wavelength-start").style.display = "block";
-    document.getElementById("wavelength-psychic").style.display = "none";
-    document.getElementById("wavelength-team").style.display = "none";
-    document.getElementById("wavelength-result").style.display = "none";
-    this.updateScoreDisplay();
+    try {
+      const m = localStorage.getItem("wave_mode");
+      if (m === "coop" || m === "teams") this.mode = m;
+    } catch (e) {}
+    if (!this.teams.a.length) this.makeTeams();
+    this.show("start");
+    this.renderStart();
   },
 
-  resetScore() {
+  // Reparte a los amigos en dos equipos, alternando
+  makeTeams() {
+    this.teams = { a: [], b: [] };
+    App.friends.forEach((p, i) => this.teams[i % 2 ? "b" : "a"].push(p));
+  },
+
+  setMode(m) {
+    if (m === this.mode) return;
     window.sound.playClick();
-    this.score = 0;
-    this.updateScoreDisplay();
+    this.mode = m;
+    try { localStorage.setItem("wave_mode", m); } catch (e) {}
+    this.resetScore(true);
   },
 
-  updateScoreDisplay() {
-    document.getElementById("wavelength-score").textContent = `${this.score} pts`;
+  resetScore(silent) {
+    if (!silent) window.sound.playClick();
+    this.score = 0;
+    this.teamScores = { a: 0, b: 0 };
+    this.teamTurn = { a: 0, b: 0 };
+    this.activeTeam = "a";
+    this.psychicIndex = 0;
+    this.winner = null;
+    this.makeTeams();
+    Saved.clear("wavelength");
+    this.renderStart();
   },
+
+  renderStart() {
+    document.querySelectorAll("#wavelength-start [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === this.mode));
+    const teams = this.mode === "teams";
+    document.getElementById("wave-mode-hint").textContent = teams
+      ? "Cada ronda juega un equipo. Al acabar, el otro equipo dice si la diana está a la izquierda o a la derecha de la aguja y puede robar 1 punto."
+      : "Todos juntos contra el dial: sumáis puntos como un solo equipo.";
+    document.getElementById("wave-score-coop").style.display = teams ? "none" : "";
+    document.getElementById("wave-score-teams").style.display = teams ? "" : "none";
+    document.getElementById("wavelength-score").textContent = `${this.score} pts`;
+    ["a", "b"].forEach(t => {
+      document.getElementById(`wave-score-${t}`).textContent = this.teamScores[t];
+      document.getElementById(`wave-members-${t}`).textContent = this.teams[t].join(", ");
+    });
+    document.getElementById("wave-start-btn").textContent = teams
+      ? `Empezar ronda: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
+      : "Empezar Nueva Ronda";
+  },
+
+  // Compatibilidad con llamadas antiguas
+  updateScoreDisplay() { this.renderStart(); },
 
   newRound() {
     window.sound.playClick();
-    const spectra = GAMES_DATA.wavelength.spectra;
-    this.currentSpectrum = spectra[Math.floor(Math.random() * spectra.length)];
+    this.currentSpectrum = Memo.pick("wavelength", GAMES_DATA.wavelength.spectra, s => s.left + "|" + s.right);
     // Posición objetivo entre 12% y 88%
     this.targetPos = Math.floor(Math.random() * 76) + 12;
     this.guessPos = 50;
+    this.lastSteal = null;
 
-    const psychicName = App.friends[this.psychicIndex % App.friends.length];
-    this.psychicIndex++;
+    if (this.mode === "teams") {
+      const team = this.teams[this.activeTeam];
+      this.psychicName = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
+      this.teamTurn[this.activeTeam]++;
+    } else {
+      this.psychicName = App.friends[this.psychicIndex % App.friends.length];
+      this.psychicIndex++;
+    }
+    this.showPsychic(false);
+  },
 
-    document.getElementById("wavelength-start").style.display = "none";
-    document.getElementById("wavelength-result").style.display = "none";
-    document.getElementById("wavelength-psychic").style.display = "block";
+  // gate = true: al retomar, primero se pide pasar el móvil al psíquico
+  showPsychic(gate) {
+    this.show("psychic");
+    const team = this.mode === "teams" ? ` · ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}` : "";
+    document.getElementById("wavelength-psychic-name").textContent = `Turno de ${this.psychicName}${team}`;
+    document.getElementById("wave-psychic-gate").style.display = gate ? "block" : "none";
+    document.getElementById("wave-psychic-secret").style.display = gate ? "none" : "block";
+    if (!gate) this.drawPsychic();
+  },
 
-    document.getElementById("wavelength-psychic-name").textContent = `Turno de ${psychicName}`;
+  openPsychic() {
+    window.sound.playClick();
+    document.getElementById("wave-psychic-gate").style.display = "none";
+    document.getElementById("wave-psychic-secret").style.display = "block";
+    this.drawPsychic();
+  },
+
+  drawPsychic() {
     document.getElementById("wave-spec-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-spec-right").textContent = this.currentSpectrum.right;
-
-    // Colocar diana del psíquico
     WaveDial.render(document.getElementById("wave-dial-psychic"), { target: this.targetPos, showTarget: true });
   },
 
-  passToTeam() {
+  passToTeam(keepGuess) {
     window.sound.playClick();
-    document.getElementById("wavelength-psychic").style.display = "none";
-    document.getElementById("wavelength-team").style.display = "block";
-
+    this.show("team");
+    document.getElementById("wave-team-title").textContent = this.mode === "teams"
+      ? `🎯 Turno del ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
+      : "🎯 Turno del Equipo";
     document.getElementById("wave-team-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-team-right").textContent = this.currentSpectrum.right;
 
-    const slider = document.getElementById("wave-slider");
-    slider.value = 50;
-    this.updateGuess(50);
+    const start = keepGuess ? this.guessPos : 50;
+    document.getElementById("wave-slider").value = start;
+    this.updateGuess(start);
     this.bindDrag();
   },
 
@@ -843,54 +1122,123 @@ const Wavelength = {
       e.preventDefault();
     });
     svg.addEventListener("pointermove", (e) => { if (dragging) move(e); });
-    const stop = () => { dragging = false; };
+    const stop = () => { dragging = false; App.persist(); };
     svg.addEventListener("pointerup", stop);
     svg.addEventListener("pointercancel", stop);
   },
 
-  revealResult() {
-    const diff = Math.abs(this.guessPos - this.targetPos);
-    let pts = 0;
-    let title = "0 Puntos";
-    let desc = "¡Demasiado lejos de la longitud de onda!";
+  // Puntos según la distancia a la diana
+  pointsFor(guess, target) {
+    const diff = Math.abs(guess - target);
+    for (const b of WAVE_BANDS) if (diff <= b.d) return b.pts;
+    return 0;
+  },
 
-    if (diff <= WAVE_BANDS[0].d) {
-      pts = 4;
-      title = "¡4 PUNTOS! 🎯🎯🎯";
-      desc = "¡En el centro exacto! Telepatía absoluta.";
-      window.sound.playFanfare();
-    } else if (diff <= WAVE_BANDS[1].d) {
-      pts = 3;
-      title = "¡3 Puntos! 🔥";
-      desc = "¡Casi perfecto! Muy bien calibrado.";
-      window.sound.playCorrect();
-    } else if (diff <= WAVE_BANDS[2].d) {
-      pts = 2;
-      title = "¡2 Puntos! 👍";
-      desc = "¡Bastante cerca de la diana!";
-      window.sound.playCorrect();
+  lockGuess() {
+    this.lastPts = this.pointsFor(this.guessPos, this.targetPos);
+    // Con dos equipos, el rival intenta robar 1 punto (salvo si se ha clavado el 4)
+    if (this.mode === "teams" && this.lastPts < 4) {
+      window.sound.playClick();
+      this.showSteal();
     } else {
-      window.sound.playBuzzer();
+      this.finishRound();
+    }
+  },
+
+  // Compatibilidad: el botón antiguo llamaba a revealResult
+  revealResult() { this.lockGuess(); },
+
+  rival() { return this.activeTeam === "a" ? "b" : "a"; },
+
+  showSteal() {
+    this.show("steal");
+    document.getElementById("wave-steal-title").textContent = `Turno del ${this.TEAM_NAMES[this.rival()].toLowerCase()}`;
+    document.getElementById("wave-steal-left").textContent = this.currentSpectrum.left;
+    document.getElementById("wave-steal-right").textContent = this.currentSpectrum.right;
+    WaveDial.render(document.getElementById("wave-dial-steal"), { guess: this.guessPos, showNeedle: true });
+  },
+
+  steal(side) {
+    const real = this.targetPos < this.guessPos ? "left" : this.targetPos > this.guessPos ? "right" : null;
+    this.lastSteal = { team: this.rival(), ok: real !== null && side === real };
+    this.finishRound();
+  },
+
+  finishRound() {
+    const pts = this.lastPts;
+    const sounds = { 4: "playFanfare", 3: "playCorrect", 2: "playCorrect", 0: "playBuzzer" };
+    window.sound[sounds[pts]]();
+    const texts = {
+      4: ["¡4 PUNTOS! 🎯🎯🎯", "¡En el centro exacto! Telepatía absoluta."],
+      3: ["¡3 Puntos! 🔥", "¡Casi perfecto! Muy bien calibrado."],
+      2: ["¡2 Puntos! 👍", "¡Bastante cerca de la diana!"],
+      0: ["0 Puntos", "¡Demasiado lejos de la longitud de onda!"]
+    };
+
+    const extra = document.getElementById("wave-res-extra");
+    const nextBtn = document.getElementById("wave-next-btn");
+    if (this.mode === "teams") {
+      const me = this.activeTeam, other = this.rival();
+      this.teamScores[me] += pts;
+      let line = "";
+      if (this.lastSteal) {
+        if (this.lastSteal.ok) this.teamScores[other] += 1;
+        line = this.lastSteal.ok
+          ? `El ${this.TEAM_NAMES[other].toLowerCase()} acierta el lado y roba 1 punto.`
+          : `El ${this.TEAM_NAMES[other].toLowerCase()} falla el lado: no roba nada.`;
+      }
+      const a = this.teamScores.a, b = this.teamScores.b;
+      line += `${line ? " " : ""}Marcador: azul ${a} · naranja ${b}.`;
+      this.winner = (a >= this.WIN || b >= this.WIN) && a !== b ? (a > b ? "a" : "b") : null;
+      if (this.winner) line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}! 🏆`;
+      extra.textContent = line;
+      extra.style.display = "block";
+      this.activeTeam = other; // la siguiente ronda es del otro equipo
+      nextBtn.textContent = this.winner ? "Nueva partida" : `Siguiente ronda: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`;
+    } else {
+      this.score += pts;
+      extra.style.display = "none";
+      nextBtn.textContent = "Siguiente Espectro";
     }
 
-    this.score += pts;
-    this.updateScoreDisplay();
-
-    document.getElementById("wavelength-team").style.display = "none";
-    document.getElementById("wavelength-result").style.display = "block";
-
-    document.getElementById("wave-res-title").textContent = title;
-    document.getElementById("wave-res-desc").textContent = desc;
-
+    this.show("result");
+    document.getElementById("wave-res-title").textContent = texts[pts][0];
+    document.getElementById("wave-res-desc").textContent = texts[pts][1];
     document.getElementById("wave-res-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-res-right").textContent = this.currentSpectrum.right;
     document.getElementById("wave-res-pts").textContent = `+${pts}`;
     document.getElementById("wave-res-pts").className = `wave-pts-chip pts-${pts}`;
-
-    // Colocar elementos en el display de resultado
     WaveDial.render(document.getElementById("wave-dial-result"), {
       target: this.targetPos, guess: this.guessPos, showTarget: true, showNeedle: true, reveal: true
     });
+  },
+
+  nextRound() {
+    if (this.winner) { this.resetScore(); this.show("start"); return; }
+    this.newRound();
+  },
+
+  fresh() { this.resetScore(true); },
+
+  // ---- Partida a medias ----
+  snapshot() {
+    const anyScore = this.score || this.teamScores.a || this.teamScores.b;
+    if (this.phase === "start" && !anyScore) return null;
+    if (this.winner) return null;
+    const s = {};
+    ["mode", "score", "teamScores", "teams", "activeTeam", "teamTurn", "psychicIndex", "phase",
+     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "lastSteal"].forEach(k => s[k] = this[k]);
+    return s;
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    this.winner = null;
+    if (s.phase === "psychic") return this.showPsychic(true); // nunca se enseña la diana sin pasar el móvil
+    if (s.phase === "team") return this.passToTeam(true);
+    if (s.phase === "steal") return this.showSteal();
+    this.show("start");
+    this.renderStart();
   }
 };
 
@@ -982,8 +1330,10 @@ const TimesUp = {
   currentWord: null,
   timerSeconds: 45,
   timerInterval: null,
+  phase: "setup", // setup | turn | inter | over
 
   init() {
+    this.phase = "setup";
     document.getElementById("timesup-setup").style.display = "block";
     document.getElementById("timesup-play").style.display = "none";
     document.getElementById("timesup-intermission").style.display = "none";
@@ -999,8 +1349,9 @@ const TimesUp = {
   startGame() {
     window.sound.playClick();
     const deckSize = parseInt(document.getElementById("timesup-deck-size").value) || 30;
-    const shuffled = [...GAMES_DATA.timesup.deck].sort(() => Math.random() - 0.5);
-    this.fullDeck = shuffled.slice(0, deckSize);
+    // Primero palabras que no han salido en este móvil
+    this.fullDeck = Memo.order("timesup", GAMES_DATA.timesup.deck, w => w).slice(0, deckSize);
+    this.fullDeck.forEach(w => Memo.mark("timesup", w));
     this.currentDeck = [...this.fullDeck];
     this.round = 1;
     this.activeTeam = "blue";
@@ -1009,6 +1360,7 @@ const TimesUp = {
   },
 
   startTurn() {
+    this.phase = "turn";
     document.getElementById("timesup-setup").style.display = "none";
     document.getElementById("timesup-intermission").style.display = "none";
     document.getElementById("timesup-play").style.display = "block";
@@ -1080,8 +1432,10 @@ const TimesUp = {
   },
 
   endTurn() {
+    this.phase = "inter";
     document.getElementById("timesup-play").style.display = "none";
     document.getElementById("timesup-intermission").style.display = "block";
+    this.interButton("Comenzar Siguiente Turno");
 
     this.activeTeam = this.activeTeam === "blue" ? "red" : "blue";
     document.getElementById("timesup-inter-title").textContent = "¡Tiempo Terminado!";
@@ -1095,6 +1449,8 @@ const TimesUp = {
     this.round++;
     if (this.round > 3) {
       // Fin del juego
+      this.phase = "over";
+      Saved.clear("timesup");
       document.getElementById("timesup-play").style.display = "none";
       document.getElementById("timesup-intermission").style.display = "block";
       const winner = this.scores.blue > this.scores.red ? "¡GANA EL EQUIPO AZUL! 💙" : (this.scores.red > this.scores.blue ? "¡GANA EL EQUIPO ROJO! ❤️" : "¡EMPATE TÉCNICO! 🤝");
@@ -1106,6 +1462,7 @@ const TimesUp = {
     }
 
     // Reiniciar mazo completo para la nueva ronda
+    this.phase = "inter";
     this.currentDeck = [...this.fullDeck];
     this.activeTeam = this.activeTeam === "blue" ? "red" : "blue";
 
@@ -1113,7 +1470,35 @@ const TimesUp = {
     document.getElementById("timesup-intermission").style.display = "block";
     document.getElementById("timesup-inter-title").textContent = `¡Fin de la Ronda ${this.round - 1}!`;
     document.getElementById("timesup-inter-desc").textContent = `Se barajan todas las cartas de nuevo. Ahora empieza la Ronda ${this.round}.`;
-    document.getElementById("timesup-inter-btn").textContent = "Comenzar Siguiente Ronda";
+    this.interButton("Comenzar Siguiente Ronda");
+  },
+
+  // El botón del descanso siempre lleva al siguiente turno (al acabar la partida se cambia)
+  interButton(text) {
+    const btn = document.getElementById("timesup-inter-btn");
+    btn.textContent = text;
+    btn.onclick = () => this.nextTurn();
+  },
+
+  snapshot() {
+    if (this.phase !== "turn" && this.phase !== "inter") return null;
+    return { scores: this.scores, round: this.round, activeTeam: this.activeTeam,
+             fullDeck: this.fullDeck, currentDeck: this.currentDeck };
+  },
+
+  // Se retoma en el descanso: «le toca al equipo…», nunca a mitad de un turno
+  restore(s) {
+    Object.assign(this, s);
+    if (this.timerInterval) clearInterval(this.timerInterval);
+    this.phase = "inter";
+    this.updateScores();
+    document.getElementById("timesup-setup").style.display = "none";
+    document.getElementById("timesup-play").style.display = "none";
+    document.getElementById("timesup-intermission").style.display = "block";
+    document.getElementById("timesup-inter-title").textContent = "Partida retomada";
+    document.getElementById("timesup-inter-desc").textContent =
+      `Ronda ${this.round}. Le toca al equipo ${this.activeTeam === "blue" ? "AZUL" : "ROJO"}. Quedan ${this.currentDeck.length} cartas en el mazo.`;
+    this.interButton("Empezar turno");
   },
 
   nextTurn() {
@@ -1141,6 +1526,8 @@ const JustOne = {
   resetScore() {
     window.sound.playClick();
     this.score = 0;
+    this.guesserIndex = 0;
+    Saved.clear("justone");
     this.updateScoreDisplay();
   },
 
@@ -1150,8 +1537,7 @@ const JustOne = {
 
   newRound() {
     window.sound.playClick();
-    const words = GAMES_DATA.justone.words;
-    this.targetWord = words[Math.floor(Math.random() * words.length)];
+    this.targetWord = Memo.pick("justone", GAMES_DATA.justone.words, w => w);
     const guesser = App.friends[this.guesserIndex % App.friends.length];
     this.guesserIndex++;
 
@@ -1243,7 +1629,15 @@ const JustOne = {
       alert(`Ohhh... La palabra secreta era: ${this.targetWord}`);
     }
     this.init();
-  }
+  },
+
+  // Se guarda el marcador y a quién le toca; la palabra secreta no
+  snapshot() {
+    if (!this.score && !this.guesserIndex) return null;
+    return { score: this.score, guesserIndex: this.guesserIndex };
+  },
+  restore(s) { Object.assign(this, s); this.init(); },
+  fresh() { this.score = 0; this.guesserIndex = 0; }
 };
 
 // ==========================================
@@ -1276,8 +1670,9 @@ const MostLikely = {
     });
 
     const all = GAMES_DATA.mostlikely;
-    this.availableDeck = filter === "all" ? [...all] : all.filter(c => c.cat === filter);
-    this.availableDeck.sort(() => Math.random() - 0.5);
+    const pool = filter === "all" ? [...all] : all.filter(c => c.cat === filter);
+    // Se sacan con pop(): las no vistas van al final
+    this.availableDeck = Memo.order("mostlikely", pool, c => c.text).reverse();
   },
 
   nextCard() {
@@ -1286,6 +1681,7 @@ const MostLikely = {
       this.setFilter(this.currentFilter);
     }
     const card = this.availableDeck.pop();
+    Memo.mark("mostlikely", card.text);
     document.getElementById("mostlikely-text").textContent = card.text;
   },
 
@@ -1334,6 +1730,7 @@ const Smart10 = {
   cardRotationIdx: 0,
   difficulty: 'mezcla', // 'facil' | 'dificil' | 'mezcla'
   HARD_PREFIX: '🔥 Difícil · ',
+  phase: 'setup', // setup | card | summary
 
   esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -1357,6 +1754,7 @@ const Smart10 = {
       if (['facil', 'dificil', 'mezcla'].includes(d)) this.difficulty = d;
     } catch (e) {}
 
+    this.phase = 'setup';
     document.getElementById("smart10-setup").style.display = "block";
     document.getElementById("smart10-play").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "none";
@@ -1384,6 +1782,20 @@ const Smart10 = {
       const small = b.querySelector('small');
       if (small) small.textContent = `${this.deckFor(b.dataset.diff).length} tarjetas`;
     });
+    const seenEl = document.getElementById("smart10-seen");
+    if (seenEl) {
+      const pool = this.deckFor(this.difficulty);
+      const seen = Memo.count("smart10", pool, c => c.question);
+      seenEl.innerHTML = seen
+        ? `Ya habéis jugado ${seen} de ${pool.length} en este móvil · <button type="button" class="link-btn" onclick="Smart10.resetSeen()">empezar de cero</button>`
+        : `Ninguna jugada todavía en este móvil.`;
+    }
+  },
+
+  resetSeen() {
+    window.sound.playClick();
+    Memo.forget("smart10", this.deckFor(this.difficulty), c => c.question);
+    this.renderDifficulty();
   },
 
   renderLeaderboard() {
@@ -1398,11 +1810,8 @@ const Smart10 = {
 
   startCard() {
     window.sound.playClick();
-    if (!this.availableCards || this.availableCards.length === 0) {
-      this.availableCards = this.deckFor(this.difficulty).sort(() => Math.random() - 0.5);
-    }
-
-    this.currentCard = this.availableCards.pop();
+    // Primero las tarjetas que no han salido en este móvil
+    this.currentCard = Memo.pick("smart10", this.deckFor(this.difficulty), c => c.question);
     this.revealedSlots = {};
     this.selectedSlotForGuess = null;
     this.justRevealed = null;
@@ -1418,7 +1827,12 @@ const Smart10 = {
       this.playerStatus[p] = { pot: 0, status: 'active' };
     });
     this.currentTurnIdx = 0;
+    this.showCard();
+  },
 
+  // Pinta la tarjeta en juego (también al retomar una partida)
+  showCard() {
+    this.phase = 'card';
     document.getElementById("smart10-setup").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "none";
     document.getElementById("smart10-play").style.display = "block";
@@ -1641,6 +2055,7 @@ const Smart10 = {
 
   endRound(reason) {
     window.sound.playFanfare();
+    this.phase = 'summary';
     this.selectedSlotForGuess = null;
 
     // Destapar las que nadie levantó
@@ -1666,6 +2081,38 @@ const Smart10 = {
     this.renderLeaderboard();
     document.getElementById("smart10-play").style.display = "none";
     document.getElementById("smart10-round-summary").style.display = "block";
+  },
+
+  // ---- Partida a medias: marcador y, si la hay, la tarjeta en juego ----
+  snapshot() {
+    const anyScore = Object.values(this.scores).some(v => v > 0);
+    if (this.phase !== 'card' && !anyScore) return null;
+    const s = { scores: this.scores, cardRotationIdx: this.cardRotationIdx, phase: this.phase };
+    if (this.phase === 'card') {
+      Object.assign(s, { currentCard: this.currentCard, revealedSlots: this.revealedSlots,
+        playerStatus: this.playerStatus, turnOrder: this.turnOrder, currentTurnIdx: this.currentTurnIdx });
+    }
+    return s;
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    this.selectedSlotForGuess = null;
+    this.justRevealed = null;
+    if (s.phase === 'card' && this.currentCard) {
+      this.showCard();
+    } else {
+      this.init();
+    }
+  },
+
+  fresh() { this.scores = {}; this.cardRotationIdx = 0; this.phase = 'setup'; },
+
+  resetScores() {
+    window.sound.playClick();
+    this.fresh();
+    Saved.clear("smart10");
+    this.init();
   }
 };
 
@@ -1678,11 +2125,33 @@ const Riddles = {
   revealedHints: {},
   solutionShown: false,
 
+  // Se sigue por el último acertijo abierto; primero salen los que no se han visto en este móvil
   init() {
-    this.deck = [...(window.GAMES_DATA?.riddles || [])];
-    App.shuffle(this.deck);
+    const pool = [...(window.GAMES_DATA?.riddles || [])];
+    this.deck = Memo.order("riddles", pool, r => r.title);
+    let cur = null;
+    try { cur = localStorage.getItem("riddles_current"); } catch (e) {}
+    const at = this.deck.findIndex(r => r.title === cur);
+    if (at > 0) this.deck.unshift(this.deck.splice(at, 1)[0]);
     this.currentIndex = 0;
     this.renderCurrentRiddle();
+  },
+
+  renderSeen() {
+    const el = document.getElementById("riddle-seen");
+    if (!el) return;
+    const pool = window.GAMES_DATA?.riddles || [];
+    const n = Memo.count("riddles", pool, r => r.title);
+    el.innerHTML = `Vistos ${n} de ${pool.length} en este móvil` +
+      (n > 1 ? ` · <button type="button" class="link-btn" onclick="Riddles.resetSeen()">empezar de cero</button>` : "");
+  },
+
+  resetSeen() {
+    window.sound.playClick();
+    const pool = window.GAMES_DATA?.riddles || [];
+    Memo.forget("riddles", pool, r => r.title);
+    Memo.mark("riddles", this.deck[this.currentIndex].title);
+    this.renderSeen();
   },
 
   renderCurrentRiddle() {
@@ -1702,8 +2171,11 @@ const Riddles = {
 
     if (tagEl) tagEl.textContent = r.tag || "TED-ED";
     if (diffEl) diffEl.textContent = r.difficulty || "Lógica";
-    if (titleEl) titleEl.textContent = `${this.currentIndex + 1}/${this.deck.length}: ${r.title}`;
+    if (titleEl) titleEl.textContent = r.title;
     if (premEl) premEl.innerHTML = r.premise;
+    Memo.mark("riddles", r.title);
+    try { localStorage.setItem("riddles_current", r.title); } catch (e) {}
+    this.renderSeen();
 
     if (solBox) solBox.style.display = "none";
     if (solContent) solContent.innerHTML = r.solution;
@@ -1763,7 +2235,7 @@ const Riddles = {
     window.sound.playClick();
     this.currentIndex++;
     if (this.currentIndex >= this.deck.length) {
-      App.shuffle(this.deck);
+      this.deck = Memo.order("riddles", window.GAMES_DATA?.riddles || [], r => r.title);
       this.currentIndex = 0;
     }
     this.renderCurrentRiddle();
@@ -1778,11 +2250,33 @@ const BlackStories = {
   currentIndex: 0,
   solutionShown: false,
 
+  // Se sigue por la última historia abierta; primero salen las que no se han visto en este móvil
   init() {
-    this.deck = [...(window.GAMES_DATA?.blackstories || [])];
-    App.shuffle(this.deck);
+    const pool = [...(window.GAMES_DATA?.blackstories || [])];
+    this.deck = Memo.order("blackstories", pool, s => s.title);
+    let cur = null;
+    try { cur = localStorage.getItem("bs_current"); } catch (e) {}
+    const at = this.deck.findIndex(s => s.title === cur);
+    if (at > 0) this.deck.unshift(this.deck.splice(at, 1)[0]);
     this.currentIndex = 0;
     this.renderCurrentStory();
+  },
+
+  renderSeen() {
+    const el = document.getElementById("bs-seen");
+    if (!el) return;
+    const pool = window.GAMES_DATA?.blackstories || [];
+    const n = Memo.count("blackstories", pool, s => s.title);
+    el.innerHTML = `Vistas ${n} de ${pool.length} en este móvil` +
+      (n > 1 ? ` · <button type="button" class="link-btn" onclick="BlackStories.resetSeen()">empezar de cero</button>` : "");
+  },
+
+  resetSeen() {
+    window.sound.playClick();
+    const pool = window.GAMES_DATA?.blackstories || [];
+    Memo.forget("blackstories", pool, s => s.title);
+    Memo.mark("blackstories", this.deck[this.currentIndex].title);
+    this.renderSeen();
   },
 
   renderCurrentStory() {
@@ -1798,7 +2292,10 @@ const BlackStories = {
     const btnRev = document.getElementById("bs-btn-reveal");
     const hintsList = document.getElementById("bs-hints-list");
 
-    if (titleEl) titleEl.textContent = `${this.currentIndex + 1}/${this.deck.length}: ${s.title}`;
+    if (titleEl) titleEl.textContent = s.title;
+    Memo.mark("blackstories", s.title);
+    try { localStorage.setItem("bs_current", s.title); } catch (e) {}
+    this.renderSeen();
     if (diffEl) diffEl.textContent = s.difficulty || "Misterio";
     if (premEl) premEl.textContent = `"${s.premise}"`;
 
@@ -1856,7 +2353,7 @@ const BlackStories = {
     window.sound.playFanfare();
     this.currentIndex++;
     if (this.currentIndex >= this.deck.length) {
-      App.shuffle(this.deck);
+      this.deck = Memo.order("blackstories", window.GAMES_DATA?.blackstories || [], s => s.title);
       this.currentIndex = 0;
     }
     this.renderCurrentStory();

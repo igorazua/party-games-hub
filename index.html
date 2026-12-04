@@ -35,6 +35,10 @@
 
     <!-- VISTA 0: MENÚ PRINCIPAL (HUB) -->
     <main id="view-hub" class="view active">
+      <div id="hub-resume" class="card hub-resume" hidden>
+        <p id="hub-resume-text">Tienes una partida a medias.</p>
+        <button id="hub-resume-btn" class="btn btn-primary" type="button">Continuar</button>
+      </div>
       <div class="hub-top">
       <div class="card hub-friends">
         <div>
@@ -393,17 +397,37 @@
     <section id="view-wavelength" class="view">
       <div id="wavelength-start" class="card">
         <h2 style="font-size:1.3rem; margin-bottom: 8px;">📻 Wavelength (Longitud de Onda)</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 16px;">
-          Un jugador es el Psíquico y conoce la posición exacta en el dial. Da una pista y el resto del equipo ajusta la aguja.
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
+          Un jugador es el Psíquico y conoce la posición exacta en el dial. Da una pista y su equipo ajusta la aguja.
         </p>
-        <div class="stat-row">
+        <label class="tab-label">¿Cómo jugáis?</label>
+        <div class="tab-chips wave-modes">
+          <button type="button" class="tab-chip" data-mode="coop" onclick="Wavelength.setMode('coop')">🤝 Un equipo</button>
+          <button type="button" class="tab-chip" data-mode="teams" onclick="Wavelength.setMode('teams')">⚔️ Dos equipos enfrentados</button>
+        </div>
+        <p id="wave-mode-hint" class="wave-mode-hint"></p>
+
+        <div id="wave-score-coop" class="stat-row">
           <div>
             <div class="eyebrow">Puntuación del equipo</div>
             <div id="wavelength-score" class="stat-big">0 pts</div>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="Wavelength.resetScore()">Reiniciar</button>
         </div>
-        <button class="btn btn-primary" onclick="Wavelength.newRound()">Empezar Nueva Ronda</button>
+
+        <div id="wave-score-teams" class="wave-teams" style="display:none;">
+          <div class="wave-team a">
+            <div class="wave-team-head"><span>Equipo azul</span><strong id="wave-score-a">0</strong></div>
+            <p id="wave-members-a" class="wave-members"></p>
+          </div>
+          <div class="wave-team b">
+            <div class="wave-team-head"><span>Equipo naranja</span><strong id="wave-score-b">0</strong></div>
+            <p id="wave-members-b" class="wave-members"></p>
+          </div>
+          <p class="wave-goal">Gana el primero que llegue a 10 puntos. <button type="button" class="link-btn" onclick="Wavelength.resetScore()">Reiniciar marcador</button></p>
+        </div>
+
+        <button id="wave-start-btn" class="btn btn-primary" onclick="Wavelength.newRound()">Empezar Nueva Ronda</button>
       </div>
 
       <!-- Fase Psíquico -->
@@ -411,21 +435,28 @@
         <span class="pill-warn">👁️ Solo para el psíquico</span>
         <h3 id="wavelength-psychic-name" class="phase-title">Turno de Igor</h3>
 
-        <div class="dial-panel">
-          <svg id="wave-dial-psychic" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
-          <div class="dial-ends">
-            <span id="wave-spec-left">Extremo A</span>
-            <span id="wave-spec-right">Extremo B</span>
-          </div>
-          <p class="dial-hint">Di en voz alta una pista que caiga en el <strong>4</strong>. ¡Nada de números!</p>
+        <div id="wave-psychic-gate" style="display:none;">
+          <p class="phase-sub">La ronda se quedó a medias. Pasa el móvil al psíquico antes de mostrar la diana.</p>
+          <button class="btn btn-primary" onclick="Wavelength.openPsychic()">Soy el psíquico: ver la diana</button>
         </div>
 
-        <button class="btn btn-accent" onclick="Wavelength.passToTeam()">Ya he dado la pista → Pasar al equipo</button>
+        <div id="wave-psychic-secret">
+          <div class="dial-panel">
+            <svg id="wave-dial-psychic" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
+            <div class="dial-ends">
+              <span id="wave-spec-left">Extremo A</span>
+              <span id="wave-spec-right">Extremo B</span>
+            </div>
+            <p class="dial-hint">Di en voz alta una pista que caiga en el <strong>4</strong>. ¡Nada de números!</p>
+          </div>
+
+          <button class="btn btn-accent" onclick="Wavelength.passToTeam()">Ya he dado la pista → Pasar al equipo</button>
+        </div>
       </div>
 
       <!-- Fase Equipo -->
       <div id="wavelength-team" class="card" style="display:none; text-align:center;">
-        <h3 class="phase-title">🎯 Turno del Equipo</h3>
+        <h3 id="wave-team-title" class="phase-title">🎯 Turno del Equipo</h3>
         <p class="phase-sub">Debatid y arrastrad la aguja hasta donde creáis que cae la pista.</p>
 
         <div class="dial-panel">
@@ -437,7 +468,26 @@
           <input type="range" id="wave-slider" min="0" max="100" value="50" class="slider-custom" aria-label="Posición de la aguja" oninput="Wavelength.updateGuess(this.value)">
         </div>
 
-        <button class="btn btn-success" onclick="Wavelength.revealResult()">¡Fijar aguja y comprobar!</button>
+        <button class="btn btn-success" onclick="Wavelength.lockGuess()">¡Fijar aguja!</button>
+      </div>
+
+      <!-- Fase Rival: ¿izquierda o derecha? (solo con dos equipos) -->
+      <div id="wavelength-steal" class="card" style="display:none; text-align:center;">
+        <h3 id="wave-steal-title" class="phase-title">Turno del equipo naranja</h3>
+        <p class="phase-sub">¿La diana está a la izquierda o a la derecha de la aguja? Si acertáis, +1 punto.</p>
+
+        <div class="dial-panel">
+          <svg id="wave-dial-steal" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
+          <div class="dial-ends">
+            <span id="wave-steal-left">Extremo A</span>
+            <span id="wave-steal-right">Extremo B</span>
+          </div>
+        </div>
+
+        <div class="wave-sides">
+          <button class="btn btn-secondary" onclick="Wavelength.steal('left')">← A la izquierda</button>
+          <button class="btn btn-secondary" onclick="Wavelength.steal('right')">A la derecha →</button>
+        </div>
       </div>
 
       <!-- Fase Resultado -->
@@ -445,6 +495,7 @@
         <span id="wave-res-pts" class="wave-pts-chip">+0</span>
         <h3 id="wave-res-title" class="phase-title">¡3 Puntos!</h3>
         <div id="wave-res-desc" class="phase-sub"></div>
+        <p id="wave-res-extra" class="wave-res-extra" style="display:none;"></p>
 
         <div class="dial-panel">
           <svg id="wave-dial-result" class="wave-dial" viewBox="0 0 200 112" aria-hidden="true"></svg>
@@ -454,7 +505,7 @@
           </div>
         </div>
 
-        <button class="btn btn-primary" onclick="Wavelength.newRound()">Siguiente Espectro</button>
+        <button id="wave-next-btn" class="btn btn-primary" onclick="Wavelength.nextRound()">Siguiente Espectro</button>
       </div>
     </section>
 
@@ -617,11 +668,13 @@
             <button type="button" data-diff="dificil" onclick="Smart10.setDifficulty('dificil')"><span>Difíciles</span><small></small></button>
             <button type="button" data-diff="mezcla" onclick="Smart10.setDifficulty('mezcla')"><span>Mezcla</span><small></small></button>
           </div>
+          <p id="smart10-seen" class="seen-line"></p>
         </div>
 
         <div class="s10-block">
           <h3 class="s10-block-title">Marcador de la partida</h3>
           <ol id="smart10-leaderboard" class="s10-scores"></ol>
+          <p class="seen-line"><button type="button" class="link-btn" onclick="Smart10.resetScores()">Reiniciar marcador</button></p>
         </div>
 
         <button class="btn btn-primary" onclick="Smart10.startCard()">Sacar tarjeta y jugar</button>
@@ -675,7 +728,8 @@
           <span id="riddle-difficulty" class="badge" style="background:rgba(255, 138, 0, 0.2); color:#b45309;">Dificultad</span>
         </div>
 
-        <h2 id="riddle-title" style="font-size:1.35rem; font-weight:800; margin-bottom:12px; color:var(--text-main);">Título del Acertijo</h2>
+        <h2 id="riddle-title" style="font-size:1.35rem; font-weight:800; margin-bottom:4px; color:var(--text-main);">Título del Acertijo</h2>
+        <p id="riddle-seen" class="seen-line"></p>
 
         <!-- Premisa / Historia -->
         <div style="background:rgba(15, 23, 42, 0.12); border-radius:14px; padding:16px; margin-bottom:16px; line-height:1.55; font-size:0.92rem;" id="riddle-premise">
@@ -718,6 +772,7 @@
           <h2 id="bs-title" style="font-size:1.3rem; font-weight:800;">El Enigma</h2>
           <span id="bs-difficulty" class="badge" style="background:#ff8a00; color:#0f172a;">Misterio</span>
         </div>
+        <p id="bs-seen" class="seen-line"></p>
 
         <!-- Historia para leer a los amigos -->
         <div style="background:rgba(15, 23, 42, 0.16); border-radius:14px; padding:16px; margin-bottom:16px;">
@@ -844,6 +899,21 @@
     </div>
 
     <!-- MODAL DE GUÍA DE UBICACIONES (SPYFALL) -->
+    <div id="modal-resume" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Partida a medias</h3>
+        </div>
+        <div class="modal-body">
+          <p id="resume-text">Dejasteis una partida sin terminar.</p>
+          <div class="resume-actions">
+            <button class="btn btn-primary" type="button" onclick="App.answerResume(true)">Continuar la partida</button>
+            <button class="btn btn-secondary" type="button" onclick="App.answerResume(false)">Empezar otra</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="modal-locations" class="modal-overlay">
       <div class="modal-content">
         <div class="modal-header">
