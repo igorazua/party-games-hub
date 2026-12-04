@@ -199,7 +199,23 @@ const Logic = {
     this.renderRecord();
   },
 
+  // Partida a medias: se sigue por el reto siguiente al último contestado
+  snapshot() {
+    if (this.part !== "play") return null;
+    const idx = this.answered ? this.idx + 1 : this.idx;
+    if (idx >= this.deck.length) return null;
+    return { deck: this.deck, idx, streak: this.streak, bestStreakGame: this.bestStreakGame, teamScore: this.teamScore,
+             turn: this.answered ? this.turn + 1 : this.turn, scores: this.scores, mode: this.mode, cat: this.cat, roundSize: this.roundSize };
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    this.show("play");
+    this.render();
+  },
+
   show(part) {
+    this.part = part;
     ["setup", "play", "result"].forEach(p => {
       const el = document.getElementById(`logic-${p}`);
       if (el) el.style.display = p === part ? "block" : "none";

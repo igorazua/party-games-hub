@@ -69,6 +69,23 @@ const Cuatro = {
     this.render();
   },
 
+  // Partida a medias: tablero, turno y marcador de la serie
+  snapshot() {
+    if (!this.playing || this.over) return null;
+    return { grid: this.grid, turn: this.turn, starter: this.starter, history: this.history, score: this.score, opts: this.opts };
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    this.playing = true;
+    this.over = false;
+    this.thinking = false;
+    this.winCells = null;
+    this.token = (this.token || 0) + 1;
+    this.render();
+    this.maybeCpu();
+  },
+
   setOption(field, value) {
     window.sound.playClick();
     this.opts[field] = value;
@@ -338,6 +355,23 @@ const Tres = {
   init() {
     this.playing = false;
     this.render();
+  },
+
+  snapshot() {
+    if (!this.playing || this.over) return null;
+    return { board: this.board, queues: this.queues, turn: this.turn, starter: this.starter, history: this.history,
+             score: this.score, opts: this.opts, moves: this.moves };
+  },
+
+  restore(s) {
+    Object.assign(this, s);
+    this.playing = true;
+    this.over = false;
+    this.thinking = false;
+    this.winLine = null;
+    this.token = (this.token || 0) + 1;
+    this.render();
+    this.maybeCpu();
   },
 
   setOption(field, value) {
