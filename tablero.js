@@ -16,20 +16,36 @@ const Tablero = {
 
   esc: s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
 
-  // Nombres de los dos jugadores: los amigos elegidos o, si no hay, los colores
-  // Por defecto, los colores; con grupo se puede poner el nombre de cada uno (opcional)
+  // Jugadores que se pueden elegir: los de la portada (con o sin grupo guardado), con su avatar y color
+  lista() {
+    return (typeof App !== "undefined" && (App.roster || App.friends)) || [];
+  },
+
+  // Nombres de los dos jugadores: los elegidos o, si no hay, el color de sus fichas
   nombres(opts, fallback) {
-    const con = typeof App !== "undefined" && App.grupo;
-    const fr = (con && App.friends) || [];
+    const fr = this.lista();
     const ok = n => n && fr.includes(n);
     const a = ok(opts.p1) ? opts.p1 : null;
     const b = ok(opts.p2) && opts.p2 !== a ? opts.p2 : null;
-    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b) };
+    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b), j: { 1: a, 2: b } };
+  },
+
+  // Color de las fichas de cada uno: el de su avatar (si los dos tienen el mismo, el segundo usa el de siempre)
+  colores(opts) {
+    if (opts.mode !== "dos" || !window.Jugadores) return { 1: null, 2: null };
+    const n = this.nombres(opts, { 1: "", 2: "" });
+    const J = window.Jugadores, hex = nm => nm ? J.COLORES[J.perfil(nm, this.lista()).color].hex : null;
+    const c1 = hex(n.j[1]), c2 = hex(n.j[2]);
+    return { 1: c1, 2: c2 && c2 !== c1 ? c2 : null };
+  },
+  aplicarColores(root, opts) {
+    const c = this.colores(opts);
+    [1, 2].forEach(p => { if (c[p]) root.style.setProperty("--c-p" + p, c[p]); else root.style.removeProperty("--c-p" + p); });
   },
 
   // i = -1: sin nombre (el color)
   setJugador(G, storeKey, p, i) {
-    const fr = App.friends || [];
+    const fr = this.lista();
     const name = i < 0 ? null : fr[i];
     if (i >= 0 && !name) return;
     window.sound.playClick();
@@ -37,24 +53,57 @@ const Tablero = {
     if (name && G.opts["p" + otro] === name) G.opts["p" + otro] = G.opts["p" + p] || null; // si lo tenía el otro, se cambian
     G.opts["p" + p] = name;
     this.save(storeKey, G.opts);
+    this.cerrarElegir();
     G.render();
   },
 
+  // Dos huecos grandes: «Empieza» y «Contra». Al tocar uno se elige de todo el grupo con sus avatares
   jugadoresHtml(game, opts, labels) {
-    if (typeof App === "undefined" || !App.grupo || App.friends.length < 2) return "";
-    const fr = App.friends;
+    const fr = this.lista();
+    if (fr.length < 2 || typeof App === "undefined") return "";
     const n = this.nombres(opts, { 1: "", 2: "" });
-    const fila = p => `
-      <span class="tab-label">${this.esc(labels[p])}</span>
-      <div class="tab-chips">
-        <button class="tab-chip ${n[p] ? "" : "on"}" onclick="${game}.setJugador(${p}, -1)">${this.esc(labels.color[p])}</button>
-        ${fr.map((f, i) => `<button class="tab-chip ${n[p] === f ? "on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${this.esc(f)}</button>`).join("")}
-      </div>`;
-    return `<details class="tab-nombres"${n.amigos ? " open" : ""}>
-      <summary>Poner vuestros nombres (opcional)</summary>
-      ${fila(1)}${fila(2)}
-      <p class="tab-intro">Con los dos nombres puestos, cada partida ganada se apunta en Ganadores.</p>
-    </details>`;
+    const c = this.colores(opts);
+    const hueco = p => {
+      const nm = n.j[p];
+      const cara = nm
+        ? App.ficha(nm, { tam: "l", vertical: true })
+        : `<span class="tab-hueco-vacio p${p}"${c[p] ? ` style="--c:${c[p]}"` : ""}></span><span class="tab-hueco-n">${this.esc(labels.color[p])}</span>`;
+      return `<button type="button" class="tab-hueco" onclick="Tablero.elegir('${game}', ${p})" aria-label="${this.esc(labels[p])}: ${this.esc(nm || "elegir jugador")}">
+        <span class="tab-hueco-k">${this.esc(labels[p])}</span>${cara}<span class="tab-hueco-cambiar">${nm ? "Cambiar" : "Elegir jugador"}</span></button>`;
+    };
+    return `<div class="tab-huecos">${hueco(1)}<span class="tab-vs">contra</span>${hueco(2)}</div>
+      <p class="tab-intro">Las fichas salen del color de cada uno. Con los dos elegidos, cada partida ganada se apunta en Ganadores.</p>`;
+  },
+
+  // Hoja con todo el grupo para elegir a un jugador
+  elegir(game, p) {
+    const G = game === "Tres" ? Tres : Cuatro;
+    const fr = this.lista();
+    window.sound.playClick();
+    let m = document.getElementById("modal-tab-elegir");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "modal-tab-elegir";
+      m.className = "modal-overlay";
+      m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-tab-cerrar]")) this.cerrarElegir(); });
+      document.body.appendChild(m);
+    }
+    const otro = G.opts["p" + (p === 1 ? 2 : 1)];
+    const actual = G.opts["p" + p];
+    m.innerHTML = `<div class="modal-content tab-elegir-sheet" role="dialog" aria-modal="true" aria-labelledby="tab-elegir-t">
+      <div class="modal-header"><h3 id="tab-elegir-t">${p === 1 ? "¿Quién empieza?" : "¿Contra quién?"}</h3></div>
+      <div class="modal-body">
+        <ul class="tab-elegir-grid">${fr.map((f, i) => `<li><button type="button" class="tab-elegir-j${f === actual ? " on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${App.ficha(f, { tam: "l", vertical: true })}${f === otro ? `<span class="tab-elegir-nota">Se cambian</span>` : ""}</button></li>`).join("")}</ul>
+        <div class="tab-elegir-pie">
+          <button type="button" class="btn btn-secondary" onclick="${game}.setJugador(${p}, -1)">Sin nombre</button>
+          <button type="button" class="btn btn-secondary" data-tab-cerrar>Cancelar</button>
+        </div>
+      </div></div>`;
+    m.classList.add("active");
+  },
+  cerrarElegir() {
+    const m = document.getElementById("modal-tab-elegir");
+    if (m) m.classList.remove("active");
   },
 
   // Ganadores: se apunta al ganar con nombres; si se deshace la jugada ganadora, se quita
@@ -92,8 +141,8 @@ const Tablero = {
   scoreHtml(names, score, turn, over) {
     const side = (p) => `
       <div class="tab-player p${p} ${!over && turn === p ? "turn" : ""}">
-        <span class="tab-dot p${p}"></span>
-        <span class="tab-name">${names[p]}</span>
+        ${names.j && names.j[p] && typeof App !== "undefined" ? App.ficha(names.j[p], { tam: "s", sinNombre: true }) : `<span class="tab-dot p${p}"></span>`}
+        <span class="tab-name">${this.esc(names[p])}</span>
         <span class="tab-points">${score[p]}</span>
       </div>`;
     return `<div class="tab-score">${side(1)}<div class="tab-draws">${score.draws ? `Empates ${score.draws}` : ""}</div>${side(2)}</div>`;
@@ -361,7 +410,8 @@ const Cuatro = {
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Cuatro", "4 en raya",
         "Dejad caer las fichas por turnos. Gana quien junte cuatro seguidas en horizontal, vertical o diagonal.", this.opts,
-        { 1: "Fichas azules (empiezan)", 2: "Fichas naranjas", color: { 1: "Azul", 2: "Naranja" } });
+        { 1: "Empieza", 2: "Contra", color: { 1: "Fichas azules", 2: "Fichas naranjas" } });
+      Tablero.aplicarColores(root, this.opts);
       return;
     }
     const last = this.history.at(-1);
@@ -377,6 +427,7 @@ const Cuatro = {
       const full = this.dropRow(this.grid, c) < 0;
       cols += `<button class="c4-col" ${full || this.over ? "disabled" : ""} onclick="Cuatro.play(${c})" aria-label="Columna ${c + 1}">${cells}</button>`;
     }
+    Tablero.aplicarColores(root, this.opts);
     root.innerHTML = `
       ${Tablero.scoreHtml(this.names(), this.score, this.turn, this.over)}
       <p class="tab-status ${this.over ? "done" : ""}">${this.statusText()}</p>
@@ -626,7 +677,8 @@ const Tres = {
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Tres", "3 en raya infinito",
         "Cada uno tiene solo 3 fichas. Cuando pones la cuarta, desaparece la más antigua. Así nunca hay empate: gana quien haga tres en raya.", this.opts,
-        { 1: "Equis (empieza)", 2: "Círculo", color: { 1: "Equis", 2: "Círculo" } });
+        { 1: "Empieza", 2: "Contra", color: { 1: "Equis", 2: "Círculo" } });
+      Tablero.aplicarColores(root, this.opts);
       return;
     }
     const vanishing = !this.over && this.queues[this.turn].length === 3 ? this.queues[this.turn][0] : -1;
@@ -635,6 +687,7 @@ const Tres = {
       <button class="t3-cell ${win.has(i) ? "win" : ""}" onclick="Tres.play(${i})" ${v || this.over ? "disabled" : ""} aria-label="Casilla ${i + 1}">
         ${v ? `<span class="t3-mark p${v} ${i === vanishing ? "vanishing" : ""} ${i === lastCell ? "pop" : ""}">${v === 1 ? "✕" : "◯"}</span>` : ""}
       </button>`).join("");
+    Tablero.aplicarColores(root, this.opts);
     root.innerHTML = `
       ${Tablero.scoreHtml(this.names(), this.score, this.turn, this.over)}
       <p class="tab-status ${this.over ? "done" : ""}">${this.statusText()}</p>

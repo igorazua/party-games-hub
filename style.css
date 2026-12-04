@@ -3336,3 +3336,38 @@ body[data-en]::after {
 }
 @keyframes fondoEntra { from { opacity: 0; } }
 
+/* =========================================================
+   4 en raya y 3 en raya: elegir jugadores con sus avatares; las fichas, del color de cada uno
+   ========================================================= */
+.tab-huecos { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 6px 0 4px; }
+.tab-vs { font-family: var(--font-display); font-weight: 800; font-size: 0.9rem; color: var(--text-muted); }
+.tab-hueco { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 150px; padding: 12px 6px; border: 2px dashed var(--ink); border-radius: 18px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.tab-hueco:has(.ficha) { border-style: solid; box-shadow: 3px 3px 0 var(--ink); }
+.tab-hueco:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.tab-hueco-k { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange-ink); }
+.tab-hueco .ficha-n { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-hueco-vacio { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--ink); background: var(--c, var(--blue)); }
+.tab-hueco-vacio.p2 { background: var(--c, var(--orange)); }
+.tab-hueco-n { font-weight: 700; font-size: 0.9rem; }
+.tab-hueco-cambiar { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+
+.tab-elegir-sheet { max-width: 620px; }
+.tab-elegir-grid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.tab-elegir-j { width: 100%; display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.tab-elegir-j.on { border-color: var(--ink); background: var(--paper-deep); box-shadow: 3px 3px 0 var(--ink); }
+.tab-elegir-j .ficha-n { font-weight: 700; font-size: 0.85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-elegir-nota { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--orange-ink); }
+.tab-elegir-pie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tab-elegir-pie .btn { margin: 0; }
+
+/* Fichas del color del avatar (solo si se ha elegido jugador); ganan a los temas */
+#cuatro-root[style*="--c-p1"] .c4-disc.p1, #tres-root[style*="--c-p1"] .tab-dot.p1, #cuatro-root[style*="--c-p1"] .tab-dot.p1 {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c-p1) 55%, white), var(--c-p1) 55%, color-mix(in srgb, var(--c-p1) 70%, black)) !important;
+}
+#cuatro-root[style*="--c-p2"] .c4-disc.p2, #tres-root[style*="--c-p2"] .tab-dot.p2, #cuatro-root[style*="--c-p2"] .tab-dot.p2 {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c-p2) 55%, white), var(--c-p2) 55%, color-mix(in srgb, var(--c-p2) 70%, black)) !important;
+}
+#tres-root[style*="--c-p1"] .t3-mark.p1 { color: var(--c-p1) !important; }
+#tres-root[style*="--c-p2"] .t3-mark.p2 { color: var(--c-p2) !important; }
+.tab-player .ficha-s { flex: none; }
+
