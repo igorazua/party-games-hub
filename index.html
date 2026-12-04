@@ -106,7 +106,8 @@
         <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
         <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> En grupo</button>
         <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')"><svg class="ico" aria-hidden="true"><use href="#i-two"/></svg> Para dos</button>
-        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Solo</button>
+        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Solo</button>
+        <button class="hub-chip" data-filter="mesa" onclick="App.setFilter('mesa')"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> En la mesa</button>
       </div>
       </div>
       <p class="hub-filter-hint" id="hub-filter-hint"></p>
@@ -285,6 +286,19 @@
             <div class="game-badges">
               <span class="badge">1 jugador</span>
               <span class="badge">Series sin fin</span>
+            </div>
+          </div>
+        </div>
+        <!-- 14. Equipos y quién empieza -->
+        <div class="game-item equipos" data-cats="mesa grupo" onclick="App.openGame('equipos')">
+          <img class="game-cover" src="assets/juegos/equipos.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
+          <div class="game-icon-box" aria-hidden="true"><img src="assets/juegos/ico/equipos.webp" width="128" height="128" alt="" decoding="async"></div>
+          <div class="game-info">
+            <div class="game-title">Equipos y quién empieza</div>
+            <div class="game-desc">Reparte equipos al azar, saca quién empieza con una ruleta, ordena los turnos y tira el dado o la moneda.</div>
+            <div class="game-badges">
+              <span class="badge">2–12 jugadores</span>
+              <span class="badge">Para cualquier juego de mesa</span>
             </div>
           </div>
         </div>
@@ -890,6 +904,7 @@
 
     <section id="view-cuatro" class="view"><div id="cuatro-root"></div></section>
     <section id="view-tres" class="view"><div id="tres-root"></div></section>
+    <section id="view-equipos" class="view"><div id="equipos-root"></div></section>
 
     <!-- MODAL DE REGLAS -->
     <div id="modal-rules" class="modal-overlay">
@@ -963,6 +978,7 @@
   <script src="data.js"></script>
   <script src="logic.js"></script>
   <script src="tablero.js"></script>
+  <script src="equipos.js"></script>
   <script src="app.js"></script>
   <script src="liga.js"></script>
   <script>

@@ -62,7 +62,7 @@
       { key: "size", label: "Preguntas por partida", radio: "logic-size", options: [opt(10, "10"), opt(15, "15"), opt(20, "20")], def: 10 },
       TIMER("Reloj para cada pregunta", [[20, "20 s"], [30, "30 s"], [60, "1 min"]])
     ],
-    cuatro: [], tres: []
+    cuatro: [], tres: [], equipos: []
   };
 
   // Consejos para jugar mejor (en la ayuda de cada juego)
@@ -129,6 +129,11 @@
       "Juega por el centro: una ficha en la columna del medio participa en más líneas.",
       "Busca amenazas dobles: dos huecos donde ganarías a la vez.",
       "Cuidado con la fila de debajo: a veces tu jugada le prepara la victoria al rival."
+    ],
+    equipos: [
+      "En «Equipos», toca a alguien para pasarlo al equipo siguiente si queréis cambiar a mano el reparto.",
+      "El último reparto se guarda en este móvil para otros juegos de equipos.",
+      "«Por parejas» deja un grupo de tres si sois impares."
     ],
     tres: [
       "Mira qué ficha vas a perder (parpadea) antes de mover: la cuarta borra la más antigua.",
