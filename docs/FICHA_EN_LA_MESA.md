@@ -1,6 +1,6 @@
 # Ficha: «En la mesa» (v1, 4/12/2026)
 
-Estado: **pendiente de que Igor la apruebe.** No se programa nada hasta entonces. Las decisiones abiertas van marcadas con ⚑ y tienen una propuesta.
+Estado: **aprobada por Igor el 4/12/2026, con todas las propuestas.** Las decisiones marcadas con ⚑ quedan como dice su propuesta: de 2 a 4 equipos; Dibujar con la variante «Todos contra todos» como opción; Mímica sin bonus por rapidez (+1 siempre); en Prohibido, decir una prohibida resta 1 al equipo que describe; Equipos con dado y moneda; nombres «Dibujar», «Mímica», «Prohibido» y «Equipos y quién empieza».
 
 ## Qué es
 
