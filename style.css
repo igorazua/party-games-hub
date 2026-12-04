@@ -3086,3 +3086,40 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 }
 #view-hub .game-icon-box::before { display: none; }
 #view-hub .game-icon-box img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* 4 en raya y 3 en raya infinito en el ordenador: el tablero grande a la izquierda,
+   marcador, turno y botones a su lado. En móvil no cambia nada. */
+@media (min-width: 1000px) {
+  #cuatro-root:has(.c4-board),
+  #tres-root:has(.t3-board) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    column-gap: 40px; align-items: start; align-content: start;
+  }
+  #cuatro-root .c4-board,
+  #tres-root .t3-board { grid-column: 1; grid-row: 1 / span 6; align-self: start; justify-self: center; margin: 0; }
+  #cuatro-root .tab-score,
+  #tres-root .tab-score { grid-column: 2; grid-row: 1; flex-direction: column; align-items: stretch; margin-bottom: 4px; }
+  #cuatro-root .tab-status,
+  #tres-root .tab-status { grid-column: 2; grid-row: 2; text-align: left; font-size: 1.35rem; margin: 10px 0 14px; }
+  #cuatro-root .tab-actions,
+  #tres-root .tab-actions { grid-column: 2; grid-row: 3; margin-top: 0; }
+  #cuatro-root .tab-link:nth-of-type(1),
+  #tres-root .tab-link:nth-of-type(1) { grid-column: 2; grid-row: 4; margin: 10px 0 0; justify-self: start; }
+  #cuatro-root .tab-link:nth-of-type(2),
+  #tres-root .tab-link:nth-of-type(2) { grid-column: 2; grid-row: 5; margin: 0; justify-self: start; }
+  #cuatro-root .tab-player.p2,
+  #tres-root .tab-player.p2 { flex-direction: row; text-align: left; }
+  #cuatro-root .tab-draws:empty,
+  #tres-root .tab-draws:empty { display: none; }
+  #cuatro-root .tab-draws,
+  #tres-root .tab-draws { text-align: left; min-width: 0; }
+
+  /* Tablero: cabe entero en la pantalla (cabecera con ilustración incluida) sin bajar la página */
+  body[data-en] #cuatro-root .c4-board { width: min(100%, 780px, calc((100dvh - 270px) * 7 / 6)); }
+  body[data-en] #tres-root .t3-board {
+    width: min(100%, 680px, calc(100dvh - 270px)); aspect-ratio: 1; gap: 10px;
+    container-type: inline-size;
+  }
+  body[data-en] #tres-root .t3-cell { font-size: clamp(3rem, 22cqw, 9rem); }
+}

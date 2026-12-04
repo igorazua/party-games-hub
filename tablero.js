@@ -77,8 +77,8 @@ const Tablero = {
         <p class="tab-intro">${intro}</p>
         <label class="tab-label">¿Cómo jugáis?</label>
         <div class="tab-chips">
-          ${chip("mode", "dos", "👥 Dos jugadores")}
-          ${chip("mode", "cpu", "📱 Contra el móvil")}
+          ${chip("mode", "dos", "Dos jugadores")}
+          ${chip("mode", "cpu", "Contra el móvil")}
         </div>
         ${opts.mode === "cpu" ? `
           <label class="tab-label">Nivel del móvil</label>
@@ -348,10 +348,10 @@ const Cuatro = {
     const n = this.names();
     if (this.over && this.winCells) {
       const w = this.grid[this.winCells[0][0]][this.winCells[0][1]];
-      return this.opts.mode === "cpu" ? (w === 1 ? "🎉 ¡Has ganado!" : "📱 Gana el móvil") : `🎉 ¡Gana ${n[w]}!`;
+      return this.opts.mode === "cpu" ? (w === 1 ? "¡Has ganado!" : "Gana el móvil") : `¡Gana ${n[w]}!`;
     }
-    if (this.over) return "🤝 Empate: tablero lleno";
-    if (this.thinking) return "📱 El móvil está pensando…";
+    if (this.over) return "Empate: tablero lleno";
+    if (this.thinking) return "El móvil está pensando…";
     return this.opts.mode === "cpu" ? "Tu turno: toca una columna" : `Turno de ${n[this.turn]}`;
   },
 
@@ -359,7 +359,7 @@ const Cuatro = {
     const root = document.getElementById("cuatro-root");
     if (!root) return;
     if (!this.playing) {
-      root.innerHTML = Tablero.setupHtml("Cuatro", "🔴 4 en raya",
+      root.innerHTML = Tablero.setupHtml("Cuatro", "4 en raya",
         "Dejad caer las fichas por turnos. Gana quien junte cuatro seguidas en horizontal, vertical o diagonal.", this.opts,
         { 1: "Fichas azules (empiezan)", 2: "Fichas naranjas", color: { 1: "Azul", 2: "Naranja" } });
       return;
@@ -611,10 +611,10 @@ const Tres = {
     const n = this.names();
     if (this.over && this.winLine) {
       const w = this.board[this.winLine[0]];
-      return this.opts.mode === "cpu" ? (w === 1 ? "🎉 ¡Has ganado!" : "📱 Gana el móvil") : `🎉 ¡Gana ${n[w]}!`;
+      return this.opts.mode === "cpu" ? (w === 1 ? "¡Has ganado!" : "Gana el móvil") : `¡Gana ${n[w]}!`;
     }
-    if (this.over) return "🤝 Tablas acordadas";
-    if (this.thinking) return "📱 El móvil está pensando…";
+    if (this.over) return "Tablas acordadas";
+    if (this.thinking) return "El móvil está pensando…";
     const fading = this.queues[this.turn].length === 3;
     const who = this.opts.mode === "cpu" ? "Tu turno" : `Turno de ${n[this.turn]}`;
     return fading ? `${who} · la ficha que parpadea desaparecerá` : who;
@@ -624,7 +624,7 @@ const Tres = {
     const root = document.getElementById("tres-root");
     if (!root) return;
     if (!this.playing) {
-      root.innerHTML = Tablero.setupHtml("Tres", "♾️ 3 en raya infinito",
+      root.innerHTML = Tablero.setupHtml("Tres", "3 en raya infinito",
         "Cada uno tiene solo 3 fichas. Cuando pones la cuarta, desaparece la más antigua. Así nunca hay empate: gana quien haga tres en raya.", this.opts,
         { 1: "Equis (empieza)", 2: "Círculo", color: { 1: "Equis", 2: "Círculo" } });
       return;
