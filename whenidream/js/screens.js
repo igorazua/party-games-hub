@@ -147,7 +147,7 @@ function renderHomeScreen() {
 
     app.innerHTML = `
         <div class="screen">
-            <h1 class="gradient-text">🌙 ${t('app.title')}</h1>
+            <h1 class="gradient-text">${t('app.title')}</h1>
             <p class="text-muted mb-xl">${t('app.subtitle')}</p>
             
             <div class="btn-group">
@@ -490,15 +490,15 @@ function renderDreamerAnnouncement() {
             const canChange = dreamerIndex !== -1 && dreamerIndex < gameState.players.length - 1;
             return canChange ? `
                         <button class="btn btn-secondary btn-small" onclick="showChangeDreamerModal()" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
-                            🔄 ${t('buttons.changeDreamer')}
+                             ${t('buttons.changeDreamer')}
                         </button>
                     ` : '';
         })()}
                 <button class="btn btn-secondary btn-small" onclick="skipDreamerTurn()" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
-                    ⏭ ${t('buttons.skipTurn')}
+                    » ${t('buttons.skipTurn')}
                 </button>
                 <button class="btn btn-secondary btn-small" onclick="showTipsModal('dreamer')" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
-                    💡 ${t('buttons.tips').replace(/💡|📖/g, '').trim()}
+                    ${t('buttons.tips')}
                 </button>
             </div>
         </div>
@@ -550,7 +550,7 @@ function showChangeDreamerModal() {
     modal.className = 'modal-overlay';
     modal.innerHTML = `
         <div class="modal" style="max-width: 450px; text-align: center; padding: 2.5rem; border-radius: 20px; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-            <div style="font-size: 3.5rem; margin-bottom: 0.5rem; animation: float 3s ease-in-out infinite;">💤</div>
+            <div style="font-size: 3.5rem; margin-bottom: 0.5rem; animation: float 3s ease-in-out infinite;">☾</div>
             <h3 class="mb-md" style="font-size: 1.8rem; color: #2d3748;">${t('screens.changeDreamer.title')}</h3>
             <p class="text-muted mb-lg" style="font-size: 1.1rem; line-height: 1.5;">${t('screens.changeDreamer.instructions', { name: `<strong style="color: ${dreamer.color}">${dreamer.name}</strong>` })}</p>
             
@@ -665,7 +665,7 @@ function renderRoleRevealScreen() {
             <div class="reveal-actions" style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 320px; margin: 0 auto; gap: 0.8rem; padding-bottom: 2rem;">
                 ${isLast ? `
                     <button class="btn btn-gold btn-large" onclick="safeNavigate(() => navigateTo('dreamPrep'))" style="width: 100%; border-radius: 50px; justify-content: center;">
-                        ¡COMENZAR RONDA! 🌙
+                        ¡COMENZAR RONDA! 
                     </button>
                 ` : `
                     <button class="btn btn-primary btn-large" onclick="nextRoleGroup()" style="width: 100%; border-radius: 50px; justify-content: center;">
@@ -680,7 +680,7 @@ function renderRoleRevealScreen() {
                         </button>
                     ` : ''}
                     <button class="btn btn-secondary" onclick="showTipsModal('spirits')" style="flex: 1; border-radius: 50px; font-size: 0.9rem; justify-content: center; min-width: 0;">
-                        💡 Consejos
+                         Consejos
                     </button>
                 </div>
             </div>
@@ -773,7 +773,7 @@ function renderRolesOverviewScreen() {
             
             <div class="btn-group">
                 <button class="btn btn-secondary" onclick="showTipsModal()">
-                    📖 ${t('buttons.tips')}
+                     ${t('buttons.tips')}
                 </button>
                 <button class="btn btn-gold" onclick="navigateTo('dreamPrep')">
                     ${t('buttons.back')}
@@ -814,10 +814,10 @@ function renderDreamScreen() {
             </div>
 
             ${timeUp ? '' : `
-            <button id="pauseBtn" class="btn btn-secondary btn-small dream2-pause" onclick="toggleTimer()">⏸ ${t('buttons.pause')}</button>`}
+            <button id="pauseBtn" class="btn btn-secondary btn-small dream2-pause" onclick="toggleTimer()">${t('buttons.pause')}</button>`}
 
             <div class="dream2-card" id="wordCard">
-                ${timeUp ? `<div class="dream2-banner">⏰ ${t('screens.dream.lastWord')}</div>` : ''}
+                ${timeUp ? `<div class="dream2-banner">${t('screens.dream.lastWord')}</div>` : ''}
                 <div class="dream2-word" id="wordDisplay">${round.currentWord || '…'}</div>
                 <div class="dream2-number" id="wordNumber">#${round.log.length + 1}</div>
                 <div id="pausedOverlay" class="dream2-paused" style="display:none;">${t('screens.dream.paused')}</div>
@@ -834,7 +834,7 @@ function renderDreamScreen() {
                     <span class="big">✓</span><span class="lbl">${t('screens.dream.markCorrect')}</span>
                 </button>
                 <button class="dream2-btn skip" onclick="handleSkip()" aria-label="${t('screens.dream.markSkip')}">
-                    <span class="big">⏭</span><span class="lbl">${t('screens.dream.markSkip')}</span>
+                    <span class="big">»</span><span class="lbl">${t('screens.dream.markSkip')}</span>
                 </button>
                 <button class="dream2-btn wrong" onclick="handleWrong()" aria-label="${t('screens.dream.markWrong')}">
                     <span class="big">✗</span><span class="lbl">${t('screens.dream.markWrong')}</span>
@@ -862,7 +862,7 @@ function renderDreamScreen() {
 function undoLabelText(round) {
     const last = round.log[round.log.length - 1];
     if (!last) return t('buttons.undo');
-    const icon = last.result === 'correct' ? '✓' : last.result === 'wrong' ? '✗' : '⏭';
+    const icon = last.result === 'correct' ? '✓' : last.result === 'wrong' ? '✗' : '»';
     return `${t('buttons.undo')}: ${icon} ${last.word}`;
 }
 
@@ -1027,7 +1027,7 @@ function updatePauseUI() {
         }
     } else {
         // Running state
-        btn.innerHTML = '⏸ ' + t('buttons.pause'); // "PAUSAR"
+        btn.innerHTML = t('buttons.pause'); // "PAUSAR"
         btn.className = 'btn btn-secondary btn-small dream2-pause';
         btn.style.backgroundColor = '';
         btn.style.borderColor = '';
@@ -1049,7 +1049,7 @@ function finishEarly() {
 function endGame() {
     showConfirmModal(
         'Finalizar Partida',
-        '⚠️ ¿Seguro que quieres FINALIZAR LA PARTIDA?\nSe mostrarán los resultados actuales.',
+        '¿Seguro que quieres FINALIZAR LA PARTIDA?\nSe mostrarán los resultados actuales.',
         () => {
             resetTimer();
             safeNavigate(() => navigateTo('results'));
@@ -1060,7 +1060,7 @@ function endGame() {
 function restartGame() {
     showConfirmModal(
         'Reiniciar Partida',
-        '⚠️ ¿Seguro que quieres REINICIAR LA PARTIDA?\nSe perderá el progreso actual.',
+        '¿Seguro que quieres REINICIAR LA PARTIDA?\nSe perderá el progreso actual.',
         () => {
             resetTimer();
             safeNavigate(() => navigateTo('config'));
@@ -1250,7 +1250,7 @@ function renderRecallRows(round) {
             return `
                 <li class="recall2-row edit ${entry.result}">
                     <span class="recall2-word">${word}</span>
-                    <span class="recall2-opts">${opt('correct', '✓')}${opt('skip', '⏭')}${opt('wrong', '✗')}</span>
+                    <span class="recall2-opts">${opt('correct', '✓')}${opt('skip', '»')}${opt('wrong', '✗')}</span>
                 </li>`;
         }
         if (entry.result === 'correct') {
@@ -1266,7 +1266,7 @@ function renderRecallRows(round) {
             <li class="recall2-row ${entry.result} muted">
                 <span class="recall2-check"></span>
                 <span class="recall2-word">${word}</span>
-                <span class="recall2-badge ${entry.result}">${entry.result === 'wrong' ? '✗' : '⏭'}</span>
+                <span class="recall2-badge ${entry.result}">${entry.result === 'wrong' ? '✗' : '»'}</span>
             </li>`;
     }).join('');
 }
@@ -1483,7 +1483,7 @@ function renderGlobalRankingScreen() {
     const ranking = getPlayerRanking();
 
     const rankingRows = ranking.map((p, index) => {
-        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+        const medal = `${index + 1}º`;
         const rowClass = index === 0 ? 'winner-row' : '';
         // Use a safe background color
         const bgColor = index === 0 ? 'rgba(246, 211, 101, 0.15)' : 'transparent';
@@ -1537,7 +1537,7 @@ function renderResultsScreen() {
 
     // Generate simple table rows for all players
     const rankingRows = ranking.map((p, index) => {
-        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+        const medal = `${index + 1}º`;
         const rowClass = index === 0 ? 'winner-row' : '';
         return `
             <div class="rank-row ${rowClass}" style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem;">
@@ -1795,11 +1795,11 @@ function showGameMenu() {
                 
                 <div class="menu-actions-grid" style="display: grid; gap: 0.8rem;">
                     <button class="btn btn-secondary w-100" onclick="closeModal(); showRolesModal()" style="justify-content: center;">
-                        <span>🎭 ${t('buttons.viewRoles').replace('👁️ ', '').replace('👁 ', '')}</span>
+                        <span>${t('buttons.viewRoles')}</span>
                     </button>
                     
                     <button class="btn btn-secondary w-100" onclick="menuRestartRound()" style="justify-content: center;">
-                        <span>🔄 ${t('buttons.restartRound').replace('🔄 ', '')}</span>
+                        <span>${t('buttons.restartRound')}</span>
                     </button>
                     
                      <button class="btn btn-secondary w-100" onclick="closeModal(); confirmFinishEarly(true)" style="justify-content: center;">
@@ -1814,11 +1814,11 @@ function showGameMenu() {
                 
                 <div style="display: grid; gap: 0.8rem;">
                     <button class="btn btn-secondary w-100" onclick="closeModal(); showEditPlayersModal(true)" style="justify-content: center;">
-                        <span>👥 ${t('buttons.editPlayers').replace('👥 ', '')}</span>
+                        <span>${t('buttons.editPlayers')}</span>
                     </button>
 
                     <button class="btn btn-gold w-100" onclick="closeModal(); showGlobalConfigModal()" style="justify-content: center;">
-                        ⚙️ ${t('buttons.gameSettings').replace('⚙️ ', '')}
+                        ${t('buttons.gameSettings')}
                     </button>
                 </div>
             </div>
@@ -1833,7 +1833,7 @@ function showGameMenu() {
             <!-- Game Control -->
              <div class="menu-footer text-center mt-xl">
                  <button class="btn btn-danger w-100" onclick="menuEndGame()" style="justify-content: center; opacity: 0.9;">
-                    🚫 Finalizar Partida
+                     Finalizar Partida
                 </button>
              </div>
         </div>
@@ -2036,7 +2036,7 @@ function renderResumeGameScreen() {
             <h1 class="gradient-text">${t('screens.resume.title')}</h1>
             
             <div class="card mb-lg" style="padding: 3rem;">
-                <div style="font-size: 4rem; margin-bottom: 1rem;">💾</div>
+                
                 <h3 class="mb-md">${t('screens.resume.subtitle')}</h3>
                 <p class="text-muted">${t('screens.resume.description')}</p>
             </div>
@@ -2156,7 +2156,7 @@ function showRulesModal() {
 function getRulesGoal() {
     const rules = getLocalizedRules();
     return `
-        <h3 class="mb-sm">${rules.goal?.title || '🎯 Objetivo del Juego'}</h3>
+        <h3 class="mb-sm">${rules.goal?.title || 'Objetivo del Juego'}</h3>
         <p>${rules.goal?.p1 || ''}</p>
         <p class="mt-md">${rules.goal?.p2 || ''}</p>
         <p class="mt-md">${rules.goal?.p3 || ''}</p>
@@ -2167,25 +2167,25 @@ function getRulesGoal() {
 function getRulesRoles() {
     const rules = getLocalizedRules();
     return `
-        <h3 class="mb-sm">${rules.roles?.title || '🎭 Los Roles'}</h3>
+        <h3 class="mb-sm">${rules.roles?.title || 'Los Roles'}</h3>
         
         <div class="card mb-md">
-            <h4>${rules.roles?.dreamer?.title || '💤 Soñador (Dreamer)'}</h4>
+            <h4>${rules.roles?.dreamer?.title || 'Soñador (Dreamer)'}</h4>
             <p>${rules.roles?.dreamer?.desc || ''}</p>
         </div>
         
         <div class="card mb-md">
-            <h4>${rules.roles?.fairy?.title || '🧚 Hada (Fairy Spirit)'}</h4>
+            <h4>${rules.roles?.fairy?.title || 'Hada (Fairy Spirit)'}</h4>
             <p>${rules.roles?.fairy?.desc || ''}</p>
         </div>
         
         <div class="card mb-md">
-            <h4>${rules.roles?.imp?.title || '👹 Duende (Imp Spirit)'}</h4>
+            <h4>${rules.roles?.imp?.title || 'Duende (Imp Spirit)'}</h4>
             <p>${rules.roles?.imp?.desc || ''}</p>
         </div>
         
         <div class="card">
-            <h4>${rules.roles?.trickster?.title || '🎭 Embaucador (Trickster Spirit)'}</h4>
+            <h4>${rules.roles?.trickster?.title || 'Embaucador (Trickster Spirit)'}</h4>
             <p>${rules.roles?.trickster?.desc || ''}</p>
         </div>
     `;
@@ -2194,7 +2194,7 @@ function getRulesRoles() {
 function getRulesRound() {
     const rules = getLocalizedRules();
     return `
-        <h3 class="mb-sm">${rules.round?.title || '🎮 Cómo se Juega un Turno'}</h3>
+        <h3 class="mb-sm">${rules.round?.title || 'Cómo se Juega un Turno'}</h3>
         <ol style="margin-left: 1.5rem;">
             ${(rules.round?.steps || []).map(step => `<li class="mb-sm">${step}</li>`).join('')}
         </ol>
@@ -2204,26 +2204,26 @@ function getRulesRound() {
 function getRulesScoring() {
     const rules = getLocalizedRules();
     return `
-        <h3 class="mb-sm">${rules.scoring?.title || '🏆 Sistema de Puntuación'}</h3>
+        <h3 class="mb-sm">${rules.scoring?.title || 'Sistema de Puntuación'}</h3>
         
         <div class="card mb-md">
-            <h4>${rules.scoring?.dreamer?.title || '💤 Soñador'}</h4>
+            <h4>${rules.scoring?.dreamer?.title || 'Soñador'}</h4>
             <p>${rules.scoring?.dreamer?.p1 || ''}</p>
             <p>${rules.scoring?.dreamer?.p2 || ''}</p>
         </div>
         
         <div class="card mb-md">
-            <h4>${rules.scoring?.fairy?.title || '🧚 Hada'}</h4>
+            <h4>${rules.scoring?.fairy?.title || 'Hada'}</h4>
             <p>${rules.scoring?.fairy?.desc || ''}</p>
         </div>
         
         <div class="card mb-md">
-            <h4>${rules.scoring?.imp?.title || '👹 Duende'}</h4>
+            <h4>${rules.scoring?.imp?.title || 'Duende'}</h4>
             <p>${rules.scoring?.imp?.desc || ''}</p>
         </div>
         
         <div class="card">
-            <h4>${rules.scoring?.trickster?.title || '🎭 Embaucador'}</h4>
+            <h4>${rules.scoring?.trickster?.title || 'Embaucador'}</h4>
             <p>${rules.scoring?.trickster?.desc || ''}</p>
             <ul>
                 ${(rules.scoring?.trickster?.rules || []).map(rule => `<li>${rule}</li>`).join('')}
@@ -2251,7 +2251,7 @@ function showEditPlayersModal(fromMenu = false) {
                 </div>
                 
                 <p class="text-muted text-sm mb-lg" style="font-style: italic; background: #ebf8ff; padding: 0.5rem; border-radius: 4px; border-left: 3px solid #3182ce;">
-                    ℹ️ ${t('modals.editPlayers.deferredNotice') || 'Los cambios se aplicarán al comenzar la próxima ronda.'}
+                     ${t('modals.editPlayers.deferredNotice') || 'Los cambios se aplicarán al comenzar la próxima ronda.'}
                 </p>
                 
                 <div class="add-player-form mb-lg">
@@ -2298,8 +2298,8 @@ function updateEditPlayerListUI() {
                     ${isPendingRemoval ? `<span class="badge badge-danger" style="font-size: 0.6rem; margin-left: 0.5rem;">${t('modals.editPlayers.toRemove') || 'POR ELIMINAR'}</span>` : ''}
                 </span>
                 ${isPendingRemoval ?
-                `<button class="btn-icon" onclick="cancelRemovalUI(${p.id})" style="font-size: 1rem; cursor: pointer; border: none; background: none;">↩️</button>` :
-                `<button class="btn-icon" onclick="removePlayerMidGameUI(${i})" style="color: var(--danger); font-size: 1.2rem; cursor: pointer; border: none; background: none;">❌</button>`
+                `<button class="btn-icon" onclick="cancelRemovalUI(${p.id})" style="font-size: 1rem; cursor: pointer; border: none; background: none;">↶</button>` :
+                `<button class="btn-icon" onclick="removePlayerMidGameUI(${i})" style="color: var(--danger); font-size: 1.2rem; cursor: pointer; border: none; background: none;">✕</button>`
             }
             </div>
         `;
@@ -2313,7 +2313,7 @@ function updateEditPlayerListUI() {
                 ${name} 
                 <span class="badge badge-success" style="font-size: 0.6rem; margin-left: 0.5rem;">${t('modals.editPlayers.pending') || 'PENDIENTE'}</span>
             </span>
-            <button class="btn-icon" onclick="cancelAdditionUI(${i})" style="font-size: 1rem; cursor: pointer; border: none; background: none;">❌</button>
+            <button class="btn-icon" onclick="cancelAdditionUI(${i})" style="font-size: 1rem; cursor: pointer; border: none; background: none;">✕</button>
         </div>
     `).join('');
 

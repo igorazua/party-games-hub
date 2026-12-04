@@ -15,10 +15,10 @@ const ROLE_DISTRIBUTION = {
 
 // Role display names
 const ROLE_NAMES = {
-    dreamer: { es: 'Soñador', en: 'Dreamer', icon: '💤' },
-    fairy: { es: 'Hada', en: 'Fairy Spirit', icon: '🧚' },
-    imp: { es: 'Duende', en: 'Imp Spirit', icon: '👹' },
-    trickster: { es: 'Embaucador', en: 'Trickster Spirit', icon: '🎭' }
+    dreamer: { es: 'Soñador', en: 'Dreamer', icon: '☾' },
+    fairy: { es: 'Hada', en: 'Fairy Spirit', icon: '✦' },
+    imp: { es: 'Duende', en: 'Imp Spirit', icon: '▲' },
+    trickster: { es: 'Embaucador', en: 'Trickster Spirit', icon: '◆' }
 };
 
 // Default game state

@@ -691,3 +691,9 @@ body[data-game="tres"] .tab-dot.p2 { background: var(--t-team-b); }
 .jo-gran, .ml-gran, .vt-gran, .jo-palabra strong { color: var(--t-text) !important; }
 .jo-texto, .ml-texto, .vt-texto, .jo-nota, .ml-nota { color: var(--t-text-soft) !important; }
 .jo-pista:active, .jo-carta:active { transform: none; }
+
+/* ===== Sonnet B: portada, tableros ===== */
+#view-hub .game-icon-box {
+  border: var(--t-bw) solid var(--t-edge); background: var(--t-plate);
+  box-shadow: var(--t-shadow-sm);
+}

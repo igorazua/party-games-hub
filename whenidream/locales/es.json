@@ -2,24 +2,24 @@
   "meta": {
     "language": "es",
     "name": "Español",
-    "flag": "🇪🇸"
+    "flag": "ES"
   },
   "app": {
     "title": "When I Dream",
     "subtitle": "El juego de los sueños",
-    "loaded": "🌙 When I Dream - Cargado correctamente",
-    "wordsAvailable": "📚 {count} palabras disponibles",
+    "loaded": "When I Dream - Cargado correctamente",
+    "wordsAvailable": "{count} palabras disponibles",
     "backToHub": "Más juegos de viaje",
     "myProjects": "Mis otros proyectos"
   },
   "buttons": {
-    "newGame": "✨ Nueva Partida",
+    "newGame": "Nueva Partida",
     "continue": "▶ Continuar Partida",
-    "rules": "📖 Reglas",
+    "rules": "Reglas",
     "tips": "Consejos",
     "back": "← Volver",
     "next": "Continuar →",
-    "start": "¡Comenzar! 🎮",
+    "start": "¡Comenzar!",
     "cancel": "Cancelar",
     "accept": "Aceptar",
     "confirm": "Confirmar",
@@ -28,29 +28,29 @@
     "ok": "OK, Entendido",
     "resume": "Reanudar",
     "pause": "Pausar",
-    "pauseTurn": "⏸ Pausar Turno",
+    "pauseTurn": "Pausar Turno",
     "resumeTurn": "▶ Reanudar Turno",
-    "restartRound": "🔄 Reiniciar Ronda",
-    "finishTurn": "⏹ Finalizar Turno",
-    "finishTurnShort": "⏹ Finalizar",
-    "finishGame": "🏁 Finalizar Partida",
-    "newGameShort": "🔄 Nueva Partida",
-    "statistics": "📈 Estadísticas",
-    "pointsDetail": "📊 Detalle Puntos",
-    "scoreboard": "📊 Marcador",
-    "viewRoles": "👁️ Ver Roles",
-    "revealRole": "👁 Revelar Mi Rol",
-    "viewRole": "👁 Ver Rol",
+    "restartRound": "Reiniciar Ronda",
+    "finishTurn": "Finalizar Turno",
+    "finishTurnShort": "Finalizar",
+    "finishGame": "Finalizar Partida",
+    "newGameShort": "Nueva Partida",
+    "statistics": "Estadísticas",
+    "pointsDetail": "Detalle Puntos",
+    "scoreboard": "Marcador",
+    "viewRoles": "Ver Roles",
+    "revealRole": "Revelar Mi Rol",
+    "viewRole": "Ver Rol",
     "nextPlayer": "Siguiente Jugador →",
-    "startRound": "Comenzar Ronda 🌙",
-    "startDream": "💤 Comenzar Sueño",
+    "startRound": "Comenzar Ronda",
+    "startDream": "Comenzar Sueño",
     "seeSecretRoles": "Ver Roles Secretos →",
-    "calculateScore": "✨ Calcular Puntuación",
+    "calculateScore": "Calcular Puntuación",
     "confirmAndContinue": "Confirmar y Seguir →",
-    "editScores": "✏️ Corregir",
-    "editScoresLong": "✏️ Editar Puntuaciones",
-    "viewScoreboard": "📊 Ver Marcador",
-    "editPlayers": "👥 Editar Jugadores",
+    "editScores": "Corregir",
+    "editScoresLong": "Editar Puntuaciones",
+    "viewScoreboard": "Ver Marcador",
+    "editPlayers": "Editar Jugadores",
     "previous": "← Anterior",
     "finishDream": "Finalizar Sueño",
     "skipTurn": "Pasar Turno",
@@ -63,76 +63,76 @@
   },
   "screens": {
     "config": {
-      "title": "⚙️ Configuración",
+      "title": "Configuración",
       "playerCount": "Número de Jugadores",
       "totalRounds": "Rondas Totales",
       "timePerTurn": "Tiempo por Turno (Sueño)",
       "recallTime": "Tiempo de Narración"
     },
     "names": {
-      "title": "👥 Nombres de Jugadores",
-      "playerLabel": "👤 Jugador {number}",
+      "title": "Nombres de Jugadores",
+      "playerLabel": "Jugador {number}",
       "placeholder": "Nombre del jugador {number}",
       "defaultName": "Jugador {number}",
       "errorRequired": "Todos los nombres son obligatorios",
       "errorDuplicate": "Los nombres no pueden repetirse"
     },
     "dreamerAnnouncement": {
-      "title": "🌙 Ronda {number}",
+      "title": "Ronda {number}",
       "subtitle": "El Soñador de esta ronda es:",
       "getReady": "¡Prepárate para soñar!",
       "passDevice": "Ahora pasad el dispositivo a los demás jugadores para que descubran sus",
       "secretRoles": "Roles Secretos",
-      "dreamerWarning": "⚠️ ¡El Soñador NO debe mirar!"
+      "dreamerWarning": "¡El Soñador NO debe mirar!"
     },
     "roleReveal": {
-      "title": "🔒 Revelar Rol",
+      "title": "Revelar Rol",
       "passTo": "Pasa el dispositivo a:",
       "onlyLook": "Que solo mire esta persona",
       "yourRole": "Tu Rol"
     },
     "rolesOverview": {
-      "title": "👁️ Consultar Roles",
+      "title": "Consultar Roles",
       "subtitle": "Elige un jugador para ver su rol en privado"
     },
     "checkSingleRole": {
-      "title": "🔒 Seguridad",
+      "title": "Seguridad",
       "passTo": "Pasa el dispositivo a:",
       "noOneWatch": "¡Nadie más debe mirar!",
       "roleOf": "Rol de"
     },
     "dreamPrep": {
-      "title": "🌙 Ronda {number}",
+      "title": "Ronda {number}",
       "dreamerIs": "El Soñador es:",
-      "dreamerWarning": "⚠️ El Soñador debe cerrar los ojos o vendarse"
+      "dreamerWarning": "El Soñador debe cerrar los ojos o vendarse"
     },
     "dream": {
       "hits": "Aciertos",
       "misses": "Fallos",
       "timeUp": "¡Tiempo agotado!",
       "decideLastWord": "Decide sobre la última palabra y pulsa el botón.",
-      "paused": "⏸ PAUSA",
+      "paused": "PAUSA",
       "markCorrect": "Acertada",
       "markSkip": "Pasar",
       "markWrong": "Fallada",
       "lastWord": "¡TIEMPO! Última palabra"
     },
     "recall": {
-      "title": "💭 Fase de Narración",
+      "title": "Fase de Narración",
       "instructions": "El Soñador debe contar su sueño (\"He soñado que...\").",
       "markWords": "Marca las palabras que logre incluir en su historia:",
       "remembered": "Recordadas: {count} / {total}",
-      "timerLabel": "⏱️ Tiempo de Narración:",
+      "timerLabel": "Tiempo de Narración:",
       "wrongWords": "Palabras Falladas (Duende)",
       "none": "Ninguna",
       "tapHelp": "El soñador cuenta su sueño. Toca ☆ las palabras acertadas que recuerde. Las grises son las falladas o pasadas, para que veáis todo el sueño.",
-      "editHelp": "Corrige cualquier palabra mal marcada: ✓ acertada, ⏭ pasada, ✗ fallada."
+      "editHelp": "Corrige cualquier palabra mal marcada: ✓ acertada,  pasada, ✗ fallada."
     },
     "scoring": {
-      "title": "🏆 Resultados Ronda {number}",
+      "title": "Resultados Ronda {number}",
       "hits": "Aciertos",
       "misses": "Fallos",
-      "perfectBalance": "⚖️ ¡Equilibrio Perfecto! (Embaucador feliz)",
+      "perfectBalance": "¡Equilibrio Perfecto! (Embaucador feliz)",
       "noBalance": "Diferencia: {diff} (Sin equilibrio)",
       "scores": "Puntuaciones",
       "summaryHits": "Aciertos",
@@ -141,7 +141,7 @@
       "summaryRemembered": "Recordadas"
     },
     "globalRanking": {
-      "title": "📊 Clasificación Global"
+      "title": "Clasificación Global"
     },
     "results": {
       "titleTie": "¡Empate!",
@@ -156,7 +156,7 @@
       "subtitle": "Partida Encontrada",
       "description": "Tienes una partida en curso guardada. ¿Quieres continuar?",
       "resumeBtn": "▶ Continuar con la partida anterior",
-      "homeBtn": "🏠 Ir al Inicio"
+      "homeBtn": "Ir al Inicio"
     },
     "changeDreamer": {
       "title": "Cambiar Soñador",
@@ -170,7 +170,7 @@
   },
   "modals": {
     "pause": {
-      "title": "⏸️ Turno Pausado",
+      "title": "Turno Pausado",
       "message": "El temporizador está pausado"
     },
     "confirmRestart": {
@@ -183,11 +183,11 @@
     },
     "confirmFinishGame": {
       "title": "Finalizar Partida",
-      "message": "⚠️ ¿Seguro que quieres FINALIZAR LA PARTIDA?\nSe mostrarán los resultados actuales."
+      "message": "¿Seguro que quieres FINALIZAR LA PARTIDA?\nSe mostrarán los resultados actuales."
     },
     "confirmRestartGame": {
       "title": "Reiniciar Partida",
-      "message": "⚠️ ¿Seguro que quieres REINICIAR LA PARTIDA?\nSe perderá el progreso actual."
+      "message": "¿Seguro que quieres REINICIAR LA PARTIDA?\nSe perderá el progreso actual."
     },
     "confirmEndGame": {
       "title": "¿Finalizar Partida?",
@@ -202,7 +202,7 @@
       "message": "Si vas al inicio, PERDERÁS la partida guardada actual. ¿Estás seguro?"
     },
     "gameMenu": {
-      "title": "⚙️ Menú de Juego",
+      "title": "Menú de Juego",
       "quickConfig": "Configuración Rápida",
       "timerLabel": "Tiempo por Turno (segundos)",
       "timerHint": "Cambiará para la próxima ronda",
@@ -214,14 +214,14 @@
       "config": "Configuración Global"
     },
     "stats": {
-      "title": "📈 Estadísticas de la Partida",
+      "title": "Estadísticas de la Partida",
       "rounds": "Rondas",
       "words": "Palabras",
       "hits": "Aciertos",
       "accuracy": "Precisión"
     },
     "scoreboard": {
-      "title": "📊 Marcador",
+      "title": "Marcador",
       "subtitle": "Puntuación por ronda y rol",
       "player": "Jugador",
       "total": "Total",
@@ -229,10 +229,10 @@
       "manualCorrection": "Corrección Manual"
     },
     "editScores": {
-      "title": "✏️ Corregir Puntos"
+      "title": "Corregir Puntos"
     },
     "editPlayers": {
-      "title": "👥 Editar Jugadores",
+      "title": "Editar Jugadores",
       "addPlaceholder": "Nombre del nuevo jugador",
       "minPlayersError": "No se pueden eliminar más jugadores (mínimo 4)",
       "maxPlayersError": "Máximo 10 jugadores",
@@ -241,7 +241,7 @@
       "pending": "PENDIENTE"
     },
     "rules": {
-      "title": "📖 Reglas del Juego",
+      "title": "Reglas del Juego",
       "tabs": {
         "goal": "Objetivo",
         "roles": "Roles",
@@ -250,38 +250,38 @@
       }
     },
     "tips": {
-      "title": "💡 Trucos y Consejos"
+      "title": "Trucos y Consejos"
     }
   },
   "rules": {
     "goal": {
-      "title": "🎯 Objetivo del Juego",
+      "title": "Objetivo del Juego",
       "p1": "El juego se divide en dos fases principales: la <strong>Fase de Sueño</strong> y la <strong>Fase Narrativa</strong>.",
       "p2": "Cada ronda, un jugador es el <strong>Soñador</strong> y debe adivinar palabras con los ojos cerrados basándose en las pistas de los demás \"Espíritus del Sueño\".",
       "p3": "<strong>¡Pero cuidado!</strong> No todos los jugadores están de tu lado. Algunos darán <strong>pistas verdaderas</strong> (las Hadas) para ayudarte a acertar, mientras que otros darán <strong>pistas engañosas</strong> (los Duendes) para confundirte. El Embaucador cambiará de bando según le convenga para mantener el equilibrio.",
       "p4": "El objetivo NO es solo adivinar, sino <strong>recordar</strong>. Al final de la ronda, el Soñador debe contar su sueño (\"He soñado que...\") mencionando todas las palabras que adivinó correctamente. ¡Solo las que recuerde e incluya en su historia le darán puntos!"
     },
     "roles": {
-      "title": "🎭 Los Roles",
+      "title": "Los Roles",
       "dreamer": {
-        "title": "💤 Soñador (Dreamer)",
+        "title": "Soñador (Dreamer)",
         "desc": "Debe adivinar palabras e hilar una historia final con ellas."
       },
       "fairy": {
-        "title": "🧚 Hada (Fairy Spirit)",
+        "title": "Hada (Fairy Spirit)",
         "desc": "Quiere que el Soñador acierte. Da pistas verdaderas y útiles."
       },
       "imp": {
-        "title": "👹 Duende (Imp Spirit)",
+        "title": "Duende (Imp Spirit)",
         "desc": "Quiere que el Soñador falle. Da pistas engañosas que le confundan."
       },
       "trickster": {
-        "title": "🎭 Embaucador (Trickster Spirit)",
+        "title": "Embaucador (Trickster Spirit)",
         "desc": "Quiere equilibrio entre aciertos y fallos. Cambia de bando según convenga para que haya el mismo número de cartas en ambos lados."
       }
     },
     "round": {
-      "title": "🎮 Cómo se Juega un Turno",
+      "title": "Cómo se Juega un Turno",
       "steps": [
         "<strong>Preparación:</strong> El Soñador se tapa los ojos. Los demás reciben roles secretos y ven la primera palabra.",
         "<strong>Orden de Pistas:</strong> Las pistas se dan en <strong>orden de ronda</strong>, siempre siguiendo el mismo orden establecido al inicio. Cada jugador tiene <strong>máximo 10 segundos</strong> para dar su pista (una sola palabra).",
@@ -292,22 +292,22 @@
       ]
     },
     "scoring": {
-      "title": "🏆 Sistema de Puntuación",
+      "title": "Sistema de Puntuación",
       "dreamer": {
-        "title": "💤 Soñador",
+        "title": "Soñador",
         "p1": "+1 punto por cada palabra acertada que logre <strong>incluir en su relato</strong> final.",
         "p2": "+2 puntos extra si acierta todo el relato (todas las palabras acertadas)."
       },
       "fairy": {
-        "title": "🧚 Hada",
+        "title": "Hada",
         "desc": "+1 punto por cada palabra acertada por el Soñador (independientemente del relato)."
       },
       "imp": {
-        "title": "👹 Duende",
+        "title": "Duende",
         "desc": "+1 punto por cada palabra fallada por el Soñador."
       },
       "trickster": {
-        "title": "🎭 Embaucador",
+        "title": "Embaucador",
         "desc": "Gana puntos si hay <strong>equilibrio</strong> al final de la ronda:",
         "rules": [
           "Si Acertadas == Falladas: Gana 1 punto por cada carta en un montón más 2 puntos de bonificación.",
@@ -320,7 +320,7 @@
   "tips": {
     "dreamer": {
       "title": "Si eres el Soñador",
-      "icon": "💤",
+      "icon": "☾",
       "tips": [
         "No confíes ciegamente en todas las pistas.",
         "Presta atención a si alguien da pistas muy diferentes.",
@@ -331,7 +331,7 @@
     },
     "fairy": {
       "title": "Si eres un Hada",
-      "icon": "🧚",
+      "icon": "✦",
       "tips": [
         "Vuestro objetivo es que el Soñador acierte.",
         "Coopera con los demás para describir la palabra.",
@@ -340,7 +340,7 @@
     },
     "imp": {
       "title": "Si eres un Duende",
-      "icon": "👹",
+      "icon": "▲",
       "tips": [
         "Tu objetivo es que el Soñador falle.",
         "Da pistas que parezcan válidas pero lleven a error (ej: si es 'Manzana', di 'Verde' pensando en Pera).",
@@ -350,7 +350,7 @@
     },
     "trickster": {
       "title": "Si eres un Embaucador",
-      "icon": "🎭",
+      "icon": "◆",
       "tips": [
         "Si hay empate exacto: Sumas un montón + 2 puntos.",
         "Si hay diferencia de 1: Te llevas la puntuación MÁS ALTA.",

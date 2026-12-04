@@ -2319,3 +2319,181 @@ body:has(.dream2) { min-height: 0; overflow: hidden; }
 
 .hub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; margin-top: 1rem; }
 .hub-links .hub-back-link { margin-top: 0; }
+
+/* ========================================
+   Piel Modo Avión: papel crema, tinta y tipografía de la app principal.
+   Va al final para ganar a los degradados y colores de arriba.
+   ======================================== */
+@font-face {
+    font-family: "Fraunces";
+    src: url("../../fonts/fraunces.woff2") format("woff2");
+    font-weight: 400 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Work Sans";
+    src: url("../../fonts/work-sans.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+}
+
+:root {
+    --ink: #2f3a45;
+    --ink-soft: #4a5560;
+    --paper: #fffdf8;
+    --paper-deep: #f6f2e9;
+    --paper-bg: #f2efe8;
+    --line: #ddd6c8;
+    --line-strong: #b5ac9b;
+    --blue: #34506e;
+    --blue-soft: #dceaf5;
+    --orange: #c0603b;
+    --orange-ink: #9a4024;
+    --orange-soft: #fbe1d3;
+    --ok: #3e7d5c;
+    --bad: #9a4024;
+
+    --grad-primary: var(--blue);
+    --grad-gold: var(--orange);
+    --grad-success: var(--ok);
+    --grad-danger: var(--bad);
+    --grad-dreamer: var(--blue);
+
+    --accent-gold: var(--orange);
+    --text-primary: var(--ink);
+    --text-secondary: #5e6874;
+    --bg-page: var(--paper-bg);
+
+    --color-dreamer: #34506e;
+    --color-fairy: #3e7d5c;
+    --color-imp: #9a4024;
+    --color-trickster: #c0603b;
+
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-body: "Work Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    --shadow-card: 0 1px 0 rgba(47, 58, 69, 0.05), 0 8px 18px -8px rgba(47, 58, 69, 0.22);
+    --shadow-glow: none;
+}
+
+body {
+    background-color: var(--paper-bg);
+    background-image: radial-gradient(circle, rgba(47, 58, 69, 0.13) 1px, transparent 1.5px);
+    background-size: 22px 22px;
+    animation: none;
+    color: var(--ink);
+}
+
+h1, h2, h3, h4 { font-weight: 400; color: var(--ink); }
+h3 { color: var(--blue); }
+
+.gradient-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--ink);
+    filter: none;
+}
+
+.player-input-label {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--ink);
+    filter: none;
+}
+
+.card {
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+}
+
+.btn {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    box-shadow: 0 1px 0 rgba(47, 58, 69, 0.06), 0 4px 10px -4px rgba(47, 58, 69, 0.2);
+}
+
+.btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.btn:active { box-shadow: none; }
+
+.btn-primary,
+.btn-primary:hover {
+    background: var(--blue);
+    color: var(--paper);
+    border-color: var(--blue);
+}
+
+.btn-gold,
+.btn-gold:hover {
+    background: var(--orange-soft);
+    color: var(--orange-ink);
+    border-color: #e9bfa6;
+}
+
+.btn-secondary {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1.5px dashed var(--line-strong);
+}
+
+.btn-secondary:hover {
+    background: var(--paper-deep);
+    border-color: var(--ink);
+}
+
+.btn-danger {
+    background: var(--bad);
+    color: #fff;
+    border-color: var(--bad);
+}
+
+.btn-small { border-radius: 999px; }
+
+.form-control {
+    background: var(--paper);
+    border: 1.5px solid var(--line-strong);
+    color: var(--ink);
+}
+
+.form-control:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(52, 80, 110, 0.18);
+}
+
+.timer.warning { color: var(--orange); }
+.timer.danger { color: var(--bad); }
+
+.modal-tab-btn.active {
+    background: var(--blue);
+    color: var(--paper);
+    border-color: var(--blue);
+    box-shadow: none;
+}
+
+.action-btn.wrong { box-shadow: none; }
+.action-btn.skip { background: var(--paper-deep); box-shadow: none; }
+.podium-step.place-2 .podium-bar { background: #d9d3c4; color: var(--ink); box-shadow: none; }
+.podium-step.place-3 .podium-bar { background: var(--orange); color: #fff; box-shadow: none; }
+
+.player-role-icon {
+    font-family: var(--font-display);
+    color: var(--blue);
+}
+
+.role-icon {
+    font-family: var(--font-display);
+    color: var(--ink);
+    line-height: 1;
+}
+
+.settings-btn svg { display: block; margin: auto; }
+
+.paused-content { background: rgba(47, 58, 69, 0.78); }
+.paused-content h1 { font-family: var(--font-display); font-weight: 400; }
+.settings-btn { background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
+.settings-btn:hover { background: var(--paper-deep); }
