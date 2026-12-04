@@ -514,12 +514,13 @@ const App = {
       },
       mostlikely: {
         title: "Reglas: ¿Quién es más probable?",
-        body: `<p><strong>Objetivo:</strong> Risas y confesiones de viaje.</p>
+        body: `<p><strong>Objetivo:</strong> Risas y confesiones de viaje. Hay dos formas de responder.</p>
                <ul>
-                 <li>Se lee la tarjeta en voz alta.</li>
-                 <li>Se pulsa la cuenta atrás: <em>3, 2, 1...</em></li>
-                 <li>Al decir ¡YA!, todos señalan simultáneamente con el dedo al amigo que mejor encaje.</li>
-                 <li>El más votado puede dar explicaciones o tomar un trago según vuestras normas de fiesta.</li>
+                 <li>Se lee la pregunta en voz alta.</li>
+                 <li><strong>Señalando:</strong> se pulsa la cuenta atrás (<em>3, 2, 1...</em>) y al decir ¡YA! todos señalan a la vez con el dedo al amigo que mejor encaje. Si queréis, apuntáis a quién han señalado más.</li>
+                 <li><strong>En secreto:</strong> el móvil pasa de mano en el orden de la mesa. Cada uno toca «Soy yo», elige a alguien (puede elegirse a sí mismo) y tapa su voto. Al final sale el resultado, de más a menos votos, sin decir quién votó a quién.</li>
+                 <li>Si el grupo quiere, «¿Quién votó a quién?» lo revela, con confirmación.</li>
+                 <li>Quien más votos recibe «gana» la pregunta y suma en el resumen de la sesión. En un empate suman todos los empatados.</li>
                </ul>`
       },
       smart10: {
@@ -2459,19 +2460,78 @@ const JustOne = {
 // 6. ¿QUIÉN ES MÁS PROBABLE QUE...?
 // ==========================================
 const MostLikely = {
+  // Dos modos. «senalando»: cuenta atrás y todos señalan a la vez (opcionalmente se apunta quién ganó).
+  // «secreto»: el móvil pasa de mano y cada uno vota en privado.
+  // Fases: pregunta → apuntar | pasar (puerta) → votar (secreto) → … → resultado → quien | resumen
   currentFilter: "all",
   availableDeck: [],
   history: [],
+  current: null,
   countdownInterval: null,
+  fase: "pregunta",
+  ronda: null, // { modo, orden, turno, votos: {votante: elegido}, ganadores: [], cerrada, senalado }
+  victorias: {}, // veces que ha «ganado» cada uno en la sesión
+  eleccion: null, // voto sin guardar de quien tiene el móvil (nunca se guarda en la partida)
+  faseAntes: "pregunta",
+
+  get MODO() { return Ajustes.get("mostlikely", "modo") === "secreto" ? "secreto" : "senalando"; },
+  esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); },
+  pl(n, uno, varios) { return `${n} ${n === 1 ? uno : varios}`; },
+  lista(a) { return a.length > 1 ? `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}` : (a[0] || ""); },
+
+  // Cuenta de votos: de más a menos, los empates en el orden de la mesa
+  recuento(votos, nombres) {
+    const c = {};
+    nombres.forEach(n => { c[n] = 0; });
+    Object.keys(votos).forEach(q => { if (votos[q] in c) c[votos[q]]++; });
+    const orden = nombres.map((n, i) => ({ n, v: c[n], i })).sort((a, b) => b.v - a.v || a.i - b.i);
+    const max = orden.length ? orden[0].v : 0;
+    const ganadores = max > 0 ? orden.filter(x => x.v === max).map(x => x.n) : [];
+    return { orden, max, ganadores };
+  },
+  // «Gana Ana…» o «Empate entre Ana y Luis…»
+  veredicto(ganadores, max) {
+    if (!ganadores.length) return "Nadie ha recibido votos";
+    if (ganadores.length === 1) return `Gana ${ganadores[0]} con ${this.pl(max, "voto", "votos")}`;
+    return `Empate entre ${this.lista(ganadores)} con ${this.pl(max, "voto", "votos")} cada uno`;
+  },
+
+  alCambiarAjustes(key) {
+    if (key === "modo" && (this.fase === "pregunta" || this.fase === "resumen")) this.pintar(true);
+  },
+  // Si cambian los jugadores en mitad de una votación en secreto, se anula esa votación
+  alCambiarJugadores() {
+    if (["pasar", "votar"].includes(this.fase) || (this.ronda && !this.nombresValidos(this.ronda))) {
+      this.ronda = null; this.eleccion = null;
+      this.fase = "pregunta";
+    }
+    this.pintar(true);
+  },
+  nombresValidos(r) { return !r.orden || r.orden.every(n => App.friends.includes(n)); },
 
   init() {
+    this.limpiarCuenta();
     let f = "all", cur = null;
     try { f = localStorage.getItem("mostlikely_filter") || "all"; cur = localStorage.getItem("mostlikely_current"); } catch (e) {}
     this.history = [];
+    this.current = null;
+    this.fase = "pregunta";
+    this.ronda = null;
+    this.eleccion = null;
     this.setFilter(f, true);
     // Se sigue por la última pregunta que salió
     const card = cur && GAMES_DATA.mostlikely.find(c => c.text === cur);
     if (card) this.show(card); else this.nextCard(true);
+  },
+
+  limpiarCuenta() { if (this.countdownInterval) { clearInterval(this.countdownInterval); this.countdownInterval = null; } },
+
+  ir(fase, quieto) {
+    this.limpiarCuenta();
+    this.fase = fase;
+    if (!quieto) window.sound.playClick();
+    this.pintar();
+    App.persist();
   },
 
   setFilter(filter, quiet) {
@@ -2479,34 +2539,35 @@ const MostLikely = {
     if (!quiet) window.sound.playClick();
     this.currentFilter = filter;
     try { localStorage.setItem("mostlikely_filter", filter); } catch (e) {}
-    ["all", "viaje", "amigos", "fiesta"].forEach(f => {
-      const btn = document.getElementById(`filter-${f}`);
-      if (btn) { btn.classList.toggle("on", f === filter); btn.setAttribute("aria-pressed", f === filter); }
-    });
     const all = GAMES_DATA.mostlikely;
     const pool = filter === "all" ? [...all] : all.filter(c => c.cat === filter);
     // Se sacan con pop(): las no vistas van al final
     this.availableDeck = Memo.order("mostlikely", pool, c => c.text).reverse();
-    this.renderSeen();
-    if (!quiet) this.nextCard(true);
+    if (!quiet) this.nextCard(true); else this.pintar(true);
   },
 
-  renderSeen() {
+  setModo(m) {
+    if (m === this.MODO) return;
+    window.sound.playClick();
+    Ajustes.set("mostlikely", "modo", m);
+    this.pintar(true);
+  },
+
+  pool() {
     const all = GAMES_DATA.mostlikely;
-    const pool = this.currentFilter === "all" ? all : all.filter(c => c.cat === this.currentFilter);
-    document.getElementById("mostlikely-seen").textContent =
-      `Vistas ${Memo.count("mostlikely", pool, c => c.text)} de ${pool.length} en este móvil`;
+    return this.currentFilter === "all" ? all : all.filter(c => c.cat === this.currentFilter);
   },
 
   show(card) {
+    this.limpiarCuenta();
     this.current = card;
+    this.ronda = null;
+    this.eleccion = null;
+    this.fase = "pregunta";
     Memo.mark("mostlikely", card.text);
     try { localStorage.setItem("mostlikely_current", card.text); } catch (e) {}
-    const el = document.getElementById("mostlikely-text");
-    el.textContent = card.text.replace(/^¿?quién es más probable que\s*/i, "").replace(/\?$/, "") + "?";
-    el.classList.remove("ml-in"); void el.offsetWidth; el.classList.add("ml-in");
-    document.getElementById("mostlikely-prev").disabled = this.history.length === 0;
-    this.renderSeen();
+    this.pintar();
+    App.persist();
   },
 
   nextCard(quiet) {
@@ -2523,15 +2584,21 @@ const MostLikely = {
     this.show(this.history.pop());
   },
 
+  textoPregunta() {
+    return this.current ? this.current.text.replace(/^¿?quién es más probable que\s*/i, "").replace(/\?$/, "") + "?" : "";
+  },
+
+  // ---------- Modo «Señalando» ----------
   countdown() {
-    const btn = document.getElementById("mostlikely-countdown-btn");
+    if (this.countdownInterval) return;
     const big = document.getElementById("mostlikely-count");
-    btn.disabled = true;
+    const btn = document.getElementById("mostlikely-countdown-btn");
+    if (!big) return;
+    if (btn) btn.disabled = true;
     let count = Number(Ajustes.get("mostlikely", "cuenta")) || 3;
     const paint = t => { big.textContent = t; big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop"); };
     paint(count);
     window.sound.playTick();
-    if (this.countdownInterval) clearInterval(this.countdownInterval);
     this.countdownInterval = setInterval(() => {
       count--;
       if (count > 0) {
@@ -2539,14 +2606,314 @@ const MostLikely = {
         window.sound.playTick();
         if (navigator.vibrate) navigator.vibrate(40);
       } else {
-        clearInterval(this.countdownInterval);
+        this.limpiarCuenta();
         paint("¡Ya!");
         window.sound.playStamp();
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-        setTimeout(() => { big.textContent = ""; btn.disabled = false; }, 1600);
+        setTimeout(() => {
+          if (this.fase !== "pregunta") return;
+          if (!this.ronda) this.ronda = { modo: "senalando", ganadores: [] };
+          this.ronda.senalado = true;
+          this.pintar(true);
+          App.persist();
+        }, 1300);
       }
     }, 900);
-  }
+  },
+
+  // Apuntar a quién han señalado más (opcional); se puede elegir a varios si hubo empate
+  abrirApuntar() {
+    if (!this.ronda) this.ronda = { modo: "senalando", ganadores: [] };
+    this.eleccion = [...(this.ronda.ganadores || [])];
+    this.ir("apuntar");
+  },
+  marcar(i) {
+    const n = App.friends[i];
+    if (n === undefined) return;
+    const k = this.eleccion.indexOf(n);
+    if (k >= 0) this.eleccion.splice(k, 1); else this.eleccion.push(n);
+    window.sound.playTick();
+    this.pintar(true);
+  },
+  apuntar() {
+    if (!this.eleccion || !this.eleccion.length) return;
+    this.fijarGanadores(this.eleccion);
+    window.sound.playCorrect();
+    this.eleccion = null;
+    this.ir("pregunta", true);
+  },
+  fijarGanadores(lista) {
+    const r = this.ronda;
+    (r.ganadores || []).forEach(n => { if (this.victorias[n]) this.victorias[n]--; });
+    r.ganadores = [...lista];
+    r.ganadores.forEach(n => { this.victorias[n] = (this.victorias[n] || 0) + 1; });
+  },
+
+  // ---------- Modo «En secreto» ----------
+  empezarSecreto() {
+    const f = App.friends;
+    if (f.length < 2) return Dialogo.aviso({ titulo: "Faltan jugadores", texto: "Para votar en secreto hacen falta al menos dos jugadores.", arte: false });
+    this.ronda = { modo: "secreto", orden: [...f], turno: 0, votos: {}, ganadores: [], cerrada: false };
+    this.eleccion = null;
+    this.ir("pasar");
+  },
+  verVoto() { window.sound.playSecret(); if (navigator.vibrate) navigator.vibrate(40); this.eleccion = null; this.ir("votar", true); },
+  elegir(i) {
+    const n = this.ronda.orden[i];
+    if (n === undefined) return;
+    this.eleccion = n;
+    window.sound.playTick();
+    this.pintar(true);
+  },
+  guardarVoto() {
+    const r = this.ronda;
+    if (!this.eleccion) return;
+    r.votos[r.orden[r.turno]] = this.eleccion;
+    this.eleccion = null;
+    r.turno++;
+    if (r.turno < r.orden.length) return this.ir("pasar");
+    // Último voto: se cuenta, se apunta al ganador y se enseña el resultado
+    r.cerrada = true;
+    this.fijarGanadores(this.recuento(r.votos, r.orden).ganadores);
+    window.sound.playFanfare();
+    this.ir("resultado", true);
+  },
+  async verQuienVoto() {
+    window.sound.playClick();
+    const ok = await Dialogo.confirmar({
+      titulo: "¿Revelar quién votó a quién?",
+      texto: "Se verán todos los votos uno por uno. Hacedlo solo si todo el grupo quiere.",
+      si: "Revelar", no: "Mejor no", arte: false
+    });
+    if (ok) this.ir("quien");
+  },
+
+  // ---------- Resumen de la sesión ----------
+  verResumen() { this.faseAntes = this.fase; this.ir("resumen"); },
+  cerrarResumen() { this.ir(["resultado", "apuntar"].includes(this.faseAntes) ? this.faseAntes : "pregunta"); },
+  async resetResumen() {
+    const ok = await Dialogo.confirmar({ titulo: "¿Poner el marcador a cero?", texto: "Se borran las veces que ha ganado cada uno en esta sesión.", si: "Poner a cero", no: "Cancelar", arte: false });
+    if (!ok) return;
+    this.victorias = {};
+    if (this.ronda) this.ronda.ganadores = [];
+    this.ir("resumen");
+  },
+
+  // ---------- Pintar ----------
+  pintar(quieto) {
+    const main = document.getElementById("ml-main");
+    if (!main) return;
+    document.getElementById("view-mostlikely").dataset.fase = this.fase;
+    // Lo secreto solo existe en la pantalla mientras toca verlo
+    const f = this["html_" + this.fase];
+    main.innerHTML = f ? f.call(this) : "";
+    this.pintarMesa();
+    if (!quieto) {
+      main.classList.remove("ml-entra"); void main.offsetWidth; main.classList.add("ml-entra");
+      const foco = main.querySelector("[data-foco]");
+      if (foco && window.matchMedia("(hover: hover)").matches) foco.focus();
+    }
+  },
+
+  pintarMesa() {
+    const lista = document.getElementById("ml-jugadores");
+    if (!lista) return;
+    const r = this.ronda;
+    const vota = r && r.modo === "secreto" && ["pasar", "votar"].includes(this.fase) ? r.orden[r.turno] : null;
+    const nombres = [...App.friends];
+    Object.keys(this.victorias).forEach(n => { if (this.victorias[n] > 0 && !nombres.includes(n)) nombres.push(n); });
+    const max = Math.max(0, ...nombres.map(n => this.victorias[n] || 0));
+    lista.innerHTML = nombres.map(n => {
+      const v = this.victorias[n] || 0;
+      const cls = `${n === vota ? "ahora" : ""} ${v && v === max ? "lider" : ""}`.trim();
+      return `<li class="ml-j ${cls}"><span class="ml-ini" aria-hidden="true">${this.esc((n[0] || "?").toUpperCase())}</span>
+        <span class="ml-n">${this.esc(n)}</span><span class="ml-v" aria-label="${this.pl(v, "vez", "veces")}">${v}</span></li>`;
+    }).join("");
+    const total = Object.values(this.victorias).reduce((a, b) => a + b, 0);
+    const c = document.getElementById("ml-total");
+    if (c) c.textContent = total ? this.pl(total, "pregunta ganada", "preguntas ganadas") : "Aún sin ganadores";
+    const res = document.getElementById("ml-resumen-btn");
+    if (res) res.hidden = ["pasar", "votar"].includes(this.fase);
+  },
+
+  puerta({ kicker, titulo, texto, boton, accion, aviso }) {
+    return `<div class="ml-puerta">
+      ${aviso ? `<span class="ml-aviso">${aviso}</span>` : ""}
+      <p class="stage-kicker">${kicker}</p>
+      <h2 class="ml-gran">${titulo}</h2>
+      ${texto ? `<p class="ml-texto">${texto}</p>` : ""}
+      <button class="btn btn-primary ml-btn" data-foco onclick="${accion}">${boton}</button>
+    </div>`;
+  },
+
+  chips() {
+    const modo = this.MODO;
+    const mk = (m, t) => `<button type="button" class="ml-chip${modo === m ? " on" : ""}" aria-pressed="${modo === m}" onclick="MostLikely.setModo('${m}')">${t}</button>`;
+    const filtros = [["all", "Todas"], ["viaje", "Viaje"], ["amigos", "Amigos"], ["fiesta", "Fiesta"]]
+      .map(([k, t]) => `<button type="button" class="ml-chip${this.currentFilter === k ? " on" : ""}" id="filter-${k}" aria-pressed="${this.currentFilter === k}" onclick="MostLikely.setFilter('${k}')">${t}</button>`).join("");
+    return `<div class="ml-ajustes">
+      <div class="ml-fila" role="group" aria-label="Cómo se responde"><span class="ml-fila-l">Cómo se responde</span>${mk("senalando", "Señalando")}${mk("secreto", "En secreto")}</div>
+      <div class="ml-fila" role="group" aria-label="Tipo de preguntas"><span class="ml-fila-l">Preguntas</span>${filtros}</div>
+    </div>`;
+  },
+
+  html_pregunta() {
+    const modo = this.MODO, r = this.ronda;
+    const vistas = Memo.count("mostlikely", this.pool(), c => c.text);
+    let acciones;
+    if (modo === "secreto") {
+      acciones = `<button class="btn btn-primary ml-btn" data-foco onclick="MostLikely.empezarSecreto()">Votar en secreto</button>`;
+    } else {
+      const hecha = r && r.senalado;
+      acciones = `<button id="mostlikely-countdown-btn" class="btn ${hecha ? "btn-secondary" : "btn-primary"} ml-btn" data-foco onclick="MostLikely.countdown()">${hecha ? "Otra cuenta atrás" : "A la de tres, ¡señalad!"}</button>
+        <button class="btn ${hecha ? "btn-primary" : "btn-secondary"} ml-btn" onclick="MostLikely.abrirApuntar()">${r && r.ganadores && r.ganadores.length ? "Cambiar quién ha ganado" : "Apuntar a quién han señalado más"}</button>`;
+    }
+    const nota = r && r.ganadores && r.ganadores.length
+      ? `<p class="ml-apuntado">Apuntado: <strong>${this.esc(this.lista(r.ganadores))}</strong></p>` : "";
+    return `<div class="ml-pregunta">
+      ${this.chips()}
+      <div class="ml-question">
+        <p class="stage-kicker">¿Quién es más probable que…</p>
+        <p id="mostlikely-text" class="ml-text">${this.esc(this.textoPregunta())}</p>
+        <div id="mostlikely-count" class="ml-count" aria-live="assertive"></div>
+      </div>
+      <p id="mostlikely-seen" class="seen-line">Vistas ${vistas} de ${this.pool().length} en este móvil</p>
+      ${nota}
+      <div class="ml-acciones">${acciones}</div>
+      <nav class="ml-nav">
+        <button id="mostlikely-prev" class="btn btn-secondary" onclick="MostLikely.prevCard()" ${this.history.length ? "" : "disabled"}>Anterior</button>
+        <button class="btn btn-secondary" onclick="MostLikely.nextCard()">Otra pregunta</button>
+      </nav>
+    </div>`;
+  },
+
+  html_apuntar() {
+    const sel = this.eleccion || [];
+    return `<div class="ml-apuntar">
+      <p class="stage-kicker">Los dedos ya han hablado</p>
+      <h2 class="ml-gran ml-gran--s">¿A quién han señalado más?</h2>
+      <p class="ml-texto">Toca a uno. Si hubo empate, toca a todos los empatados.</p>
+      <div class="ml-opciones">
+        ${App.friends.map((n, i) => `<button type="button" class="ml-op${sel.includes(n) ? " sel" : ""}" aria-pressed="${sel.includes(n)}" onclick="MostLikely.marcar(${i})">${this.esc(n)}</button>`).join("")}
+      </div>
+      <div class="ml-acciones">
+        <button class="btn btn-primary ml-btn" data-foco ${sel.length ? "" : "disabled"} onclick="MostLikely.apuntar()">Apuntar</button>
+        <button class="btn btn-secondary ml-btn" onclick="MostLikely.ir('pregunta')">Saltar</button>
+      </div>
+    </div>`;
+  },
+
+  html_pasar() {
+    const r = this.ronda, n = r.orden[r.turno];
+    return this.puerta({
+      aviso: "Votos tapados", kicker: `Voto ${r.turno + 1} de ${r.orden.length}`,
+      titulo: `Móvil para ${this.esc(n)}`,
+      texto: r.turno ? "Pásale el móvil sin enseñar la pantalla. Los votos anteriores no se ven." : "Pásale el móvil. Solo tú verás la pregunta y elegirás en privado.",
+      boton: `Soy ${this.esc(n)}`, accion: "MostLikely.verVoto()"
+    });
+  },
+
+  html_votar() {
+    const r = this.ronda, n = r.orden[r.turno], sel = this.eleccion;
+    return `<div class="ml-votar">
+      <p class="stage-kicker">${this.esc(n)} · voto ${r.turno + 1} de ${r.orden.length}</p>
+      <p class="ml-text ml-text--v"><span class="ml-pre">¿Quién es más probable que…</span> ${this.esc(this.textoPregunta())}</p>
+      <div class="ml-opciones">
+        ${r.orden.map((q, i) => `<button type="button" class="ml-op${q === sel ? " sel" : ""}" aria-pressed="${q === sel}" onclick="MostLikely.elegir(${i})">${this.esc(q)}</button>`).join("")}
+      </div>
+      <div class="ml-acciones">
+        <button class="btn btn-primary ml-btn" ${sel ? "" : "disabled"} onclick="MostLikely.guardarVoto()">Votar y tapar</button>
+      </div>
+      <p class="ml-nota">Puedes elegirte a ti. Al votar se tapa todo y nadie ve tu voto.</p>
+    </div>`;
+  },
+
+  html_resultado() {
+    const r = this.ronda, c = this.recuento(r.votos, r.orden);
+    const maxV = Math.max(1, c.max);
+    const paso = 0.55; // segundos entre una barra y la siguiente
+    const fin = (c.orden.length * paso + 0.4).toFixed(2);
+    return `<div class="ml-resultado">
+      <p class="stage-kicker">Resultado</p>
+      <p class="ml-text ml-text--r"><span class="ml-pre">¿Quién es más probable que…</span> ${this.esc(this.textoPregunta())}</p>
+      <ol class="ml-barras">
+        ${c.orden.map((x, i) => `<li class="ml-barra${c.ganadores.includes(x.n) ? " gana" : ""}" style="--i:${i};--pct:${Math.round(x.v / maxV * 100)}%;--paso:${paso}s">
+          <span class="ml-barra-n">${this.esc(x.n)}</span>
+          <span class="ml-barra-b" aria-hidden="true"><span></span></span>
+          <span class="ml-barra-v">${this.pl(x.v, "voto", "votos")}</span></li>`).join("")}
+      </ol>
+      <p class="ml-veredicto" style="--fin:${fin}s">${this.esc(this.veredicto(c.ganadores, c.max))}</p>
+      <div class="ml-acciones">
+        <button class="btn btn-primary ml-btn" data-foco onclick="MostLikely.nextCard()">Otra pregunta</button>
+        <button class="btn btn-secondary ml-btn" onclick="MostLikely.verQuienVoto()">¿Quién votó a quién?</button>
+        <button class="btn btn-secondary ml-btn" onclick="MostLikely.verResumen()">Resumen</button>
+      </div>
+    </div>`;
+  },
+
+  html_quien() {
+    const r = this.ronda;
+    return `<div class="ml-quien">
+      <p class="stage-kicker">Votos al descubierto</p>
+      <h2 class="ml-gran ml-gran--s">Quién votó a quién</h2>
+      <ul class="ml-lista-votos">
+        ${r.orden.map(q => `<li><span class="ml-lv-q">${this.esc(q)}</span><span class="ml-lv-f" aria-hidden="true">votó a</span><strong>${this.esc(r.votos[q] || "—")}</strong></li>`).join("")}
+      </ul>
+      <div class="ml-acciones">
+        <button class="btn btn-primary ml-btn" data-foco onclick="MostLikely.ir('resultado')">Volver al resultado</button>
+      </div>
+    </div>`;
+  },
+
+  html_resumen() {
+    const nombres = [...App.friends];
+    Object.keys(this.victorias).forEach(n => { if (this.victorias[n] > 0 && !nombres.includes(n)) nombres.push(n); });
+    const orden = nombres.map((n, i) => ({ n, v: this.victorias[n] || 0, i })).sort((a, b) => b.v - a.v || a.i - b.i);
+    const max = Math.max(1, orden[0] ? orden[0].v : 1);
+    const total = orden.reduce((a, x) => a + x.v, 0);
+    return `<div class="ml-resumen">
+      <p class="stage-kicker">Resumen de la sesión</p>
+      <h2 class="ml-gran ml-gran--s">${total ? "Quién ha ganado más veces" : "Aún no ha ganado nadie"}</h2>
+      <p class="ml-texto">${total ? `${this.pl(total, "pregunta ganada", "preguntas ganadas")} en total. En un empate ganan todos los empatados.` : "Cuando alguien gane una pregunta, se apuntará aquí."}</p>
+      <ol class="ml-barras ml-barras--fijas">
+        ${orden.map(x => `<li class="ml-barra${x.v && x.v === orden[0].v ? " gana" : ""}" style="--pct:${Math.round(x.v / max * 100)}%">
+          <span class="ml-barra-n">${this.esc(x.n)}</span><span class="ml-barra-b" aria-hidden="true"><span></span></span>
+          <span class="ml-barra-v">${this.pl(x.v, "vez", "veces")}</span></li>`).join("")}
+      </ol>
+      <div class="ml-acciones">
+        <button class="btn btn-primary ml-btn" data-foco onclick="MostLikely.cerrarResumen()">Seguir jugando</button>
+        ${total ? `<button class="btn btn-secondary ml-btn" onclick="MostLikely.resetResumen()">Poner a cero</button>` : ""}
+      </div>
+    </div>`;
+  },
+
+  // Partida a medias: se guarda el marcador y la ronda; al volver se cae siempre en una puerta, nunca en un voto
+  snapshot() {
+    const hay = Object.values(this.victorias).some(v => v > 0);
+    if (!hay && !(this.ronda && (this.ronda.cerrada || this.ronda.turno))) return null;
+    const r = this.ronda ? JSON.parse(JSON.stringify(this.ronda)) : null;
+    return { victorias: { ...this.victorias }, fase: this.fase, ronda: r, card: this.current ? this.current.text : null };
+  },
+  restore(s) {
+    this.limpiarCuenta();
+    this.victorias = { ...(s.victorias || {}) };
+    this.eleccion = null;
+    const card = s.card && GAMES_DATA.mostlikely.find(c => c.text === s.card);
+    if (card) this.current = card;
+    this.ronda = s.ronda || null;
+    if (this.ronda && !this.nombresValidos(this.ronda)) this.ronda = null;
+    let f = s.fase || "pregunta";
+    if (!this.ronda) f = "pregunta";
+    else if (f === "votar") f = "pasar"; // el voto a medias se pierde: se vuelve a la puerta
+    else if (f === "quien") f = "resultado"; // los votos al descubierto no se retoman
+    else if (f === "resumen") f = this.ronda.cerrada ? "resultado" : "pregunta";
+    else if (f === "apuntar") f = "pregunta";
+    if (f === "pasar" && !(this.ronda.orden && this.ronda.turno < this.ronda.orden.length)) f = "pregunta";
+    if (f === "resultado" && !this.ronda.cerrada) f = "pregunta";
+    this.fase = f;
+    this.pintar(true);
+  },
+  fresh() { this.victorias = {}; this.ronda = null; this.fase = "pregunta"; this.eleccion = null; }
 };
 
 // ==========================================

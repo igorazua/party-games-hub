@@ -39,6 +39,8 @@
       TIMER("Reloj para escribir las pistas", [[60, "1 min"], [90, "1 min 30"], [120, "2 min"]])
     ],
     mostlikely: [
+      { key: "modo", label: "Cómo se responde", options: [opt("senalando", "Señalando"), opt("secreto", "En secreto")], def: "senalando",
+        hint: "Señalando: cuenta atrás y todos señalan a la vez. En secreto: el móvil pasa de mano y cada uno vota sin que nadie lo vea." },
       { key: "cuenta", label: "Cuenta atrás antes de señalar", options: [opt(3, "3 s"), opt(5, "5 s")], def: 3 }
     ],
     smart10: [
@@ -93,8 +95,10 @@
       "Nada de traducciones, faltas de ortografía a propósito ni palabras de la misma familia."
     ],
     mostlikely: [
-      "Contad hasta tres y señalad todos a la vez: nada de mirar a los demás antes.",
-      "Quien reciba más dedos cuenta una anécdota o se la inventa con estilo.",
+      "Señalando: contad hasta tres y señalad todos a la vez; nada de mirar a los demás antes.",
+      "En secreto: pasad el móvil sin enseñar la pantalla y tapad el voto antes de dárselo al siguiente.",
+      "Si el grupo se atreve, «¿Quién votó a quién?» da mucho juego. Si no, mejor no abrirlo.",
+      "Quien reciba más votos cuenta una anécdota o se la inventa con estilo.",
       "Filtrad por categoría si hay gente nueva en el grupo: «viaje» es la más suave."
     ],
     smart10: [
