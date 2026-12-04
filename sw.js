@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v48';
+const CACHE_NAME = 'party-games-hub-v49';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

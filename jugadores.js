@@ -10,14 +10,14 @@
 (function () {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // Diez personajes grabados (assets/avatares/<id>.webp)
+  // Diez personajes a tinta, como fichas (assets/avatares/<id>.webp; fuentes en marca/avatares-propuestas/fuente)
   const AVATARES = [
     { id: "princesa", nombre: "Princesa" },
     { id: "futbolista", nombre: "Futbolista" },
     { id: "bigote", nombre: "Señor del bigote" },
     { id: "mago", nombre: "Mago" },
-    { id: "cactus", nombre: "Cactus con gafas" },
-    { id: "lampara", nombre: "Lámpara de pie" },
+    { id: "cactus", nombre: "Cactus" },
+    { id: "lampara", nombre: "Lámpara" },
     { id: "pirata", nombre: "Pirata" },
     { id: "astronauta", nombre: "Astronauta" },
     { id: "abuela", nombre: "Abuela rockera" },
