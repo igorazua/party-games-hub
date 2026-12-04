@@ -181,7 +181,7 @@ window.LogicGen = {
 const Logic = {
   CATS: { all: "Todas", numeros: "Números", letras: "Letras", patrones: "Patrones", logica: "Lógica", infinitas: "Series infinitas" },
   cat: "all",
-  mode: "solo",
+  mode: "solo",            // Lógica es individual: siempre «solo»
   streak: 0,
   bestStreakGame: 0,
   roundSize: 10,
@@ -191,12 +191,10 @@ const Logic = {
   hintUsed: false,
   scores: {},
   teamScore: 0,
-  turn: 0,
-  puerta: false,
 
   init() {
     if (this.reloj) this.reloj.parar();
-    this.mode = Ajustes.get("logic", "mode") || "solo";
+    this.mode = "solo";
     this.roundSize = parseInt(Ajustes.get("logic", "size"), 10) || 10;
     this.show("setup");
     this.renderCats();
@@ -209,11 +207,12 @@ const Logic = {
     const idx = this.answered ? this.idx + 1 : this.idx;
     if (idx >= this.deck.length) return null;
     return { deck: this.deck, idx, streak: this.streak, bestStreakGame: this.bestStreakGame, teamScore: this.teamScore,
-             turn: this.answered ? this.turn + 1 : this.turn, scores: this.scores, mode: this.mode, cat: this.cat, roundSize: this.roundSize };
+             cat: this.cat, roundSize: this.roundSize };
   },
 
   restore(s) {
     Object.assign(this, s);
+    this.mode = "solo";
     this.show("play");
     this.render();
   },
@@ -240,7 +239,7 @@ const Logic = {
     });
   },
 
-  recordKey() { return `logic_record_${this.mode === "turnos" ? "equipo" : this.mode}_${this.cat}_${this.roundSize}`; },
+  recordKey() { return `logic_record_solo_${this.cat}_${this.roundSize}`; },
 
   store(key, val) {
     try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
@@ -251,11 +250,10 @@ const Logic = {
   renderRecord() {
     const el = document.getElementById("logic-record");
     if (!el) return;
-    if (this.mode === "turnos") { el.innerHTML = ""; return; }
     const rec = this.store(this.recordKey());
     const best = this.store("logic_best_streak");
     const seen = this.getSeen().size;
-    const who = this.mode === "solo" ? "Tu récord" : "Récord del equipo";
+    const who = "Tu récord";
     el.innerHTML = [
       rec ? `${who} (${this.CATS[this.cat]}, ${this.roundSize} retos): <b>${rec} pts</b>` : `${who}: todavía sin partidas en esta modalidad`,
       best ? `Mejor racha: <b>${best}</b> seguidos` : "",
@@ -271,22 +269,12 @@ const Logic = {
   },
 
   alCambiarAjustes(key, val) {
-    if (key === "mode" && this.part !== "play") { this.setOption("mode", val); this.preguntarJugadores(); }
     if (key === "size" && this.part !== "play") this.setOption("roundSize", val);
-    if (key === "timer" && this.part === "play" && !this.answered && !this.puerta) Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
-  },
-
-  // Al pasar de «Solo» a un modo con varios jugadores se pregunta quién juega, igual que al abrir el juego
-  preguntarJugadores() {
-    if (!window.Jugadores) return;
-    if (!App.usaJugadores("logic")) { if (App.enPartida) App.salirPartida(); return; }
-    if (App.enPartida) return;
-    App.salirPartida();
-    Jugadores.quien("logic", lista => App.comenzar("logic", lista));
+    if (key === "timer" && this.part === "play" && !this.answered) Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
   },
 
   // Se acaba el tiempo de la pregunta: cuenta como fallo
-  _relojFin() { if (this.part === "play" && !this.answered && !this.puerta) this.answer(null, null); },
+  _relojFin() { if (this.part === "play" && !this.answered) this.answer(null, null); },
 
   start() {
     window.sound.playClick();
@@ -310,20 +298,13 @@ const Logic = {
     this.bestStreakGame = 0;
     this.idx = 0;
     this.teamScore = 0;
-    this.turn = 0;
-    this.scores = {};
-    this.puerta = false;
-    App.friends.forEach(f => { this.scores[f] = 0; });
     this.show("play");
     this.render();
   },
 
-  currentPlayer() { return App.friends[this.turn % App.friends.length]; },
-
   renderStatus() {
     const el = document.getElementById("logic-turn");
-    if (this.mode === "turnos") el.textContent = `Responde ${this.currentPlayer()}`;
-    else el.textContent = `${this.fmt(this.teamScore)} pts${this.streak >= 2 ? ` · racha de ${this.streak}` : ""}`;
+    el.textContent = `${this.fmt(this.teamScore)} pts${this.streak >= 2 ? ` · racha de ${this.streak}` : ""}`;
   },
 
   render() {
@@ -336,45 +317,11 @@ const Logic = {
     document.getElementById("logic-diff").textContent = r.diff;
     document.getElementById("logic-diff").dataset.diff = r.diff;
     this.renderStatus();
-    const qEl = document.getElementById("logic-q");
-    // Por turnos: antes de cada reto, pantalla para pasar el móvil; el reto no está en la página hasta pulsar el botón
-    if (this.mode === "turnos") return this.pintarPuerta();
-    this.mostrarReto();
-  },
-
-  pintarPuerta() {
-    this.puerta = true;
-    if (this.reloj) this.reloj.parar();
-    const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const nombre = this.currentPlayer();
-    const q = document.getElementById("logic-q");
-    q.innerHTML = "";
-    q.classList.remove("long");
-    document.getElementById("logic-opts").innerHTML = "";
-    document.getElementById("logic-hint").style.display = "none";
-    document.getElementById("logic-hint-btn").style.display = "none";
-    document.getElementById("logic-feedback").style.display = "none";
-    document.getElementById("logic-next").style.display = "none";
-    const rel = document.getElementById("logic-reloj");
-    if (rel) rel.hidden = true;
-    const g = document.getElementById("logic-gate");
-    g.innerHTML = `${App.ficha(nombre, { tam: "l" })}
-      <h3 class="logic-gate-title">Le toca a ${esc(nombre)}. Pásale el móvil</h3>
-      <button type="button" class="btn btn-primary logic-gate-btn" onclick="Logic.verReto()">Soy ${esc(nombre)}: ver el reto</button>`;
-    g.hidden = false;
-  },
-
-  verReto() {
-    if (!this.puerta) return;
-    window.sound.playClick();
     this.mostrarReto();
   },
 
   mostrarReto() {
     const r = this.deck[this.idx];
-    this.puerta = false;
-    const g = document.getElementById("logic-gate");
-    if (g) { g.hidden = true; g.innerHTML = ""; }
     const qEl = document.getElementById("logic-q");
     qEl.innerHTML = r.q;
     qEl.classList.toggle("long", r.q.length > 110);
@@ -402,7 +349,7 @@ const Logic = {
   },
 
   showHint() {
-    if (this.answered || this.hintUsed || this.puerta) return;
+    if (this.answered || this.hintUsed) return;
     window.sound.playClick();
     this.hintUsed = true;
     document.getElementById("logic-hint").style.display = "block";
@@ -412,14 +359,13 @@ const Logic = {
   fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","); },
 
   answer(choice, btn) {
-    if (this.answered || this.puerta) return;
+    if (this.answered) return;
     this.answered = true;
     if (this.reloj) this.reloj.parar();
     const r = this.deck[this.idx];
     const ok = choice === r.a;
     const pts = ok ? (this.hintUsed ? 0.5 : 1) : 0;
-    if (this.mode === "turnos") this.scores[this.currentPlayer()] += pts;
-    else this.teamScore += pts;
+    this.teamScore += pts;
 
     document.querySelectorAll("#logic-opts .logic-opt").forEach(b => {
       b.disabled = true;
@@ -442,10 +388,8 @@ const Logic = {
     // racha y retos vistos
     this.streak = ok ? this.streak + 1 : 0;
     this.bestStreakGame = Math.max(this.bestStreakGame, this.streak);
-    if (this.mode !== "turnos") {
-      const best = parseInt(this.store("logic_best_streak"), 10) || 0;
-      if (this.streak > best) this.store("logic_best_streak", String(this.streak));
-    }
+    const best = parseInt(this.store("logic_best_streak"), 10) || 0;
+    if (this.streak > best) this.store("logic_best_streak", String(this.streak));
     if (!r.gen) { const seen = this.getSeen(); seen.add(r.q); this.store("logic_seen", JSON.stringify([...seen])); }
     this.renderStatus();
   },
@@ -453,7 +397,6 @@ const Logic = {
   next() {
     window.sound.playClick();
     this.idx++;
-    this.turn++;
     if (this.idx >= this.deck.length) return this.finish();
     this.render();
   },
@@ -463,32 +406,21 @@ const Logic = {
     window.sound.playFanfare();
     const body = document.getElementById("logic-result-body");
     const total = this.deck.length;
-    if (this.mode === "turnos") {
-      const ranking = Object.entries(this.scores).sort((a, b) => b[1] - a[1]);
-      const best = ranking.length ? ranking[0][1] : 0;
-      if (best > 0 && window.Liga) Liga.award("logic", ranking.filter(r => r[1] === best).map(r => r[0]), 2, `${this.fmt(best)} puntos en Lógica`);
-      body.innerHTML = ranking.map(([name, s], i) => `
-        <div class="logic-rank${i === 0 && s > 0 ? " top" : ""}">
-          <span>${i + 1}. ${name}</span><strong>${this.fmt(s)} pts</strong>
-        </div>`).join("");
-    } else {
-      const rec = parseFloat((this.store(this.recordKey()) || "0").replace(",", ".")) || 0;
-      const isRecord = this.teamScore > rec;
-      if (isRecord) this.store(this.recordKey(), this.fmt(this.teamScore));
-      const pct = this.teamScore / total;
-      const solo = this.mode === "solo";
-      const msg = pct >= 0.9 ? (solo ? "¡Cerebro de élite!" : "¡Cerebros de élite!") : pct >= 0.6 ? (solo ? "¡Muy bien!" : "¡Muy bien, equipo!") : pct >= 0.3 ? "No está mal. ¿Revancha?" : "Hoy el cerebro está de vacaciones.";
-      const stampBox = document.getElementById("logic-result-stamp");
-      stampBox.replaceChildren();
-      clearTimeout(this._stampTimer);
-      this._stampTimer = setTimeout(() => App.stamp(stampBox, isRecord ? "Récord" : pct >= 0.6 ? "Aprobado" : "Revancha",
-        { tone: isRecord || pct >= 0.6 ? "ok" : "bad" }), 700);
-      body.innerHTML = `
-        <div class="logic-big">${this.fmt(this.teamScore)} <span>/ ${total}</span></div>
-        <p class="logic-msg">${msg}</p>
-        ${this.bestStreakGame >= 2 ? `<p class="logic-msg">Mejor racha: ${this.bestStreakGame} seguidos</p>` : ""}
-        ${isRecord ? `<p class="logic-new-record">¡Nuevo récord!${rec ? ` (antes ${this.fmt(rec)})` : ""}</p>` : `<p class="logic-msg" style="color:var(--text-muted)">Récord: ${this.fmt(rec)} pts</p>`}`;
-    }
+    const rec = parseFloat((this.store(this.recordKey()) || "0").replace(",", ".")) || 0;
+    const isRecord = this.teamScore > rec;
+    if (isRecord) this.store(this.recordKey(), this.fmt(this.teamScore));
+    const pct = this.teamScore / total;
+        const msg = pct >= 0.9 ? "¡Cerebro de élite!" : pct >= 0.6 ? "¡Muy bien!" : pct >= 0.3 ? "No está mal. ¿Revancha?" : "Hoy el cerebro está de vacaciones.";
+    const stampBox = document.getElementById("logic-result-stamp");
+    stampBox.replaceChildren();
+    clearTimeout(this._stampTimer);
+    this._stampTimer = setTimeout(() => App.stamp(stampBox, isRecord ? "Récord" : pct >= 0.6 ? "Aprobado" : "Revancha",
+      { tone: isRecord || pct >= 0.6 ? "ok" : "bad" }), 700);
+    body.innerHTML = `
+      <div class="logic-big">${this.fmt(this.teamScore)} <span>/ ${total}</span></div>
+      <p class="logic-msg">${msg}</p>
+      ${this.bestStreakGame >= 2 ? `<p class="logic-msg">Mejor racha: ${this.bestStreakGame} seguidos</p>` : ""}
+      ${isRecord ? `<p class="logic-new-record">¡Nuevo récord!${rec ? ` (antes ${this.fmt(rec)})` : ""}</p>` : `<p class="logic-msg" style="color:var(--text-muted)">Récord: ${this.fmt(rec)} pts</p>`}`;
     document.getElementById("logic-progress-bar").style.width = "100%";
     this.show("result");
   }

@@ -59,18 +59,12 @@ const baseCtx = (dom, extra) => Object.assign({
   ok(!/H1-dos/.test(texto()) && botones().length === 1 && /Ver pista 1/.test(botones()[0].innerHTML), "Acertijos: al pasar de acertijo vuelve a no haber pistas");
 }
 
-// ---------------- Lógica ----------------
+// ---------------- Lógica (solo individual) ----------------
 {
   const dom = nuevoDom();
-  const llamadas = { quien: [], comenzar: [] };
-  const App = {
-    friends: ["Ana", "Luis"], roster: ["Ana", "Luis"], enPartida: false,
-    shuffle: a => a, ficha: n => `<ficha>${n}</ficha>`,
-    usaJugadores() { return ajustes.mode !== "solo"; },
-    salirPartida() { this.enPartida = false; this.friends = this.roster.slice(); },
-    comenzar(id, lista) { this.friends = lista.slice(); this.enPartida = true; llamadas.comenzar.push(lista); }
-  };
-  const ajustes = { mode: "turnos", size: 10 };
+  const llamadas = { quien: [] };
+  const App = { friends: ["Ana", "Luis"], roster: ["Ana", "Luis"], enPartida: false, shuffle: a => a, ficha: n => n };
+  const ajustes = { mode: "turnos", size: 10 };   // un ajuste viejo guardado no debe cambiar nada
   const Ajustes = { get: (g, k) => ajustes[k] };
   const Jugadores = { quien(id, cb) { llamadas.quien.push(id); cb(["Ana", "Luis"]); } };
   const ctx = baseCtx(dom, { App, Ajustes, Jugadores });
@@ -78,31 +72,14 @@ const baseCtx = (dom, extra) => Object.assign({
   const L = new Function(...Object.keys(ctx), logicSrc + "\nreturn Logic;")(...Object.values(ctx));
   globalThis.LOGIC_DATA = ctx.window.LOGIC_DATA; globalThis.LogicGen = ctx.window.LogicGen;
   L.init();
+  ok(L.mode === "solo", "Lógica: siempre es individual, aunque quede guardado un modo antiguo");
   L.start();
-  ok(L.puerta === true, "Lógica: en «Por turnos» el reto empieza tras una puerta");
-  const gate = dom.el("logic-gate");
-  ok(/Le toca a Ana\. Pásale el móvil/.test(gate.innerHTML) && /Soy Ana: ver el reto/.test(gate.innerHTML) && /<ficha>Ana<\/ficha>/.test(gate.innerHTML), "Lógica: la puerta dice a quién le toca, con su ficha y el botón «Soy Ana: ver el reto»");
-  ok(dom.el("logic-q").innerHTML === "" && dom.el("logic-opts").innerHTML === "" && dom.el("logic-opts").children.length === 0, "Lógica: el reto y sus opciones no están en la página antes de pulsar");
-  L.answer("x", null);
-  ok(L.answered === false, "Lógica: no se puede contestar con la puerta cerrada");
-  L.verReto();
-  ok(L.puerta === false && dom.el("logic-q").innerHTML !== "" && dom.el("logic-opts").children.length === 4 && gate.hidden === true, "Lógica: tras «Soy Ana» aparecen el reto y las 4 opciones");
+  ok(dom.el("logic-q").innerHTML !== "" && dom.el("logic-opts").children.length === 4, "Lógica: el reto sale directamente, sin puerta de turnos");
   L.answer(L.deck[0].a, null);
-  L.next();
-  ok(L.puerta === true && /Le toca a Luis/.test(gate.innerHTML) && dom.el("logic-q").innerHTML === "", "Lógica: el siguiente reto vuelve a tapar y le toca a Luis");
-
-  // Cambio de modo Solo -> Todos juntos / Por turnos
-  L.part = "setup"; App.enPartida = false; App.friends = App.roster.slice(); llamadas.quien.length = 0;
-  ajustes.mode = "solo"; L.alCambiarAjustes("mode", "solo");
-  ok(llamadas.quien.length === 0, "Lógica: elegir «Solo» no pregunta quién juega");
-  ajustes.mode = "equipo"; L.alCambiarAjustes("mode", "equipo");
-  ok(llamadas.quien.length === 1 && llamadas.quien[0] === "logic" && App.enPartida, "Lógica: de Solo a «Todos juntos» pregunta ¿Quién juega?");
-  ajustes.mode = "turnos"; L.alCambiarAjustes("mode", "turnos");
-  ok(llamadas.quien.length === 1, "Lógica: de «Todos juntos» a «Por turnos» no vuelve a preguntar");
-  ajustes.mode = "solo"; L.alCambiarAjustes("mode", "solo");
-  ok(!App.enPartida, "Lógica: volver a «Solo» suelta la selección de jugadores");
-  ajustes.mode = "turnos"; L.alCambiarAjustes("mode", "turnos");
-  ok(llamadas.quien.length === 2, "Lógica: de Solo a «Por turnos» pregunta de nuevo");
+  ok(L.teamScore === 1, "Lógica: el acierto suma a tu marcador");
+  L.alCambiarAjustes("mode", "equipo");
+  ok(llamadas.quien.length === 0 && L.mode === "solo", "Lógica: no pregunta «¿Quién juega?» ni cambia de modo");
+  ok(typeof L.pintarPuerta === "undefined" && typeof L.preguntarJugadores === "undefined", "Lógica: ya no hay código de turnos ni de jugadores");
 }
 
 console.log(fallos ? `\n${fallos} fallos` : "\nTodo bien");

@@ -848,14 +848,6 @@
           <div id="logic-cats" class="logic-chips"></div>
         </fieldset>
         <fieldset class="choice">
-          <legend>Cómo jugáis</legend>
-          <div class="choice-chips">
-            <label><input type="radio" name="logic-mode" value="solo" checked onchange="Logic.setOption('mode', this.value)"><span>Solo</span></label>
-            <label><input type="radio" name="logic-mode" value="equipo" onchange="Logic.setOption('mode', this.value)"><span>Todos juntos</span></label>
-            <label><input type="radio" name="logic-mode" value="turnos" onchange="Logic.setOption('mode', this.value)"><span>Por turnos</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="choice">
           <legend>Retos por partida</legend>
           <div class="choice-chips">
             <label><input type="radio" name="logic-size" value="10" checked onchange="Logic.setOption('roundSize', this.value)"><span>10</span></label>
@@ -877,7 +869,6 @@
           <span id="logic-cat" class="tag">Números</span>
           <span id="logic-diff" class="tag tag-soft logic-diff">Fácil</span>
         </div>
-        <div id="logic-gate" class="logic-gate" hidden></div>
         <div id="logic-q" class="logic-q"></div>
         <div id="logic-opts" class="logic-opts"></div>
         <button id="logic-hint-btn" class="btn btn-secondary" onclick="Logic.showHint()">Ver pista (el acierto vale 0,5)</button>

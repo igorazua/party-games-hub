@@ -729,9 +729,7 @@ const App = {
                  <li>Elegid el tipo de retos: <strong>números, letras, patrones, lógica</strong> o todos mezclados.</li>
                  <li><strong>Solo:</strong> juegas tú para batir tu récord y tu mejor racha de aciertos seguidos. No se repiten retos hasta que los hayas visto todos.</li>
                  <li><strong>Series infinitas:</strong> series de números generadas al azar, nunca se acaban.</li>
-                 <li><strong>Todos juntos:</strong> debatís y respondéis en equipo para batir vuestro récord.</li>
-                 <li><strong>Por turnos:</strong> cada reto le toca a un amigo y gana quien más puntos sume.</li>
-                 <li>Acierto = <strong>1 punto</strong>. Si pedís la pista, el acierto vale <strong>0,5</strong>.</li>
+                 <li>Acierto = <strong>1 punto</strong>. Si pides la pista, el acierto vale <strong>0,5</strong>.</li>
                  <li>Después de cada respuesta se explica la solución.</li>
                </ul>`
       }
@@ -858,10 +856,9 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
-    if (id === "logic") return !(window.Ajustes && Ajustes.get("logic", "mode") === "solo");
     return true;
   },
   // Última selección de ese juego: lista de nombres o null

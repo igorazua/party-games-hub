@@ -59,7 +59,6 @@
       TIMER("Reloj para resolver el misterio", [[300, "5 min"], [600, "10 min"], [900, "15 min"]])
     ],
     logic: [
-      { key: "mode", label: "Modo", radio: "logic-mode", options: [opt("solo", "Solo"), opt("equipo", "Todos juntos"), opt("turnos", "Por turnos")], def: "solo" },
       { key: "size", label: "Preguntas por partida", radio: "logic-size", options: [opt(10, "10"), opt(15, "15"), opt(20, "20")], def: 10 },
       TIMER("Reloj para cada pregunta", [[20, "20 s"], [30, "30 s"], [60, "1 min"]])
     ],

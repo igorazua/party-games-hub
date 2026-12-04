@@ -85,7 +85,7 @@ App.cargarGrupo();
 ok(App.usaJugadores("justone") && !App.usaJugadores("riddles") && !App.usaJugadores("blackstories") && !App.usaJugadores("cuatro"), "Acertijos, Black Stories y tableros no preguntan");
 ok(!App.usaJugadores("logic"), "Lógica en solitario no pregunta");
 ctx.Ajustes._modo = "equipo";
-ok(App.usaJugadores("logic"), "Lógica por equipos sí pregunta");
+ok(!App.usaJugadores("logic"), "Lógica es individual: aunque quede un modo antiguo guardado, no pregunta");
 ctx.Ajustes._modo = "solo";
 
 let q = Jugadores.quienConstruir("justone");
