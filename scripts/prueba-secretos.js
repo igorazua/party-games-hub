@@ -1,5 +1,5 @@
-// Prueba sin navegador de Black Stories, Smart 10 y Wavelength: nada secreto se ve antes de su puerta,
-// el narrador rota, la respuesta de Smart 10 no se destapa antes de decirla y la apuesta del rival de Wavelength.
+// Prueba sin navegador de Smart 10 y Wavelength: nada secreto se ve antes de su puerta,
+// la respuesta de Smart 10 no se destapa antes de decirla y la apuesta del rival de Wavelength.
 // Uso: node scripts/prueba-secretos.js
 const fs = require("fs");
 const src = fs.readFileSync(__dirname + "/../app.js", "utf8");
@@ -35,60 +35,6 @@ const baseCtx = (dom, extra) => Object.assign({
 }, extra);
 const cargar = (nombre, desde, hasta, ctx, sufijo = "") =>
   new Function(...Object.keys(ctx), trozo(desde, hasta) + sufijo + `\nreturn ${nombre};`)(...Object.values(ctx));
-
-// ---------------- Black Stories ----------------
-{
-  const dom = nuevoDom();
-  const SOL = "El hombre era el farero";
-  const App = { friends: ["Igor", "Ana", "Luis"], persist() {} };
-  const GAMES_DATA = { blackstories: [
-    { title: "El faro", premise: "Un hombre apaga una luz y muere mucha gente.", solution: SOL, hints: ["Trabajaba de noche"] },
-    { title: "El ascensor", premise: "Un hombre sube andando hasta el piso 10.", solution: "Era bajito", hints: [] }
-  ] };
-  const ctx = baseCtx(dom, { App, GAMES_DATA });
-  ctx.window.App = App; ctx.window.GAMES_DATA = GAMES_DATA;
-  const BS = cargar("BlackStories", "const BlackStories = {", "// Arrancar aplicación al cargar el DOM", ctx);
-  const visible = () => [dom.el("bs-solution-content").innerHTML, dom.el("bs-hints-list").innerHTML].join(" ");
-
-  BS.init();
-  ok(!visible().includes(SOL), "Black Stories: al empezar, la solución no está en la página");
-  ok(dom.el("bs-solution-box").style.display === "none", "Black Stories: la caja de la solución empieza cerrada");
-  ok(/Narra <strong>Igor<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: narra el primero de la lista");
-
-  BS.toggleSolution();
-  ok(BS.solState === "puerta", "Black Stories: «Leer la solución» abre primero la puerta");
-  ok(!visible().includes(SOL), "Black Stories: en la puerta la solución todavía no se ve");
-  ok(dom.el("bs-puerta-t").textContent === "Solo Igor puede mirar" && dom.el("bs-puerta-si").textContent === "Soy Igor: enseñar", "Black Stories: la puerta nombra a quien narra");
-  ok(dom.el("bs-sol-texto").hidden && !dom.el("bs-sol-puerta").hidden, "Black Stories: se ve la puerta y no el texto");
-
-  BS.verSolucion();
-  ok(BS.solState === "abierta" && visible().includes(SOL) && visible().includes("Trabajaba de noche"), "Black Stories: tras «Soy Igor» se ven la solución y las pistas");
-  BS.toggleSolution(false);
-  ok(BS.solState === "cerrada" && !visible().includes(SOL), "Black Stories: «Tapar» quita la solución de la página");
-
-  BS.toggleSolution(); BS.verSolucion();
-  BS.nextStory();
-  ok(BS.currentIndex === 1 && BS.solState === "cerrada" && !visible().includes(SOL), "Black Stories: al pasar de historia se tapa la solución");
-  ok(/Narra <strong>Ana<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: en la historia siguiente narra Ana");
-  BS.prevStory();
-  ok(/Narra <strong>Ana<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: volver atrás no cambia el narrador");
-  BS.cambiarNarrador();
-  ok(/Narra <strong>Luis<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: «Cambiar» pasa al siguiente");
-  BS.verSolucion();
-  ok(BS.solState === "cerrada", "Black Stories: «Soy…» no abre nada si no se ha pasado por la puerta");
-
-  // Otra mesa: el turno de narrador vuelve a empezar por el primero
-  App.friends = ["Marta", "Pau"];
-  BS.init();
-  ok(/Narra <strong>Marta<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: con otros jugadores, narra el primero de la nueva lista");
-  App.friends = ["Igor", "Ana", "Luis"];
-  BS.init();
-  ok(/Narra <strong>Igor<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: al volver a la mesa anterior también empieza por el primero");
-
-  App.friends = [];
-  BS.renderNarra(); BS.toggleSolution();
-  ok(dom.el("bs-puerta-t").textContent === "Solo quien narra puede mirar", "Black Stories: sin jugadores, la puerta habla de «quien narra»");
-}
 
 // ---------------- Smart 10 ----------------
 {

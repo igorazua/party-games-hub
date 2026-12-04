@@ -1806,12 +1806,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .wave-apuesta-btns .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; }
 .wave-apuesta-btns small { font-weight: 600; font-size: 0.78rem; opacity: 0.8; }
 .wave-apuesta .link-btn { justify-self: center; }
-#wavelength-play [hidden], #view-blackstories [hidden] { display: none !important; }
-.bs-puerta { display: grid; gap: 6px; text-align: center; padding: 4px 0; }
-.bs-puerta-t { margin: 0; font-family: var(--font-display); font-size: 1.4rem; line-height: 1.15; }
-.bs-puerta-s { margin: 0; opacity: 0.85; }
-.bs-puerta-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
-.bs-tapar { width: 100%; margin-top: 14px; }
+#wavelength-play [hidden] { display: none !important; }
 .deck-nav {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
   margin-top: 20px; padding-top: 16px; border-top: 2px solid var(--ink);

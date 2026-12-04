@@ -544,7 +544,7 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, blackstories: 2 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
@@ -695,7 +695,7 @@ const App = {
         title: "Reglas: Black Stories",
         body: `<p><strong>Objetivo:</strong> Reconstruir un misterio macabro mediante pensamiento lateral.</p>
                <ul>
-                 <li><strong>El narrador</strong> sostiene el móvil y es el único que lee la solución secreta. La app va rotando quién narra; se cambia con «Cambiar».</li>
+                 <li><strong>El Narrador</strong> sostiene el móvil y es el único que lee la solución secreta.</li>
                  <li>El narrador lee la historia breve en voz alta a sus amigos.</li>
                  <li>Los amigos hacen preguntas para averiguar qué pasó.</li>
                  <li><strong>Regla de oro:</strong> El narrador SOLO puede responder <strong>SÍ</strong>, <strong>NO</strong> o <strong>NO IMPORTA / IRRELEVANTE</strong>.</li>
@@ -858,7 +858,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic", "blackstories"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     if (id === "logic") return !(window.Ajustes && Ajustes.get("logic", "mode") === "solo");
@@ -4553,37 +4553,8 @@ const BlackStories = {
   deck: [],
   currentIndex: 0,
   solutionShown: false,
-  solState: "cerrada",     // cerrada | puerta (que solo mire quien narra) | abierta
-  narrIdx: 0,              // turno de narrador dentro de la lista de jugadores
 
   idOf: s => s.title,
-
-  esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
-
-  // Quien narra esta historia: rota por la lista de jugadores (sin nombres, «quien narra»)
-  narrador() {
-    const l = (window.App && App.friends) || [];
-    return l.length ? l[this.narrIdx % l.length] : "";
-  },
-
-  renderNarra() {
-    const el = document.getElementById("bs-narra");
-    if (!el) return;
-    const n = this.narrador();
-    el.innerHTML = n
-      ? `Narra <strong>${this.esc(n)}</strong>: solo quien narra lee la solución. Los demás preguntan y solo se responde sí, no o no importa. <button type="button" class="link-btn" onclick="BlackStories.cambiarNarrador()">Cambiar</button>`
-      : `<strong>Solo quien narra lee la solución.</strong> Los demás preguntan y solo se responde sí, no o no importa.`;
-  },
-
-  alCambiarJugadores() { this.renderNarra(); },
-
-  cambiarNarrador() {
-    window.sound.playClick();
-    this.narrIdx++;
-    try { localStorage.setItem("bs_narrador", String(this.narrIdx)); } catch (e) {}
-    this.toggleSolution(false);
-    this.renderNarra();
-  },
 
   init() {
     this.pool = [...(window.GAMES_DATA?.blackstories || [])];
@@ -4591,13 +4562,6 @@ const BlackStories = {
     const { order, pos } = Deck.open(this.KEY, this.pool, this.idOf, "bs_current");
     this.deck = order.map(id => byId.get(id));
     this.currentIndex = pos;
-    // El turno de narrador se guarda con la lista de jugadores: con otra mesa, vuelve a empezar por el primero
-    try {
-      const lista = ((window.App && App.friends) || []).join("|");
-      this.narrIdx = localStorage.getItem("bs_narr_lista") === lista ? Math.max(0, parseInt(localStorage.getItem("bs_narrador"), 10) || 0) : 0;
-      localStorage.setItem("bs_narr_lista", lista);
-      localStorage.setItem("bs_narrador", String(this.narrIdx));
-    } catch (e) { this.narrIdx = 0; }
     this.renderCurrentStory();
   },
 
@@ -4634,47 +4598,28 @@ const BlackStories = {
     document.getElementById("bs-difficulty").textContent = s.difficulty || "Misterio";
     document.getElementById("bs-premise").textContent = `«${s.premise}»`;
 
-    // La solución no entra en la página hasta que quien narra pasa la puerta
-    this.solState = "cerrada";
-    this.pintarSolucion();
-    this.renderNarra();
-  },
+    document.getElementById("bs-solution-box").style.display = "none";
+    document.getElementById("bs-solution-content").innerHTML = s.solution;
+    document.getElementById("bs-btn-reveal").textContent = "Leer la solución en secreto";
 
-  // Botón «Leer la solución»: cerrada → puerta; puerta o abierta → se tapa. Con false, siempre tapa.
-  toggleSolution(force) {
-    window.sound.playClick();
-    const abrir = typeof force === "boolean" ? force : this.solState === "cerrada";
-    this.solState = abrir ? "puerta" : "cerrada";
-    this.pintarSolucion();
-    if (abrir) { const box = document.getElementById("bs-solution-box"); if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-  },
-
-  // Quien narra confirma que es él quien mira
-  verSolucion() {
-    if (this.solState !== "puerta") return;
-    window.sound.playSecret ? window.sound.playSecret() : window.sound.playClick();
-    this.solState = "abierta";
-    this.pintarSolucion();
-  },
-
-  pintarSolucion() {
-    const s = this.deck[this.currentIndex];
-    const st = this.solState;
-    this.solutionShown = st === "abierta";
-    const n = this.narrador();
-    document.getElementById("bs-solution-box").style.display = st === "cerrada" ? "none" : "block";
-    document.getElementById("bs-sol-puerta").hidden = st !== "puerta";
-    document.getElementById("bs-sol-texto").hidden = st !== "abierta";
-    document.getElementById("bs-puerta-t").textContent = n ? `Solo ${n} puede mirar` : "Solo quien narra puede mirar";
-    document.getElementById("bs-puerta-si").textContent = n ? `Soy ${n}: enseñar` : "Soy quien narra: enseñar";
-    document.getElementById("bs-btn-reveal").textContent = st === "cerrada" ? "Leer la solución en secreto" : "Tapar la solución";
-    const content = document.getElementById("bs-solution-content");
     const hints = document.getElementById("bs-hints-list");
-    if (st !== "abierta" || !s) { content.innerHTML = ""; hints.innerHTML = ""; return; }
-    content.innerHTML = s.solution;
-    hints.innerHTML = s.hints && s.hints.length
-      ? `<ul class="bs-hints">${s.hints.map(h => `<li>${this.esc(h)}</li>`).join("")}</ul>`
-      : "";
+    hints.innerHTML = "";
+    if (s.hints && s.hints.length) {
+      const ul = document.createElement("ul");
+      ul.className = "bs-hints";
+      s.hints.forEach(h => { const li = document.createElement("li"); li.textContent = h; ul.appendChild(li); });
+      hints.appendChild(ul);
+    }
+  },
+
+  toggleSolution() {
+    window.sound.playClick();
+    const box = document.getElementById("bs-solution-box");
+    const btn = document.getElementById("bs-btn-reveal");
+    this.solutionShown = !this.solutionShown;
+    box.style.display = this.solutionShown ? "block" : "none";
+    btn.textContent = this.solutionShown ? "Ocultar la solución" : "Leer la solución en secreto";
+    if (this.solutionShown) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   },
 
   flash(cls) {
@@ -4704,11 +4649,6 @@ const BlackStories = {
   },
 
   go(i) {
-    // Historia nueva hacia delante: narra el siguiente de la lista
-    if (i > this.currentIndex) {
-      this.narrIdx++;
-      try { localStorage.setItem("bs_narrador", String(this.narrIdx)); } catch (e) {}
-    }
     this.currentIndex = i;
     this.renderCurrentStory();
     document.getElementById("bs-title").scrollIntoView({ behavior: "smooth", block: "center" });

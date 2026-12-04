@@ -470,7 +470,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .s10-slot.is-open .s10-num { background: var(--t-num-bg); color: var(--t-num-fg); }
 .s10-close { background: var(--t-surface); color: var(--t-text); border: 1px solid var(--t-edge); }
 .s10-reveal { background: var(--t-surface); border: 1px solid var(--t-edge); }
-.bs-puerta-t { color: var(--t-text); }
 .wave-apuesta { background: var(--t-surface-2); border: var(--t-bw) solid var(--t-edge-strong); border-radius: var(--t-radius); }
 .wave-apuesta-q { color: var(--t-text); }
 .s10-slot.is-auto .s10-num { background: var(--t-edge); color: var(--t-text-soft); }

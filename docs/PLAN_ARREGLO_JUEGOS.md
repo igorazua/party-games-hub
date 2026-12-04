@@ -141,7 +141,7 @@ Tarjeta con 10 tapas. En su turno, cada jugador elige una tapa y dice la respues
 
 ### Black Stories (2+, un narrador con el móvil)
 El narrador lee el enigma y responde sí, no o no importa; la solución solo la ve él.
-- ✔ (4/12) Puerta: «Solo Ana puede mirar»; el narrador rota con cada historia y pregunta «¿Quién juega?». Falta apuntar quién lo resuelve. Antes: «¿Quién narra? Que solo él mire» antes de poder abrir la solución. El narrador rota y se apunta quién lo resuelve.
+- ✘ (4/12) Igor prefiere Black Stories como estaba (sin puerta ni narrador rotatorio): no tocar. Antes se pensó: «¿Quién narra? Que solo él mire» antes de poder abrir la solución. El narrador rota y se apunta quién lo resuelve.
 - Ordenador: como lo ve todo el mundo, el enigma sale en grande y **la solución no se muestra en el ordenador** salvo que se mantenga pulsado «Ver solución (solo narrador)». Lo de mantener pulsado está por confirmar.
 
 ### Acertijos y TED-Ed (1+, móvil en el centro)
