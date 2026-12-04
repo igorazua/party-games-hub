@@ -1,8 +1,18 @@
-// Web Audio API Sound Synthesizer (100% offline, zero external audio files)
+// Sonidos de la app: muestras grabadas (assets/sonidos) con síntesis Web Audio de respaldo.
+// Si una muestra aún no ha cargado o falla, suena la versión sintetizada, así que todo sigue
+// funcionando sin conexión aunque la caché no tenga los audios.
+const SOUND_BASE = (() => {
+  try { return new URL('assets/sonidos/', document.currentScript.src).href; }
+  catch (e) { return 'assets/sonidos/'; }
+})();
+const SOUND_FILES = ['click1', 'click2', 'tick', 'secret', 'correct', 'buzzer', 'fanfare', 'stamp', 'timeup'];
+
 class SoundFX {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.buffers = {};
+    this._loading = false;
   }
 
   init() {
@@ -15,6 +25,39 @@ class SoundFX {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+    this._load();
+  }
+
+  _load() {
+    if (this._loading || !this.ctx || !window.fetch) return;
+    this._loading = true;
+    SOUND_FILES.forEach(name => {
+      fetch(SOUND_BASE + name + '.mp3')
+        .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then(data => new Promise((ok, ko) => this.ctx.decodeAudioData(data, ok, ko)))
+        .then(buf => { this.buffers[name] = buf; })
+        .catch(() => {});
+    });
+  }
+
+  // Reproduce una muestra; devuelve false si no está lista (para usar la síntesis).
+  _sample(name, volume = 1) {
+    const buf = this.buffers[name];
+    if (!buf || !this.ctx) return false;
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    src.buffer = buf;
+    gain.gain.value = volume;
+    src.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start();
+    return true;
+  }
+
+  _ready() {
+    if (!this.enabled) return false;
+    this.init();
+    return !!this.ctx;
   }
 
   toggle() {
@@ -23,9 +66,8 @@ class SoundFX {
   }
 
   playClick() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample(Math.random() < 0.5 ? 'click1' : 'click2', 0.5)) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
@@ -40,9 +82,8 @@ class SoundFX {
   }
 
   playTick() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample('tick', 0.6)) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
@@ -56,9 +97,8 @@ class SoundFX {
   }
 
   playSecret() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample('secret', 0.8)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -75,9 +115,8 @@ class SoundFX {
   }
 
   playCorrect() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample('correct', 0.8)) return;
     const now = this.ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
       const osc = this.ctx.createOscillator();
@@ -94,9 +133,8 @@ class SoundFX {
   }
 
   playBuzzer() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample('buzzer', 0.9)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -112,9 +150,8 @@ class SoundFX {
   }
 
   playFanfare() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    if (!this._ready()) return;
+    if (this._sample('fanfare', 0.8)) return;
     const now = this.ctx.currentTime;
     const notes = [
       { f: 523.25, d: 0.12, t: 0 },
@@ -134,6 +171,31 @@ class SoundFX {
       osc.start(now + n.t);
       osc.stop(now + n.t + n.d);
     });
+  }
+
+  // Sello de tinta: golpe de goma sobre papel (respaldo: golpe grave corto).
+  playStamp() {
+    if (!this._ready()) return;
+    if (this._sample('stamp', 0.9)) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(60, now + 0.12);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  // Fin del tiempo: gong (respaldo: el zumbador).
+  playTimeUp() {
+    if (!this._ready()) return;
+    if (this._sample('timeup', 0.8)) return;
+    this.playBuzzer();
   }
 }
 

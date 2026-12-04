@@ -461,8 +461,12 @@ const App = {
 
     // Tema visual por juego (color de acento e icono de cabecera)
     document.body.dataset.game = gameId;
+    const cover = document.querySelector(`.game-item.${gameId} .game-cover`);
     const tile = document.querySelector(`.game-item.${gameId} .game-icon-box`);
-    if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
+    if (cover) {
+      const ico = cover.getAttribute("src").replace("assets/juegos/", "assets/juegos/ico/");
+      document.querySelector(".logo-icon").innerHTML = `<img class="game-ico" src="${ico}" alt="">`;
+    } else if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
     window.scrollTo(0, 0);
 
     // Inicializar el juego; si hay una partida a medias, se ofrece seguirla
@@ -528,6 +532,19 @@ const App = {
 
   // ---------- Portada: favoritos primero, luego lo jugado hace poco ----------
   // Se guarda solo en este móvil: party_hub_favs (lista) y party_hub_played ({juego: hora}).
+  // Sello de tinta para resultados: App.stamp(contenedor, "¡Acertado!", { tone: "ok" | "bad" | "ink" })
+  stamp(target, text, opts = {}) {
+    const el = document.createElement("span");
+    el.className = "stamp" + (opts.tone ? ` stamp--${opts.tone}` : "");
+    el.textContent = text;
+    if (target) {
+      if (opts.replace !== false) target.replaceChildren(el);
+      else target.appendChild(el);
+    }
+    if (window.sound) window.sound.playStamp();
+    if (navigator.vibrate) navigator.vibrate(30);
+    return el;
+  },
   readJSON(key, fallback) {
     try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
   },
@@ -812,7 +829,7 @@ const Spyfall = {
         }
         if (this.timerSeconds <= 0) {
           clearInterval(this.timerInterval);
-          window.sound.playBuzzer();
+          window.sound.playTimeUp();
           this.endGame();
         }
         this.updateTimerDisplay();
@@ -1517,7 +1534,7 @@ const TimesUp = {
       if (this.timerSeconds <= 5 && this.timerSeconds > 0) window.sound.playTick();
       if (this.timerSeconds <= 0) {
         clearInterval(this.timerInterval);
-        window.sound.playBuzzer();
+        window.sound.playTimeUp();
         this.endTurn();
       }
       this.updateTimerDisplay();
@@ -1834,7 +1851,7 @@ const MostLikely = {
       } else {
         clearInterval(this.countdownInterval);
         btn.textContent = "👉 ¡SEÑALAD AHORA! 👈";
-        window.sound.playBuzzer();
+        window.sound.playStamp();
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
         setTimeout(() => {
           btn.disabled = false;

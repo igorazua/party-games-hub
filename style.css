@@ -1589,7 +1589,11 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   color: var(--orange-ink); border: 3px solid currentColor; border-radius: 8px;
   transform: rotate(-4deg);
   animation: stampIn 0.32s cubic-bezier(.3, 1.6, .5, 1) both;
+  filter: url(#tinta);
 }
+.stamp--ok { color: var(--accent-emerald); }
+.stamp--bad { color: var(--orange-ink); }
+.stamp--ink { color: var(--ink); }
 @keyframes stampIn {
   from { opacity: 0; transform: rotate(-4deg) scale(1.9); }
   to { opacity: 1; transform: rotate(-4deg) scale(1); }
@@ -1627,3 +1631,9 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .hub-install-actions .btn[hidden] { display: none; }
 #view-hub .hub-resume { background: var(--orange-soft); }
 
+/* Icono del juego en la cabecera: recorte de su ilustración */
+.logo-icon img.game-ico {
+  width: 42px; height: 42px; object-fit: cover;
+  border: 2px solid var(--ink); border-radius: 10px;
+  box-shadow: 2px 2px 0 var(--ink); background: var(--paper);
+}
