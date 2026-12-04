@@ -1,0 +1,183 @@
+/* =========================================================
+   TEMA 3 · NOCHE CÁLIDA
+   Modo oscuro de cabina con la luz de lectura encendida: fondo
+   marrón muy oscuro (nunca negro puro), texto crema, ámbar para lo
+   que se toca y coral para avisos. Las ilustraciones se montan
+   como láminas sobre un paspartú crema, así su papel horneado
+   no queda como un rectángulo suelto.
+   ========================================================= */
+@import url("comun.css");
+
+:root {
+  color-scheme: dark;
+
+  --blue: #8fb0d9;
+  --blue-btn: #8fb0d9;
+  --blue-ink: #b5cdec;
+  --blue-soft: #26303d;
+  --orange: #e07a52;
+  --orange-ink: #f0a27f;
+  --orange-soft: #3f2a20;
+  --ink: #f2e7d5;
+  --print: #f2e7d5;
+  --print-soft: #d9cbb5;
+  --line: #3e3329;
+  --paper: #28211b;
+  --paper-deep: #312820;
+  --bg-dark: #1d1814;
+  --bg-deep: #171310;
+  --bg-card: #28211b;
+  --bg-card-border: #3e3329;
+  --bg-inset: #312820;
+  --primary: #e8c27e;
+  --text-main: #f2e7d5;
+  --text-muted: #c2b29c;
+  --accent-emerald: #7cc49b;
+  --accent-red: #f4a98d;
+  --radius: 16px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 26px rgba(0, 0, 0, 0.28);
+
+  --t-bg: #1d1814;
+  --t-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --t-surface: #28211b;
+  --t-surface-2: #312820;
+  --t-plate: #fbf0db;
+  --t-text: #f2e7d5;
+  --t-text-soft: #d9cbb5;
+  --t-muted: #bcab94;
+  --t-edge: #3e3329;
+  --t-edge-strong: #5c4b3d;
+  --t-bw: 1px;
+  --t-radius-lg: 16px;
+  --t-radius: 12px;
+  --t-radius-sm: 8px;
+  --t-radius-btn: 14px;
+  --t-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 26px rgba(0, 0, 0, 0.28);
+  --t-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.2);
+  --t-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 14px 30px rgba(0, 0, 0, 0.35);
+  --t-sheet-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  --t-overlay: rgba(10, 8, 6, 0.6);
+  --t-header-bg: rgba(29, 24, 20, 0.93);
+  --t-header-edge: #3e3329;
+  --t-kicker: #f0a27f;
+
+  --t-primary: #e8c27e;
+  --t-on-primary: #241a10;
+  --t-accent: #e07a52;
+  --t-on-accent: #1d130d;
+  --t-accent-edge: #e07a52;
+  --t-accent-line: #e07a52;
+  --t-secondary: #312820;
+  --t-on-secondary: #f2e7d5;
+  --t-secondary-edge: #5c4b3d;
+  --t-sel: #e8c27e;
+  --t-on-sel: #241a10;
+  --t-focus: #f0b98a;
+  --t-focus-ring: rgba(240, 185, 138, 0.3);
+  --t-hot-bg: #4a2e22;
+  --t-hot-fg: #f5b494;
+  --t-hot-edge: #6b4030;
+  --t-highlight-soft: #3a2b20;
+  --t-highlight-edge: #6b4a33;
+
+  --t-ok: #7cc49b;
+  --t-on-ok: #10261a;
+  --t-ok-soft: #22332a;
+  --t-ok-ink: #9fd8b6;
+  --t-bad: #e58a6a;
+  --t-on-bad: #2a120a;
+  --t-bad-soft: #3d2620;
+  --t-bad-ink: #f4a98d;
+  --t-strong: #3d3229;
+  --t-on-strong: #f2e7d5;
+  --t-strong-soft: #2f2620;
+
+  --t-team-a: #8fb0d9;
+  --t-on-team-a: #14202f;
+  --t-team-a-soft: #26303d;
+  --t-team-a-ink: #b5cdec;
+  --t-team-b: #e58a62;
+  --t-on-team-b: #2a1309;
+  --t-team-b-soft: #3f2a20;
+  --t-team-b-ink: #f3ad8c;
+  --t-done: #b89ad6;
+  --t-on-done: #1d1426;
+
+  --t-num-bg: #3d3229;
+  --t-num-fg: #f2e7d5;
+  --t-turn-bg: #312820;
+  --t-turn-fg: #f2e7d5;
+  --t-turn-muted: #c2b29c;
+  --t-turn-name: #e8c27e;
+  --t-turn-edge: #4a3d31;
+
+  --t-board: #3a2f27;
+  --t-board-hole: #17120e;
+  --t-disc-edge: rgba(0, 0, 0, 0.35);
+  --t-curtain: #2e3a55;
+  --t-curtain-edge: #1f2940;
+  --t-on-curtain: #f2e7d5;
+  --t-progress: #e8c27e;
+  --t-dial-face: #28211b;
+  --t-band2: #c99a7a;
+  --t-band3: #e07a52;
+  --t-band4: #8fb0d9;
+  --t-dial-num: #1d130d;
+  --t-dial-num-4: #14202f;
+  --t-podium-1: #4a3a28;
+
+  --t-cover-inset: 8px;
+  --t-cover-radius: 10px;
+  --t-cover-rule: 0 solid transparent;
+  --t-art-blend: normal;
+  --t-art-bg: #fbf0db;
+  --t-art-pad: 10px;
+  --t-art-radius: 14px;
+  --t-display-weight: 600;
+  --t-display-tracking: -0.01em;
+  --t-header-art-opacity: 0.8;
+  --t-stamp-bw: 2.5px;
+  --t-dossier-bg: #312820;
+}
+
+/* Láminas: la ilustración algo más apagada para que no deslumbre de noche */
+#view-hub .game-cover, .hub-hero img, .hub-tile img, .game-hero img, .liga-art, .elegir-op img, .hub-install-art, .result-art, .logo-icon img.game-ico {
+  filter: brightness(0.92);
+}
+.hub-hero { padding: 6px; }
+.hub-hero img { border-radius: calc(var(--t-radius-lg) - 6px); }
+.hub-hero-title { background: rgba(40, 33, 27, 0.92); }
+.logo-icon img[src$="symbol.svg"] { filter: none; }
+
+/* Portada: tarjetas con un brillo cálido apenas visible arriba */
+#view-hub .game-item { box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), var(--t-shadow); }
+@media (hover: hover) {
+  #view-hub .game-item:hover { box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.06), var(--t-shadow-hover); }
+}
+
+/* Botón secundario y fichas: el texto en crema, el borde algo más claro */
+.btn-secondary,
+#view-hub .btn-secondary { background: transparent; }
+
+/* Smart 10: cabecera sin franja; la categoría en ámbar como luz de lectura */
+.s10-shade { padding: 16px 18px 10px; border-bottom: 0; }
+.s10-shade-tag { color: var(--t-primary); }
+.s10-sky { background: var(--t-surface); }
+.s10-turn { box-shadow: inset 3px 0 0 var(--t-primary); }
+
+/* Tablero: madera oscura con agujeros de noche */
+.c4-board { border: 1px solid var(--t-edge-strong); }
+.c4-col:not(:disabled):active { background: rgba(232, 194, 126, 0.12); }
+
+/* Cortinilla: azul noche con rayado leve */
+.wave-curtain {
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 231, 213, 0.05) 0 2px, transparent 2px 20px),
+    var(--t-curtain);
+}
+
+/* Selector de los desplegables sobre fondo oscuro */
+select {
+  background-image: linear-gradient(45deg, transparent 50%, #bcab94 50%), linear-gradient(135deg, #bcab94 50%, transparent 50%);
+}
+::selection { background: rgba(232, 194, 126, 0.35); color: #fff7ea; }

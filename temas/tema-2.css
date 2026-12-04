@@ -1,0 +1,217 @@
+/* =========================================================
+   TEMA 2 · CUADERNO DE VIAJE
+   Página de cuaderno con puntos, tonos pastel (cielo, melocotón,
+   menta, mantequilla), etiquetas de equipaje con borde discontinuo,
+   cinta adhesiva en las tarjetas y botones redondos como fichas.
+   Las ilustraciones se pegan como fotos en el cuaderno.
+   ========================================================= */
+@import url("comun.css");
+
+:root {
+  color-scheme: light;
+
+  --blue: #4a6f96;
+  --blue-btn: #34506e;
+  --blue-ink: #2d4f73;
+  --blue-soft: #dceaf5;
+  --orange: #c0603b;
+  --orange-ink: #9a4024;
+  --orange-soft: #fbe1d3;
+  --ink: #2f3a45;
+  --print: #2f3a45;
+  --print-soft: #4a5560;
+  --line: #ddd6c8;
+  --paper: #fffdf8;
+  --paper-deep: #f6f2e9;
+  --bg-dark: #f2efe8;
+  --bg-deep: #ebe7dd;
+  --bg-card: #fffdf8;
+  --bg-card-border: #ddd6c8;
+  --bg-inset: #f6f2e9;
+  --primary: #34506e;
+  --text-main: #2f3a45;
+  --text-muted: #5e6874;
+  --accent-emerald: #3e7d5c;
+  --accent-red: #9a4024;
+  --radius: 20px;
+  --shadow-card: 0 1px 0 rgba(47, 58, 69, 0.05), 0 8px 18px -8px rgba(47, 58, 69, 0.22);
+
+  --t-bg: #f2efe8;
+  --t-grain: radial-gradient(circle, rgba(47, 58, 69, 0.13) 1px, transparent 1.5px);
+  --t-surface: #fffdf8;
+  --t-surface-2: #f6f2e9;
+  --t-plate: #fbf0db;
+  --t-text: #2f3a45;
+  --t-text-soft: #4a5560;
+  --t-muted: #5b6571;
+  --t-edge: #e0d9cb;
+  --t-edge-strong: #b5ac9b;
+  --t-bw: 1.5px;
+  --t-radius-lg: 20px;
+  --t-radius: 14px;
+  --t-radius-sm: 10px;
+  --t-radius-btn: 999px;
+  --t-shadow: 0 1px 0 rgba(47, 58, 69, 0.05), 0 10px 20px -10px rgba(47, 58, 69, 0.24);
+  --t-shadow-sm: 0 1px 0 rgba(47, 58, 69, 0.06), 0 4px 10px -4px rgba(47, 58, 69, 0.2);
+  --t-shadow-hover: 0 2px 0 rgba(47, 58, 69, 0.05), 0 16px 26px -10px rgba(47, 58, 69, 0.28);
+  --t-sheet-shadow: 0 -10px 34px rgba(47, 58, 69, 0.16);
+  --t-overlay: rgba(36, 45, 54, 0.34);
+  --t-header-bg: rgba(242, 239, 232, 0.94);
+  --t-header-edge: #e0d9cb;
+  --t-kicker: #9a4024;
+
+  --t-primary: #34506e;
+  --t-on-primary: #fffdf8;
+  --t-accent: #fbd9c6;
+  --t-on-accent: #6b2a12;
+  --t-accent-edge: #efb99c;
+  --t-accent-line: #e9a07d;
+  --t-secondary: #fffdf8;
+  --t-on-secondary: #2f3a45;
+  --t-secondary-edge: #b5ac9b;
+  --t-sel: #34506e;
+  --t-on-sel: #fffdf8;
+  --t-focus: #c0603b;
+  --t-focus-ring: rgba(192, 96, 59, 0.22);
+  --t-hot-bg: #f8e7a8;
+  --t-hot-fg: #5c4300;
+  --t-hot-edge: #dcc06a;
+  --t-highlight-soft: #fcf3d4;
+  --t-highlight-edge: #e6cf84;
+
+  --t-ok: #3a7656;
+  --t-on-ok: #ffffff;
+  --t-ok-soft: #dff0e5;
+  --t-ok-ink: #2b5e43;
+  --t-bad: #ad4d2b;
+  --t-on-bad: #ffffff;
+  --t-bad-soft: #fbe3d8;
+  --t-bad-ink: #8e3a1b;
+  --t-strong: #e6e1f2;
+  --t-on-strong: #34305a;
+  --t-strong-soft: #eef3f8;
+
+  --t-team-a: #436892;
+  --t-on-team-a: #ffffff;
+  --t-team-a-soft: #dceaf5;
+  --t-team-a-ink: #2d4f73;
+  --t-team-b: #ad4d2b;
+  --t-on-team-b: #ffffff;
+  --t-team-b-soft: #fbe1d3;
+  --t-team-b-ink: #8e3a1b;
+  --t-done: #6b5b95;
+  --t-on-done: #ffffff;
+
+  --t-num-bg: #dceaf5;
+  --t-num-fg: #2d4f73;
+  --t-turn-bg: #e1f1e7;
+  --t-turn-fg: #2f3a45;
+  --t-turn-muted: #445a4d;
+  --t-turn-name: #2b5e43;
+  --t-turn-edge: #9cc7ad;
+
+  --t-board: #9dbbd8;
+  --t-board-hole: #fffdf8;
+  --t-disc-edge: rgba(47, 58, 69, 0.3);
+  --t-curtain: #a9c6e0;
+  --t-curtain-edge: #7fa3c6;
+  --t-on-curtain: #1f3550;
+  --t-progress: #436892;
+  --t-dial-face: #fffdf8;
+  --t-band2: #fde3d4;
+  --t-band3: #f2b08f;
+  --t-band4: #436892;
+  --t-dial-num: #2f3a45;
+  --t-dial-num-4: #ffffff;
+  --t-podium-1: #f8e7a8;
+
+  --t-cover-inset: 8px;
+  --t-cover-radius: 12px;
+  --t-cover-rule: 0 solid transparent;
+  --t-art-blend: multiply;
+  --t-display-weight: 600;
+  --t-display-tracking: -0.005em;
+  --t-stamp-bw: 2.5px;
+  --t-dossier-bg: #efe2c8;
+}
+
+/* Página de cuaderno: rejilla de puntos */
+body { background-size: 18px 18px; background-position: 9px 9px; }
+
+/* Cinta adhesiva arriba de cada tarjeta de juego */
+.stage-card::after {
+  content: ""; position: absolute; top: -10px; left: 50%; width: 86px; height: 20px;
+  transform: translateX(-50%) rotate(-2deg);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 9px),
+    rgba(248, 231, 168, 0.78);
+  border-left: 1px dashed rgba(92, 67, 0, 0.2); border-right: 1px dashed rgba(92, 67, 0, 0.2);
+  pointer-events: none;
+}
+
+/* Portada: fotos pegadas con una inclinación mínima y etiquetas de equipaje */
+#view-hub .game-item:nth-child(odd) .game-cover { transform: rotate(-0.6deg); }
+#view-hub .game-item:nth-child(even) .game-cover { transform: rotate(0.5deg); }
+#view-hub .game-info { padding-top: 12px; }
+.badge,
+#view-hub .badge { border: 1.5px dashed var(--t-edge-strong); border-radius: 6px; background: var(--t-surface-2); }
+.badge.hot,
+#view-hub .badge.hot { border: 1.5px dashed var(--t-hot-edge); border-radius: 6px; }
+.tag { border-radius: 6px; }
+.hub-hero-kicker { border-style: dashed; border-radius: 6px; transform: rotate(-1.5deg); }
+.hub-hero-title { transform: rotate(-0.5deg); }
+.hub-chip,
+#view-hub .hub-chip { border-style: dashed; }
+.hub-chip.on,
+#view-hub .hub-chip.on { border-style: solid; }
+
+/* Botones como fichas redondas; el secundario, con trazo discontinuo de lápiz */
+.btn-secondary,
+#view-hub .btn-secondary { border-style: dashed; }
+
+/* Smart 10: la franja pasa a ser una etiqueta de mantequilla pegada arriba */
+.s10-shade {
+  margin: 16px 16px 0; padding: 8px 14px;
+  background: var(--t-hot-bg); color: var(--t-hot-fg);
+  border: 1.5px dashed var(--t-hot-edge); border-radius: 10px;
+  transform: rotate(-0.6deg);
+}
+.s10-shade-tag { color: var(--t-hot-fg); }
+.s10-level { background: var(--t-surface); color: var(--t-hot-fg); border-color: var(--t-hot-edge); }
+.s10-sky { background: transparent; border-bottom: 1.5px dashed var(--t-edge); }
+
+/* Turno: billete de menta con borde troquelado */
+.s10-turn { border-style: dashed; border-radius: 14px; }
+.s10-turn-name { font-weight: 600; }
+.s10-num { border-radius: 50%; }
+.s10-cover { border-style: dashed; border-radius: 6px; }
+
+/* Expediente de El Espía como carpeta de cartulina */
+.dossier { border-radius: 8px 26px 8px 8px; }
+.turn-order li::before { background: var(--t-num-bg); color: var(--t-num-fg); }
+
+/* Mazos: pistas como notas recortadas */
+.hint-item { border-radius: 10px; }
+.deck-text { background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(47, 58, 69, 0.07) 27px 28px); }
+
+/* Tablero de 4 en raya en azul cielo, 3 en raya con trazo de lápiz */
+.c4-board { border-radius: 22px; }
+.t3-cell { border-style: dashed; }
+.t3-cell.win { border-style: solid; }
+
+/* Cortinilla de Wavelength: cinta azul cielo */
+.wave-curtain {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 6px, transparent 6px 22px),
+    var(--t-curtain);
+  border-bottom-style: dashed;
+}
+.wave-curtain span { border-style: dashed; }
+
+/* Ventanas y ajustes */
+.ajustes-sec { border-bottom-style: dashed; }
+.rules-tips li { border-left-style: dashed; }
+
+@media (prefers-reduced-motion: reduce) {
+  #view-hub .game-item .game-cover, .s10-shade, .hub-hero-kicker, .hub-hero-title { transform: none; }
+}

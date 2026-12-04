@@ -12,6 +12,62 @@
   <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/work-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    /* Temas de prueba: ?tema=1..4 lo guarda en este móvil y carga temas/tema-N.css; ?tema=0 lo quita.
+       Con un tema activo sale un selector pequeño abajo a la izquierda para cambiar al vuelo. */
+    (function () {
+      var K = "modo_avion_tema_prueba";
+      var NOMBRES = ["Actual", "Papel suave", "Cuaderno de viaje", "Noche cálida", "Imprenta limpia"];
+      var FONDO = ["#f1e4c7", "#f6efe3", "#f2efe8", "#1d1814", "#f7f6f3"];
+      var t = null;
+      try {
+        var q = new URLSearchParams(location.search).get("tema");
+        if (q !== null) { if (/^[1-4]$/.test(q)) localStorage.setItem(K, q); else localStorage.removeItem(K); }
+        t = localStorage.getItem(K);
+      } catch (e) {}
+      if (!/^[1-4]$/.test(t || "")) return;
+      document.write('<link rel="stylesheet" id="tema-prueba" href="temas/tema-' + t + '.css">');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", FONDO[t]);
+
+      function poner(n, caja) {
+        n = String(n);
+        try { if (n === "0") localStorage.removeItem(K); else localStorage.setItem(K, n); } catch (e) {}
+        try {
+          var u = new URL(location.href);
+          if (n === "0") u.searchParams.delete("tema"); else u.searchParams.set("tema", n);
+          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        } catch (e) {}
+        var link = document.getElementById("tema-prueba");
+        if (meta) meta.setAttribute("content", FONDO[n]);
+        if (n === "0") { if (link) link.remove(); caja.remove(); return; }
+        if (link) link.href = "temas/tema-" + n + ".css";
+        pintar(caja, n);
+      }
+      function pintar(caja, actual) {
+        caja.innerHTML = "";
+        var nom = document.createElement("button");
+        nom.type = "button"; nom.className = "tema-sel-nom";
+        nom.textContent = actual + " · " + NOMBRES[actual];
+        nom.setAttribute("aria-expanded", caja.classList.contains("abierto") ? "true" : "false");
+        nom.onclick = function () { caja.classList.toggle("abierto"); nom.setAttribute("aria-expanded", caja.classList.contains("abierto") ? "true" : "false"); };
+        caja.appendChild(nom);
+        for (var i = 0; i <= 4; i++) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "tema-sel-n" + (String(i) === String(actual) ? " on" : "");
+          b.textContent = i; b.title = NOMBRES[i]; b.setAttribute("aria-label", "Tema " + i + ": " + NOMBRES[i]);
+          b.onclick = (function (n) { return function () { poner(n, caja); }; })(i);
+          caja.appendChild(b);
+        }
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        var caja = document.createElement("div");
+        caja.className = "tema-sel"; caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Tema de prueba");
+        pintar(caja, t);
+        document.body.appendChild(caja);
+      });
+    })();
+  </script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5v.6"/><circle class="f" cx="12" cy="16.9" r="1.2"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></symbol><symbol id="i-spy" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m14.6 14.6 5.4 5.4"/><path d="M8.3 9.2a2.6 2.6 0 0 1 2.2-1.3"/></symbol><symbol id="i-mask" viewBox="0 0 24 24"><path d="M3.5 8c3-1.6 14-1.6 17 0 0 6-3 9-6 9-1.2 0-1.8-1.5-2.5-1.5S10.7 17 9.5 17c-3 0-6-3-6-9z"/><circle class="f" cx="8.7" cy="11" r="1.4"/><circle class="f" cx="15.3" cy="11" r="1.4"/></symbol><symbol id="i-dial" viewBox="0 0 24 24"><path d="M3 17a9 9 0 0 1 18 0"/><path d="m12 17 4.5-6.5"/><circle class="f" cx="12" cy="17" r="1.6"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5"/><path d="M10 3h4"/><path d="m18.4 6.6 1.5-1.5"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle class="f" cx="12" cy="12" r="1.4"/></symbol><symbol id="i-point" viewBox="0 0 24 24"><circle cx="15" cy="8" r="3"/><path d="M9.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M3.5 3.5 9 9"/><path d="M9 4.5V9H4.5"/></symbol><symbol id="i-ten" viewBox="0 0 24 24"><path d="M5.5 8.5 8.5 6v12"/><ellipse cx="15.5" cy="12" rx="3.6" ry="6"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 17.5h5"/><path d="M10.3 20.5h3.4"/><path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.9h5.2v-.9c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/></symbol><symbol id="i-skull" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0v3.5l-2 1.5v3.5H7V16l-2-1.5z"/><circle class="f" cx="9.3" cy="11.5" r="1.7"/><circle class="f" cx="14.7" cy="11.5" r="1.7"/><path d="M10.5 19.5v-2"/><path d="M13.5 19.5v-2"/></symbol><symbol id="i-discs" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="3.2"/><circle class="f" cx="16.5" cy="7.5" r="3.2"/><circle class="f" cx="7.5" cy="16.5" r="3.2"/><circle cx="16.5" cy="16.5" r="3.2"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M9 4v16"/><path d="M15 4v16"/><path d="M4 9h16"/><path d="M4 15h16"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></symbol><symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M5 8h3.3a2.2 2.2 0 1 1 4.4 0H16v3.3a2.2 2.2 0 1 1 0 4.4V19H5v-3.3a2.2 2.2 0 1 0 0-4.4z"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3 2.5-5.3 5.5-5.3s5.5 2.3 5.5 5.3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16.3 13.8c2.6.2 4.4 2.2 4.4 4.9"/></symbol><symbol id="i-two" viewBox="0 0 24 24"><circle cx="8" cy="8.5" r="2.8"/><circle cx="16" cy="8.5" r="2.8"/><path d="M3 19c0-2.8 2.2-5 5-5s5 2.2 5 5"/><path d="M11 19c0-2.8 2.2-5 5-5s5 2.2 5 5"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M16 13h2"/><path d="m6 7 9-3.2.9 3.2"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 4.5 3 11l6.5 2.5L12 20l2.5-5.5"/><path d="M21 4.5 9.5 13.5"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/></symbol><symbol id="i-plane-window" viewBox="0 0 100 100"><rect x="29.5" y="17.5" width="41" height="65" rx="18.5" fill="#2b4c7e"/><path fill="#e0592a" d="M29.5 40V36C29.5 25.8 37.8 17.5 48 17.5H52C62.2 17.5 70.5 25.8 70.5 36V40Z"/><path fill="#ffffff" d="M59 58C59 53.3 55.2 49.5 50.5 49.5C46.1 49.5 42.6 52.8 42.1 57C38.7 57 36 59.7 36 63C36 66.3 38.7 69 42 69L59 69C62 69 64.5 66.5 64.5 63.5C64.5 60.5 62 58 59 58Z"/><path fill="#f8fafc" fill-rule="evenodd" d="M46 4L54 4C70.6 4 84 17.4 84 34L84 66C84 82.6 70.6 96 54 96L46 96C29.4 96 16 82.6 16 66L16 34C16 17.4 29.4 4 46 4ZM48 14C35.8 14 26 23.8 26 36L26 64C26 76.2 35.8 86 48 86L52 86C64.2 86 74 76.2 74 64L74 36C74 23.8 64.2 14 52 14Z"/></symbol></svg>

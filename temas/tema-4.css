@@ -1,0 +1,199 @@
+/* =========================================================
+   TEMA 4 · IMPRENTA LIMPIA
+   Página blanca de libro bien compuesto: filetes de 1 px, casi sin
+   sombras, letra con más aire y el color reservado a lo que se toca
+   (botones, fichas elegidas, foco). Lo demás va en tinta y grises.
+   Las ilustraciones son las únicas manchas de color de la página,
+   como láminas en un libro.
+   ========================================================= */
+@import url("comun.css");
+
+:root {
+  color-scheme: light;
+
+  --blue: #2b4c7e;
+  --blue-btn: #2b4c7e;
+  --blue-ink: #2b4c7e;
+  --blue-soft: #eef1f6;
+  --orange: #c4471b;
+  --orange-ink: #45403b;
+  --orange-soft: #f4f2ee;
+  --ink: #1c1a18;
+  --print: #1c1a18;
+  --print-soft: #45403b;
+  --line: #e7e3dc;
+  --paper: #ffffff;
+  --paper-deep: #f4f2ee;
+  --bg-dark: #f7f6f3;
+  --bg-deep: #efede8;
+  --bg-card: #ffffff;
+  --bg-card-border: #e7e3dc;
+  --bg-inset: #f4f2ee;
+  --primary: #2b4c7e;
+  --text-main: #1c1a18;
+  --text-muted: #615a53;
+  --accent-emerald: #2f6b4f;
+  --accent-red: #9a3412;
+  --radius: 10px;
+  --shadow-card: none;
+
+  --t-bg: #f7f6f3;
+  --t-grain: none;
+  --t-surface: #ffffff;
+  --t-surface-2: #f6f4f0;
+  --t-plate: #fbf0db;
+  --t-text: #1c1a18;
+  --t-text-soft: #45403b;
+  --t-muted: #615a53;
+  --t-edge: #e7e3dc;
+  --t-edge-strong: #cdc6bb;
+  --t-bw: 1px;
+  --t-radius-lg: 10px;
+  --t-radius: 8px;
+  --t-radius-sm: 6px;
+  --t-radius-btn: 10px;
+  --t-shadow: none;
+  --t-shadow-sm: 0 1px 1px rgba(28, 26, 24, 0.05);
+  --t-shadow-hover: 0 4px 14px rgba(28, 26, 24, 0.08);
+  --t-sheet-shadow: 0 -8px 30px rgba(28, 26, 24, 0.1);
+  --t-overlay: rgba(28, 26, 24, 0.32);
+  --t-header-bg: rgba(255, 255, 255, 0.94);
+  --t-header-edge: #e7e3dc;
+  --t-kicker: #615a53;
+
+  --t-primary: #2b4c7e;
+  --t-on-primary: #ffffff;
+  --t-accent: #c4471b;
+  --t-on-accent: #ffffff;
+  --t-accent-edge: #c4471b;
+  --t-accent-line: #cdc6bb;
+  --t-secondary: #ffffff;
+  --t-on-secondary: #2b4c7e;
+  --t-secondary-edge: #b7c3d6;
+  --t-sel: #2b4c7e;
+  --t-on-sel: #ffffff;
+  --t-focus: #2b4c7e;
+  --t-focus-ring: rgba(43, 76, 126, 0.2);
+  --t-hot-bg: #ffffff;
+  --t-hot-fg: #1c1a18;
+  --t-hot-edge: #1c1a18;
+  --t-highlight-soft: #f6f4f0;
+  --t-highlight-edge: #cdc6bb;
+
+  --t-ok: #2f6b4f;
+  --t-on-ok: #ffffff;
+  --t-ok-soft: #eef4f0;
+  --t-ok-ink: #255a41;
+  --t-bad: #b23c17;
+  --t-on-bad: #ffffff;
+  --t-bad-soft: #fbefea;
+  --t-bad-ink: #9a3412;
+  --t-strong: #f6f4f0;
+  --t-on-strong: #1c1a18;
+  --t-strong-soft: #f6f4f0;
+
+  --t-team-a: #2b4c7e;
+  --t-on-team-a: #ffffff;
+  --t-team-a-soft: #f0f3f8;
+  --t-team-a-ink: #2b4c7e;
+  --t-team-b: #b5441c;
+  --t-on-team-b: #ffffff;
+  --t-team-b-soft: #fbf1ec;
+  --t-team-b-ink: #9a3a14;
+  --t-done: #45403b;
+  --t-on-done: #ffffff;
+
+  --t-num-bg: transparent;
+  --t-num-fg: #1c1a18;
+  --t-turn-bg: #ffffff;
+  --t-turn-fg: #1c1a18;
+  --t-turn-muted: #615a53;
+  --t-turn-name: #1c1a18;
+  --t-turn-edge: #e7e3dc;
+
+  --t-board: #e9e6e0;
+  --t-board-hole: #ffffff;
+  --t-disc-edge: rgba(28, 26, 24, 0.14);
+  --t-curtain: #2b4c7e;
+  --t-curtain-edge: #213c66;
+  --t-on-curtain: #ffffff;
+  --t-progress: #2b4c7e;
+  --t-dial-face: #ffffff;
+  --t-band2: #f3e3da;
+  --t-band3: #e7a07f;
+  --t-band4: #2b4c7e;
+  --t-dial-num: #1c1a18;
+  --t-dial-num-4: #ffffff;
+  --t-podium-1: #f6f4f0;
+
+  --t-cover-inset: 0px;
+  --t-cover-radius: 0px;
+  --t-cover-rule: 1px solid #e7e3dc;
+  --t-art-blend: multiply;
+  --t-art-radius: 8px;
+  --t-display-weight: 500;
+  --t-display-tracking: -0.02em;
+  --t-stamp-filter: none;
+  --t-stamp-bw: 1.5px;
+  --t-dossier-bg: #f7f6f3;
+}
+
+/* Letra: titulares finos y etiquetas en versalitas con aire */
+.stage-kicker, .deck-sub, .eyebrow, .played-tag, .s10-shade-tag, .wave-feed-h, .elegir-k, .marca-nom {
+  letter-spacing: 0.14em; font-weight: 600;
+}
+.btn { font-weight: 600; letter-spacing: 0.005em; }
+.logo-text span { color: var(--t-muted); }
+
+/* Portada: fichas planas con filete; al pasar, solo se oscurece el borde */
+#view-hub .game-item:active { transform: none; background: var(--t-surface-2); }
+@media (hover: hover) {
+  #view-hub .game-item:hover { transform: none; box-shadow: var(--t-shadow-hover); }
+  .btn:hover:not(:disabled) { transform: none; }
+  .btn-primary:hover:not(:disabled) { background: #233f69; border-color: #233f69; }
+}
+.badge,
+#view-hub .badge { border-color: var(--t-edge); color: var(--t-muted); }
+.badge.hot,
+#view-hub .badge.hot { background: transparent; }
+.fav-btn.on { background: var(--t-primary); color: var(--t-on-primary); border-color: var(--t-primary); }
+.hub-hero { box-shadow: none; }
+.hub-hero-kicker { background: var(--t-surface); }
+.hub-hero-title { box-shadow: none; }
+
+/* Botones al pulsar: se hunden sin moverse de sitio */
+.btn:active { transform: none; filter: brightness(0.94); }
+
+/* Smart 10: cabecera de página de libro; el número de cada tapa, en hueco */
+.s10-shade { padding: 16px 18px 12px; }
+.s10-shade-tag { color: var(--t-muted); }
+.s10-level { background: transparent; border-color: var(--t-edge-strong); }
+.s10-sky { border-bottom: 1px solid var(--t-edge); }
+.s10-num { box-shadow: inset 0 0 0 1px var(--t-edge-strong); }
+.s10-slot.is-right .s10-num, .s10-slot.is-wrong .s10-num, .s10-slot.is-open .s10-num { box-shadow: none; }
+.s10-slot.is-closed .s10-cover { color: var(--t-primary); border-color: #b7c3d6; }
+.s10-turn-name { font-weight: 500; }
+.s10-pot-num { font-weight: 500; }
+.s10-slot.is-open { box-shadow: none; }
+
+/* Tableros: gris claro, filete fino */
+.c4-board { border: 1px solid var(--t-edge-strong); }
+.c4-cell { box-shadow: inset 0 1px 2px rgba(28, 26, 24, 0.12); }
+.t3-cell { box-shadow: none; }
+
+/* Cortinilla: añil plano */
+.wave-curtain { background: var(--t-curtain); }
+
+/* Expedientes y sellos: trazo fino, sin mancha de tinta */
+.dossier { border-radius: var(--t-radius-lg); }
+.dossier-seal, #spyfall-hidden-state .dossier-label { border-width: 1px; }
+.turn-order li::before { background: transparent; box-shadow: inset 0 0 0 1px var(--t-edge-strong); }
+.tag { box-shadow: inset 0 0 0 1px var(--t-edge-strong); }
+.tag.team-blue, .tag.team-red, .tag.team-orange { box-shadow: none; }
+.elegir-op-tag { box-shadow: inset 0 0 0 1px var(--t-edge-strong); }
+
+/* Resaltes informativos sin color: solo un filete más oscuro */
+.s10-row.is-turn { border-color: var(--t-text); }
+.liga-table li.lead { box-shadow: none; border-color: var(--t-text); }
+.marca.activa { box-shadow: 0 0 0 1px var(--t-text); }
+.tab-player.turn { border-color: var(--t-primary); box-shadow: 0 0 0 1px var(--t-primary); }

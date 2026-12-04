@@ -1,0 +1,175 @@
+/* =========================================================
+   TEMA 1 · PAPEL SUAVE
+   Papel cálido, tinta marrón en lugar de negra, sombras difusas
+   y bermellón solo en detalles pequeños (filetes, etiquetas, foco).
+   Las ilustraciones en grabado se quedan tal cual: el papel es
+   casi el mismo que llevan horneado.
+   ========================================================= */
+@import url("comun.css");
+
+:root {
+  color-scheme: light;
+
+  /* Paleta */
+  --blue: #3d5a80;
+  --blue-btn: #3d5a80;
+  --blue-ink: #2f4a6e;
+  --blue-soft: #e5ebf2;
+  --orange: #c8532a;
+  --orange-ink: #93391a;
+  --orange-soft: #f8e4d8;
+  --ink: #3b2f25;
+  --print: #3b2f25;
+  --print-soft: #5a4a3d;
+  --line: #e4d6bf;
+  --paper: #fffaf2;
+  --paper-deep: #f3ead9;
+  --bg-dark: #f6efe3;
+  --bg-deep: #efe5d4;
+  --bg-card: #fffaf2;
+  --bg-card-border: #e4d6bf;
+  --bg-inset: #f3ead9;
+  --primary: #4a3a2c;
+  --text-main: #3b2f25;
+  --text-muted: #6f6052;
+  --accent-emerald: #3f7a5a;
+  --accent-red: #93391a;
+  --radius: 18px;
+  --shadow-card: 0 1px 2px rgba(59, 47, 37, 0.06), 0 8px 22px rgba(59, 47, 37, 0.08);
+
+  --t-bg: #f6efe3;
+  --t-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .15 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --t-surface: #fffaf2;
+  --t-surface-2: #f5ecdd;
+  --t-plate: #fbf0db;
+  --t-text: #3b2f25;
+  --t-text-soft: #5a4a3d;
+  --t-muted: #6f6052;
+  --t-edge: #e8dcc8;
+  --t-edge-strong: #cdb99b;
+  --t-bw: 1px;
+  --t-radius-lg: 18px;
+  --t-radius: 12px;
+  --t-radius-sm: 9px;
+  --t-radius-btn: 14px;
+  --t-shadow: 0 1px 2px rgba(59, 47, 37, 0.05), 0 8px 24px rgba(59, 47, 37, 0.08);
+  --t-shadow-sm: 0 1px 2px rgba(59, 47, 37, 0.08), 0 3px 10px rgba(59, 47, 37, 0.06);
+  --t-shadow-hover: 0 2px 4px rgba(59, 47, 37, 0.07), 0 16px 32px rgba(59, 47, 37, 0.12);
+  --t-sheet-shadow: 0 -12px 40px rgba(59, 47, 37, 0.16);
+  --t-overlay: rgba(43, 33, 25, 0.36);
+  --t-header-bg: rgba(246, 239, 227, 0.94);
+  --t-header-edge: #e8dcc8;
+  --t-kicker: #93391a;
+
+  --t-primary: #4a3a2c;
+  --t-on-primary: #fffaf2;
+  --t-accent: #f8e4d8;
+  --t-on-accent: #84331a;
+  --t-accent-edge: #ebc3aa;
+  --t-accent-line: #c8532a;
+  --t-secondary: #fffaf2;
+  --t-on-secondary: #3b2f25;
+  --t-secondary-edge: #d6c4a8;
+  --t-sel: #4a3a2c;
+  --t-on-sel: #fffaf2;
+  --t-focus: #c8532a;
+  --t-focus-ring: rgba(200, 83, 42, 0.22);
+  --t-hot-bg: #f8e4d8;
+  --t-hot-fg: #84331a;
+  --t-hot-edge: #ebc3aa;
+  --t-highlight-soft: #faeee4;
+  --t-highlight-edge: #ebc8b0;
+
+  --t-ok: #3f7a5a;
+  --t-on-ok: #ffffff;
+  --t-ok-soft: #e6f0e8;
+  --t-ok-ink: #2e5f44;
+  --t-bad: #b4502d;
+  --t-on-bad: #ffffff;
+  --t-bad-soft: #f8e4da;
+  --t-bad-ink: #8f3818;
+  --t-strong: #ece1cf;
+  --t-on-strong: #3b2f25;
+  --t-strong-soft: #f2e8d8;
+
+  --t-team-a: #3d5a80;
+  --t-on-team-a: #ffffff;
+  --t-team-a-soft: #e6ecf3;
+  --t-team-a-ink: #2f4a6e;
+  --t-team-b: #b84a24;
+  --t-on-team-b: #ffffff;
+  --t-team-b-soft: #f8e5d9;
+  --t-team-b-ink: #8f3818;
+  --t-done: #7a4a32;
+  --t-on-done: #fffaf2;
+
+  --t-num-bg: #f1e7d6;
+  --t-num-fg: #4a3a2c;
+  --t-turn-bg: #f5ecdd;
+  --t-turn-fg: #3b2f25;
+  --t-turn-muted: #6f6052;
+  --t-turn-name: #3b2f25;
+  --t-turn-edge: #e8dcc8;
+
+  --t-board: #6b5544;
+  --t-board-hole: #f6efe3;
+  --t-disc-edge: rgba(59, 47, 37, 0.25);
+  --t-curtain: #4a6890;
+  --t-curtain-edge: #3d5a80;
+  --t-on-curtain: #fffaf2;
+  --t-progress: #3d5a80;
+  --t-dial-face: #fffaf2;
+  --t-band2: #f6ddcb;
+  --t-band3: #e8a07c;
+  --t-band4: #3d5a80;
+  --t-dial-num: #3b2f25;
+  --t-dial-num-4: #ffffff;
+  --t-podium-1: #f6dccb;
+
+  --t-cover-inset: 0px;
+  --t-cover-radius: 0px;
+  --t-cover-rule: 1px solid #e8dcc8;
+  --t-art-blend: multiply;
+  --t-display-weight: 600;
+  --t-display-tracking: -0.01em;
+  --t-stamp-bw: 2.5px;
+  --t-dossier-bg: #f5ecdd;
+}
+
+/* Cabecera: una sombra muy leve en lugar de la raya negra */
+header.app-header,
+body:not([data-game]) header.app-header { box-shadow: 0 1px 0 rgba(59, 47, 37, 0.04); }
+
+/* Portada: título de la ficha en tinta marrón y un filete bermellón corto */
+#view-hub .game-info { position: relative; }
+#view-hub .game-info::before {
+  content: ""; display: block; width: 22px; height: 2px; border-radius: 2px;
+  background: var(--t-accent-line); margin-bottom: 8px; opacity: 0.85;
+}
+.hub-hero-kicker { font-weight: 700; }
+
+/* Smart 10: la franja ya no es una persiana; queda una cabecera de papel
+   con un filete bermellón corto y el nivel como etiqueta discreta */
+.s10-shade { position: relative; padding: 16px 18px 12px; }
+.s10-shade::before {
+  content: ""; position: absolute; left: 18px; top: 0; width: 34px; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--t-accent-line);
+}
+.s10-sky { background: var(--t-surface); padding-top: 14px; }
+
+/* Turno: tira de papel con filete a la izquierda, sin bloque negro */
+.s10-turn { border-left: 3px solid var(--t-accent-line); }
+.s10-turn-name { font-weight: 600; }
+
+/* Tablero de 4 en raya en madera clara */
+.c4-board { box-shadow: 0 2px 4px rgba(59, 47, 37, 0.1), 0 12px 28px rgba(59, 47, 37, 0.14); }
+
+/* Cortinilla de Wavelength: añil plano con un rayado muy suave */
+.wave-curtain {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 250, 242, 0.06) 0 2px, transparent 2px 20px),
+    var(--t-curtain);
+}
+
+/* Sellos algo más finos */
+.dossier-seal, #spyfall-hidden-state .dossier-label { border-width: 1.5px; }
