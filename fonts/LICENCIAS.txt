@@ -9,3 +9,13 @@ Nunito:
   Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
   Licencia: SIL Open Font License 1.1
   https://openfontlicense.org
+
+Fraunces (títulos del estilo grabado; variable 600-900, latín):
+  Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+  Licencia: SIL Open Font License 1.1
+  https://openfontlicense.org
+
+Work Sans (texto; variable 400-800, latín):
+  Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+  Licencia: SIL Open Font License 1.1
+  https://openfontlicense.org

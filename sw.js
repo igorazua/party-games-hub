@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v25';
+const CACHE_NAME = 'party-games-hub-v26';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,8 +9,8 @@ const ASSETS_TO_CACHE = [
   './gastos.js',
   './gastos.css',
   './gastos-base.css',
-  './fonts/lilita-one.woff2',
-  './fonts/nunito.woff2',
+  './fonts/fraunces.woff2',
+  './fonts/work-sans.woff2',
   './assets/brand/symbol.svg',
   './assets/brand/icon.svg',
   './assets/brand/icon-192.png',

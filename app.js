@@ -42,6 +42,48 @@ const App = {
 
     this.goToHub(true);
     this.setFilter(this.loadFilter(), true);
+    this.setupInstall();
+  },
+
+  // ---------- Aviso para instalar la app (la primera vez) ----------
+  // Android/Chrome: botón que abre el instalador del sistema.
+  // iPhone/Safari: no hay instalador, se explican los dos toques.
+  // Se oculta si ya está instalada o si se ha pulsado «Ahora no» (vuelve a salir a los 30 días).
+  setupInstall() {
+    const box = document.getElementById("hub-install");
+    if (!box) return;
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const dismissed = Number(localStorage.getItem("party_hub_install_no") || 0);
+    if (standalone || Date.now() - dismissed < 30 * 24 * 3600 * 1000) return;
+    const btn = document.getElementById("hub-install-btn");
+    const text = document.getElementById("hub-install-text");
+    document.getElementById("hub-install-close").onclick = () => {
+      window.sound.playClick();
+      try { localStorage.setItem("party_hub_install_no", String(Date.now())); } catch (e) {}
+      box.hidden = true;
+    };
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      text.innerHTML = "Instálala y funcionará sin internet: pulsa <strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.";
+      btn.hidden = true;
+      box.hidden = false;
+      return;
+    }
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      this._installEvent = e;
+      box.hidden = false;
+    });
+    btn.onclick = async () => {
+      window.sound.playClick();
+      const ev = this._installEvent;
+      if (!ev) return;
+      ev.prompt();
+      try { await ev.userChoice; } catch (e) {}
+      this._installEvent = null;
+      box.hidden = true;
+    };
+    window.addEventListener("appinstalled", () => { box.hidden = true; });
   },
 
   onPopState() {
@@ -403,6 +445,7 @@ const App = {
     if (history.state && history.state.game) history.replaceState({ game: gameId }, "");
     else history.pushState({ game: gameId }, "");
     this.currentGame = gameId;
+    this.markPlayed(gameId);
 
     // Cambiar vista activa
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -472,6 +515,7 @@ const App = {
   setFilter(cat, silent) {
     if (!this.FILTER_HINTS.hasOwnProperty(cat)) cat = "todos";
     if (!silent) window.sound.playClick();
+    this.sortHub();
     document.querySelectorAll(".hub-chip").forEach(b => b.classList.toggle("on", b.dataset.filter === cat));
     document.querySelectorAll(".game-grid .game-item").forEach(card => {
       const cats = (card.dataset.cats || "").split(" ");
@@ -480,6 +524,75 @@ const App = {
     const hint = document.getElementById("hub-filter-hint");
     if (hint) hint.textContent = this.FILTER_HINTS[cat];
     try { localStorage.setItem("party_hub_filter", cat); } catch (e) {}
+  },
+
+  // ---------- Portada: favoritos primero, luego lo jugado hace poco ----------
+  // Se guarda solo en este móvil: party_hub_favs (lista) y party_hub_played ({juego: hora}).
+  readJSON(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  },
+  writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  },
+  markPlayed(id) {
+    const played = this.readJSON("party_hub_played", {});
+    played[id] = Date.now();
+    this.writeJSON("party_hub_played", played);
+  },
+  toggleFav(id) {
+    window.sound.playClick();
+    const favs = this.readJSON("party_hub_favs", []);
+    const i = favs.indexOf(id);
+    if (i >= 0) favs.splice(i, 1); else favs.push(id);
+    this.writeJSON("party_hub_favs", favs);
+    this.sortHub();
+  },
+  setupHubCards() {
+    const grid = document.querySelector("#view-hub .game-grid");
+    if (!grid || this._hubOrder) return;
+    this._hubOrder = [...grid.querySelectorAll(".game-item")].map(el => el.classList[1]);
+    grid.querySelectorAll(".game-item").forEach(el => {
+      const id = el.classList[1];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fav-btn";
+      b.addEventListener("click", e => { e.stopPropagation(); this.toggleFav(id); });
+      el.appendChild(b);
+      const tag = document.createElement("span");
+      tag.className = "played-tag";
+      el.querySelector(".game-info")?.prepend(tag);
+    });
+  },
+  sortHub() {
+    this.setupHubCards();
+    const grid = document.querySelector("#view-hub .game-grid");
+    if (!grid) return;
+    const favs = this.readJSON("party_hub_favs", []);
+    const played = this.readJSON("party_hub_played", {});
+    const recent = Date.now() - 30 * 24 * 3600 * 1000;
+    const rank = id => {
+      const t = played[id] || 0;
+      const fav = favs.includes(id);
+      return [fav ? 0 : t > recent ? 1 : 2, fav || t > recent ? -t : this._hubOrder.indexOf(id)];
+    };
+    const items = [...grid.querySelectorAll(".game-item")];
+    items.sort((a, b) => {
+      const ra = rank(a.classList[1]), rb = rank(b.classList[1]);
+      return ra[0] - rb[0] || ra[1] - rb[1];
+    });
+    items.forEach(el => {
+      const id = el.classList[1];
+      const fav = favs.includes(id);
+      const btn = el.querySelector(".fav-btn");
+      btn.textContent = fav ? "★" : "☆";
+      btn.classList.toggle("on", fav);
+      btn.setAttribute("aria-pressed", fav ? "true" : "false");
+      btn.setAttribute("aria-label", fav ? "Quitar de favoritos" : "Marcar como favorito");
+      const t = played[id] || 0;
+      const tag = el.querySelector(".played-tag");
+      if (tag) tag.textContent = t > recent ? "Jugado " + Saved.ago(t) : "";
+      grid.appendChild(el);
+    });
   }
 };
 
@@ -548,7 +661,9 @@ const Saved = {
     if (min < 1) return "hace un momento";
     if (min < 60) return `hace ${min} min`;
     const h = Math.round(min / 60);
-    return h === 1 ? "hace 1 hora" : `hace ${h} horas`;
+    if (h < 24) return h === 1 ? "hace 1 hora" : `hace ${h} horas`;
+    const d = Math.round(h / 24);
+    return d === 1 ? "ayer" : `hace ${d} días`;
   }
 };
 
@@ -1389,7 +1504,7 @@ const TimesUp = {
     document.getElementById("timesup-round-badge").textContent = roundNames[this.round];
     const teamBadge = document.getElementById("timesup-active-team");
     teamBadge.textContent = this.activeTeam === "blue" ? "EQUIPO AZUL" : "EQUIPO ROJO";
-    teamBadge.style.background = this.activeTeam === "blue" ? "#0877d6" : "#dc2626";
+    teamBadge.style.background = this.activeTeam === "blue" ? "#2b4c7e" : "#dc2626";
     teamBadge.style.color = "white";
 
     this.timerSeconds = 45;
@@ -1680,7 +1795,7 @@ const MostLikely = {
           btn.style.color = "white";
         } else {
           btn.style.background = "rgba(15, 23, 42, 0.08)";
-          btn.style.color = "#475569";
+          btn.style.color = "#44403c";
         }
       }
     });
@@ -2220,12 +2335,12 @@ const Riddles = {
     const hintDiv = document.getElementById(`riddle-hint-${idx}`);
     if (hintDiv) {
       hintDiv.style.background = "rgba(10, 132, 232, 0.2)";
-      hintDiv.style.border = "1px solid #0a84e8";
+      hintDiv.style.border = "1px solid #2b4c7e";
       hintDiv.style.cursor = "default";
       hintDiv.onclick = null;
       hintDiv.innerHTML = `
         <div>
-          <div style="font-size:0.75rem; color:#0870cc; font-weight:700; margin-bottom:2px;">💡 Pista ${idx + 1}:</div>
+          <div style="font-size:0.75rem; color:#2b4c7e; font-weight:700; margin-bottom:2px;">💡 Pista ${idx + 1}:</div>
           <div style="color:var(--text-main); line-height:1.45; font-size:0.88rem;">${hintText}</div>
         </div>
       `;
