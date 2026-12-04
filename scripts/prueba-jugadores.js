@@ -152,6 +152,14 @@ q.items.forEach((i, k) => { i.on = k < 3; });
 ok(Jugadores.quienJugar().error, "Time's Up con 3: no deja");
 q.items[3].on = true;
 ok(Jugadores.quienJugar().ok, "Time's Up con 4: deja");
+// Tope propio de When I Dream: 10
+if (!App.maximo) App.maximo = id => (id === "whenidream" ? 10 : 0);
+q = Jugadores.quienConstruir("whenidream");
+while (q.items.length < 11) { Jugadores.quienNuevo(); q.nuevo.n = "W" + q.items.length; Jugadores.quienAnadir(); }
+q.items.forEach((i, k) => { i.on = k < 11; });
+ok(/como mucho/.test(Jugadores.quienJugar().error || ""), "When I Dream con 11: no deja");
+q.items[10].on = false;
+ok(Jugadores.quienJugar().ok, "When I Dream con 10: deja");
 q = Jugadores.quienConstruir("smart10");
 q.items.forEach(i => { i.on = false; });
 ok(Jugadores.quienEstado().min === 2 && Jugadores.quienJugar().error, "ningún juego deja empezar con menos de 2");

@@ -265,6 +265,9 @@
       }
       const est = this.quienEstado();
       if (!est.ok) return { error: est.falta ? `Faltan ${est.falta} para llegar al mínimo de ${est.min}.` : `Como mucho ${MAX_JUGADORES} jugadores.` };
+      // Juegos con tope propio (When I Dream, de 4 a 10)
+      const max = App.maximo ? App.maximo(q.game) : 0;
+      if (max && elegidos.length > max) { const sobra = elegidos.length - max; return { error: `Este juego es de ${max} jugadores como mucho. Quita a ${sobra === 1 ? "uno" : sobra}.` }; }
       elegidos.forEach(it => {
         this.poner(it.n, { color: it.color, avatar: it.avatar });
         if (it.guardar && App.guardarEnGrupo) App.guardarEnGrupo(it.n);
@@ -335,8 +338,6 @@
           case "jugar": {
             const r = this.quienJugar();
             if (r.error) { q.error = r.error; this.pintarQuien(); break; }
-            const max = App.maximo ? App.maximo(q.game) : 0;
-            if (max && r.lista.length > max) { q.error = `Este juego es de ${max} jugadores como mucho. Quita a ${r.lista.length - max === 1 ? "uno" : r.lista.length - max}.`; this.pintarQuien(); break; }
             this.cerrarQuien();
             if (q.onJugar) q.onJugar(r.lista);
             break;

@@ -260,7 +260,8 @@ function renderConfigScreen() {
     if (!window.tempGameConfig) {
         window.tempGameConfig = {
             players: app_ ? app_.length : Math.max(gameState.players.length || hubFriends().length || 5, 4),
-            rounds: gameState.config.totalRounds || (gameState.players.length || 1),
+            // Por defecto, una ronda por jugador: todos sueñan una vez
+            rounds: gameState.config.totalRounds || (app_ ? app_.length : (gameState.players.length || 1)),
             timer: gameState.config.timerDuration || 120,
             recall: gameState.config.recallDuration || 60
         };

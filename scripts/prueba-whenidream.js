@@ -41,6 +41,7 @@ window.tempGameConfig = null;
 W.renderConfigScreen();
 ok(/wid-jugadores/.test(appEl.innerHTML) && !/updateConfigStep\('players'/.test(appEl.innerHTML), "config enseña las fichas y no deja cambiar el número");
 W.confirmConfigAndNext();
+ok(W.gs.totalRounds === 5, "por defecto una ronda por jugador (5)");
 ok(W.gs.players.length === 5 && W.gs.players.every(p => p.avatar) && W.gs.players[2].name === "Marta", "empieza con los 5 jugadores de la app y sus avatares");
 ok(W.gs.currentScreen === "dreamerAnnouncement", "se salta la pantalla de nombres y anuncia al soñador");
 ok(/wid-av-big/.test(appEl.innerHTML) && /avatares\/princesa\.webp/.test(appEl.innerHTML), "el anuncio del soñador enseña su avatar");
