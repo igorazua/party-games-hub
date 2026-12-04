@@ -82,7 +82,7 @@ for (const a of Jugadores.AVATARES) ok(fs.existsSync(raiz + "assets/avatares/" +
 nuevoMundo();
 localStorage.setItem("party_hub_friends", JSON.stringify(["Igor", "Ana", "Luis", "Marta"]));
 App.cargarGrupo();
-ok(App.usaJugadores("justone") && !App.usaJugadores("riddles") && !App.usaJugadores("blackstories") && !App.usaJugadores("cuatro"), "Acertijos, Black Stories y tableros no preguntan");
+ok(App.usaJugadores("justone") && App.usaJugadores("blackstories") && !App.usaJugadores("riddles") && !App.usaJugadores("cuatro"), "Black Stories pregunta (para el narrador); Acertijos y tableros no");
 ok(!App.usaJugadores("logic"), "Lógica en solitario no pregunta");
 ctx.Ajustes._modo = "equipo";
 ok(App.usaJugadores("logic"), "Lógica por equipos sí pregunta");

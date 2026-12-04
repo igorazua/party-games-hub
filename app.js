@@ -544,7 +544,7 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, blackstories: 2 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
@@ -858,7 +858,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "logic", "blackstories"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     if (id === "logic") return !(window.Ajustes && Ajustes.get("logic", "mode") === "solo");
@@ -4575,6 +4575,8 @@ const BlackStories = {
       : `<strong>Solo quien narra lee la solución.</strong> Los demás preguntan y solo se responde sí, no o no importa.`;
   },
 
+  alCambiarJugadores() { this.renderNarra(); },
+
   cambiarNarrador() {
     window.sound.playClick();
     this.narrIdx++;
@@ -4589,7 +4591,13 @@ const BlackStories = {
     const { order, pos } = Deck.open(this.KEY, this.pool, this.idOf, "bs_current");
     this.deck = order.map(id => byId.get(id));
     this.currentIndex = pos;
-    try { this.narrIdx = Math.max(0, parseInt(localStorage.getItem("bs_narrador"), 10) || 0); } catch (e) { this.narrIdx = 0; }
+    // El turno de narrador se guarda con la lista de jugadores: con otra mesa, vuelve a empezar por el primero
+    try {
+      const lista = ((window.App && App.friends) || []).join("|");
+      this.narrIdx = localStorage.getItem("bs_narr_lista") === lista ? Math.max(0, parseInt(localStorage.getItem("bs_narrador"), 10) || 0) : 0;
+      localStorage.setItem("bs_narr_lista", lista);
+      localStorage.setItem("bs_narrador", String(this.narrIdx));
+    } catch (e) { this.narrIdx = 0; }
     this.renderCurrentStory();
   },
 

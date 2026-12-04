@@ -115,7 +115,7 @@ Igor ha dicho que construya Claude (Opus) en esta sesión. Decisión por defecto
 
 ### Wavelength (2+, móvil en el centro)
 Lo acaba de rehacer otro agente (nuevas pistas, girar ruleta, registro y abanico grande). Pendiente:
-- ⚑ Falta la **apuesta del equipo rival** («¿más a la izquierda o a la derecha?»), que da 1 punto en la versión por equipos.
+- ✔ (4/12) Hecha la **apuesta del equipo rival** («¿más a la izquierda o a la derecha?»), que da 1 punto en la versión por equipos.
 - La puerta del psíquico ya existe con la cortinilla.
 
 ### Time's Up (4+, por equipos, móvil que pasa de mano)
@@ -136,12 +136,12 @@ Pregunta, cuenta atrás y todos señalan. No hay secretos. ⚑ Falta poder apunt
 
 ### Smart 10 (2+, móvil que pasa de mano por turnos)
 Tarjeta con 10 tapas. En su turno, cada jugador elige una tapa y dice la respuesta; se destapa y él mismo marca si acertó, o pasa para guardar lo ganado.
-- Revisar: que la respuesta no se vea antes de decirla en voz alta (destapar solo tras «Ya lo he dicho»).
+- ✔ (4/12) La respuesta no se ve antes de decirla en voz alta (destapar solo tras «Ya lo he dicho»). La tapa abierta ya no es naranja.
 - Ordenador: las 10 tapas en círculo o en 2 filas de 5, marcador grande al lado y sin scroll.
 
 ### Black Stories (2+, un narrador con el móvil)
 El narrador lee el enigma y responde sí, no o no importa; la solución solo la ve él.
-- ⚑ Puerta: «¿Quién narra? Que solo él mire» antes de poder abrir la solución. El narrador rota y se apunta quién lo resuelve.
+- ✔ (4/12) Puerta: «Solo Ana puede mirar»; el narrador rota con cada historia y pregunta «¿Quién juega?». Falta apuntar quién lo resuelve. Antes: «¿Quién narra? Que solo él mire» antes de poder abrir la solución. El narrador rota y se apunta quién lo resuelve.
 - Ordenador: como lo ve todo el mundo, el enigma sale en grande y **la solución no se muestra en el ordenador** salvo que se mantenga pulsado «Ver solución (solo narrador)». Lo de mantener pulsado está por confirmar.
 
 ### Acertijos y TED-Ed (1+, móvil en el centro)

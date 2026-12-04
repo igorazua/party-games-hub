@@ -77,6 +77,14 @@ const cargar = (nombre, desde, hasta, ctx, sufijo = "") =>
   BS.verSolucion();
   ok(BS.solState === "cerrada", "Black Stories: «Soy…» no abre nada si no se ha pasado por la puerta");
 
+  // Otra mesa: el turno de narrador vuelve a empezar por el primero
+  App.friends = ["Marta", "Pau"];
+  BS.init();
+  ok(/Narra <strong>Marta<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: con otros jugadores, narra el primero de la nueva lista");
+  App.friends = ["Igor", "Ana", "Luis"];
+  BS.init();
+  ok(/Narra <strong>Igor<\/strong>/.test(dom.el("bs-narra").innerHTML), "Black Stories: al volver a la mesa anterior también empieza por el primero");
+
   App.friends = [];
   BS.renderNarra(); BS.toggleSolution();
   ok(dom.el("bs-puerta-t").textContent === "Solo quien narra puede mirar", "Black Stories: sin jugadores, la puerta habla de «quien narra»");
