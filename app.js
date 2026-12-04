@@ -1201,7 +1201,8 @@ const Undercover = {
         texto: `Que diga en voz alta la palabra de los civiles. Era «${civ ? civ.word : "?"}». ¿La ha acertado?`,
         si: "Sí, acertó", no: "No", arte: false
       });
-      if (guessed) return this.endGame("¡Gana Mr. White!", `Ha adivinado la palabra sin saberla: «${civ.word}».`, "bad");
+      if (guessed) return this.endGame("¡Gana Mr. White!", `Ha adivinado la palabra sin saberla: «${civ.word}».`, "bad",
+        this.players.filter(p => this.roles[p].type === "mrwhite"));
     }
 
     // Comprobar condiciones de victoria
@@ -1218,7 +1219,7 @@ const Undercover = {
     }
   },
 
-  endGame(title, desc, tone) {
+  endGame(title, desc, tone, ganadores) {
     this.phase = "done";
     Saved.clear("undercover");
     window.sound.playFanfare();
@@ -1240,7 +1241,7 @@ const Undercover = {
     this._stampTimer = setTimeout(() => App.stamp(stampBox, tone === "ok" ? "Civiles" : "Impostores", { tone: tone || "ink" }), 700);
     const civiles = this.players.filter(p => this.roles[p].type === "civilian");
     if (tone === "ok") Liga.award("undercover", civiles, 1, "Ganan los civiles");
-    else Liga.award("undercover", this.players.filter(p => !civiles.includes(p)), 3, title.replace(/[¡!]/g, ""));
+    else Liga.award("undercover", ganadores || this.players.filter(p => !civiles.includes(p)), 3, title.replace(/[¡!]/g, ""));
   },
 
   snapshot() {

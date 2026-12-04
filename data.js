@@ -209,9 +209,9 @@ window.GAMES_DATA = {
         roles: ["Jefe", "Becario", "Informático", "Compañera de Recursos Humanos", "Comercial", "Limpiadora", "El que calienta tupper en el micro"]
       },
       {
-        name: "Boda en un pueblo",
-        emoji: "💒",
-        roles: ["Novia", "Novio", "Suegra", "DJ de la orquesta", "Tío que da el discurso", "Camarero", "Niño de las arras"]
+        name: "Fiestas del pueblo / Verbena",
+        emoji: "🎉",
+        roles: ["Cantante de la orquesta", "Alcalde", "Señora que baila con todos", "Feriante de los coches de choque", "Chaval con petardos", "Camarero de la barra", "Peña con camisetas iguales"]
       },
       {
         name: "Ferry a las islas",
@@ -470,7 +470,7 @@ window.GAMES_DATA = {
       "Ed Sheeran", "Adele", "Rihanna", "Dua Lipa", "Karol G",
       "Aitana", "David Bisbal", "Pablo Motos", "Belén Esteban", "Chiquito de la Calzada",
       "Paquita Salas", "Mafalda", "Mortadelo", "Astérix", "Tintín",
-      "Los Pitufos", "Heidi", "Doraemon", "Naruto", "Pokémon Ash",
+      "Los Pitufos", "Heidi", "Doraemon", "Naruto", "Ash Ketchum",
       "Sonic", "Lara Croft", "Kratos", "Elsa de Frozen", "Simba",
       "Nemo", "Buzz Lightyear", "Woody", "Wall-E", "Minions",
       "Gru", "Hulk", "Iron Man", "Thor", "Wonder Woman",
