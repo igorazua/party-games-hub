@@ -4429,7 +4429,7 @@ const Riddles = {
   pool: [],
   deck: [],
   currentIndex: 0,
-  revealedHints: {},
+  hintsShown: 0,
   solutionShown: false,
 
   idOf: r => r.title,
@@ -4465,7 +4465,6 @@ const Riddles = {
   renderCurrentRiddle() {
     if (!this.deck.length) return;
     const r = this.deck[this.currentIndex];
-    this.revealedHints = {};
     this.solutionShown = false;
 
     document.getElementById("riddle-tag").textContent = r.tag || "TED-ED";
@@ -4485,28 +4484,41 @@ const Riddles = {
     document.getElementById("riddle-solution-content").innerHTML = r.solution;
     document.getElementById("riddle-btn-reveal").textContent = "Ver la solución";
 
+    this.hintsShown = 0;
+    this.renderHints();
+  },
+
+  // Las pistas salen de una en una: se ven las ya abiertas y un solo botón para la siguiente.
+  renderHints() {
+    const r = this.deck[this.currentIndex];
     const list = document.getElementById("riddle-hints-list");
+    if (!r || !list) return;
+    const hints = r.hints || [];
     list.innerHTML = "";
-    (r.hints || []).forEach((hintText, idx) => {
+    for (let i = 0; i < this.hintsShown && i < hints.length; i++) {
+      const d = document.createElement("div");
+      d.className = "hint-item is-open";
+      d.id = `riddle-hint-${i}`;
+      d.innerHTML = `<span class="hint-n">Pista ${i + 1}</span><span class="hint-text">${hints[i]}</span>`;
+      list.appendChild(d);
+    }
+    if (this.hintsShown < hints.length) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "hint-item";
-      b.id = `riddle-hint-${idx}`;
-      b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-cta">Ver</span>`;
-      b.onclick = () => this.revealHint(idx, hintText);
+      b.id = "riddle-hint-next";
+      b.innerHTML = `<span class="hint-n">Pista ${this.hintsShown + 1}</span><span class="hint-cta">Ver pista ${this.hintsShown + 1}</span>`;
+      b.onclick = () => this.revealHint();
       list.appendChild(b);
-    });
+    }
   },
 
-  revealHint(idx, hintText) {
-    if (this.revealedHints[idx]) return;
+  revealHint() {
+    const r = this.deck[this.currentIndex];
+    if (!r || this.hintsShown >= (r.hints || []).length) return;
     window.sound.playSecret();
-    this.revealedHints[idx] = true;
-    const b = document.getElementById(`riddle-hint-${idx}`);
-    if (!b) return;
-    b.classList.add("is-open");
-    b.disabled = true;
-    b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-text">${hintText}</span>`;
+    this.hintsShown++;
+    this.renderHints();
   },
 
   toggleSolution() {
