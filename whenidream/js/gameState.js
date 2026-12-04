@@ -13,19 +13,19 @@ const ROLE_DISTRIBUTION = {
     10: { fairy: 4, imp: 3, trickster: 2 }
 };
 
-// Iconos de línea de cada papel (sin emojis): se pintan con el color del texto y miden 1em
-const ROLE_SVG = (cuerpo) => `<svg class="wid-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${cuerpo}</svg>`;
+// Ilustración a tinta de cada papel (assets/roles), en el mismo estilo que los avatares de la app
+const ROLE_IMG = (archivo) => `<span class="wid-rol"><img src="../assets/roles/${archivo}.webp" alt="" width="160" height="160" decoding="async"></span>`;
 
 // Role display names
 const ROLE_NAMES = {
-    // Soñador: luna con los ojos cerrados
-    dreamer: { es: 'Soñador', en: 'Dreamer', icon: ROLE_SVG('<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M8 13.5q1.3 1 2.6 0"/><path d="M17 4.5h2.5L17 7.5h2.5"/>') },
-    // Hada: varita con estrella (ayuda al soñador)
-    fairy: { es: 'Hada', en: 'Fairy Spirit', icon: ROLE_SVG('<path d="m4 20 9-9"/><path d="m15.5 3 1.3 2.9 3.2.3-2.4 2.1.7 3.1-2.8-1.6-2.8 1.6.7-3.1L11 6.2l3.2-.3z"/>') },
-    // Duende: cara con cuernos (le lleva la contraria)
-    imp: { es: 'Duende', en: 'Imp Spirit', icon: ROLE_SVG('<path d="M6 9 4 3.5 9 7"/><path d="M18 9l2-5.5L15 7"/><circle cx="12" cy="13.5" r="7"/><path d="M9.3 12.5h.01M14.7 12.5h.01" stroke-width="2.6"/><path d="M9.5 16.5q2.5 1.5 5 0"/>') },
-    // Embaucador: antifaz (a veces ayuda, a veces no)
-    trickster: { es: 'Embaucador', en: 'Trickster Spirit', icon: ROLE_SVG('<path d="M3.5 8c3-1.6 14-1.6 17 0 0 6-3 9-6 9-1.2 0-1.8-1.5-2.5-1.5S10.7 17 9.5 17c-3 0-6-3-6-9z"/><path d="M7.3 11h2.8M13.9 11h2.8"/>') }
+    dreamer: { es: 'Soñador', en: 'Dreamer', img: 'sonador', icon: ROLE_IMG('sonador'),
+        desc: { es: 'Con los ojos cerrados, adivina las palabras.', en: 'Eyes closed, guesses the words.' } },
+    fairy: { es: 'Hada', en: 'Fairy Spirit', img: 'hada', icon: ROLE_IMG('hada'),
+        desc: { es: 'Ayuda al soñador: pistas buenas.', en: 'Helps the dreamer: good clues.' } },
+    imp: { es: 'Duende', en: 'Imp Spirit', img: 'duende', icon: ROLE_IMG('duende'),
+        desc: { es: 'Le despista: pistas que engañan.', en: 'Misleads the dreamer: tricky clues.' } },
+    trickster: { es: 'Embaucador', en: 'Trickster Spirit', img: 'embaucador', icon: ROLE_IMG('embaucador'),
+        desc: { es: 'Va a lo suyo: que acierte tantas como falle.', en: 'Plays both sides: as many hits as misses.' } }
 };
 
 // Default game state

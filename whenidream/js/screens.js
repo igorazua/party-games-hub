@@ -633,82 +633,36 @@ function startRoleReveal() {
 /**
  * Role Revelation Screen (Sequential by Role Groups)
  */
+// Lista de jugadores con su papel: avatar y nombre a un lado, ilustración, papel y qué hace al otro
+function rolesListHtml(round, conSonador) {
+    const orden = ['dreamer', 'fairy', 'imp', 'trickster'];
+    const lang = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'es') === 'en' ? 'en' : 'es';
+    const filas = gameState.players
+        .filter(p => conSonador || p.id !== round.dreamerId)
+        .map(p => ({ p, role: p.id === round.dreamerId ? 'dreamer' : round.roles[p.id] }))
+        .filter(x => ROLE_NAMES[x.role])
+        .sort((a, b) => orden.indexOf(a.role) - orden.indexOf(b.role));
+    return `<ul class="wid-roles-lista">${filas.map(({ p, role }) => {
+        const r = ROLE_NAMES[role];
+        return `<li class="wid-roles-fila ${role}">
+            <span class="wid-roles-j">${avWid(p, 52)}<strong style="color: ${p.color || 'inherit'}">${escapeHtml(p.name)}</strong></span>
+            <span class="wid-roles-r">${r.icon}<span><b>${t('roles.' + role)}</b><small>${r.desc[lang]}</small></span></span>
+        </li>`;
+    }).join('')}</ul>`;
+}
+
+// Papeles de la ronda: todos en una pantalla, jugador y su papel (el soñador no mira)
 function renderRoleRevealScreen() {
     const round = gameState.currentRound;
-
-    // Define the sequence of roles to show
-    const roleSequence = ['fairy', 'imp', 'trickster'];
-
-    // Filter out roles that have no players in this round
-    const activeRoles = roleSequence.filter(role =>
-        gameState.players.some(p => p.id !== round.dreamerId && round.roles[p.id] === role)
-    );
-
-    // Safety check for index
-    if (revealIndex < 0) revealIndex = 0;
-    if (revealIndex >= activeRoles.length) {
-        // This shouldn't happen if navigation is correct, but safety first
-        safeNavigate(() => navigateTo('dreamPrep'));
-        return;
-    }
-
-    const currentRole = activeRoles[revealIndex];
-    const roleInfo = ROLE_NAMES[currentRole];
-
-    // Get players for this specific role
-    const groupPlayers = gameState.players.filter(p =>
-        p.id !== round.dreamerId && round.roles[p.id] === currentRole
-    );
-
-    const playersHtml = groupPlayers.map(p => `
-        <div class="reveal-player-card" style="background: white; padding: 0.5rem 1rem; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 0.5rem; border-bottom: 4px solid ${p.color || '#333'}; width: 100%; max-width: 340px;">
-            <div class="wid-fila" style="font-size: 2.8rem; font-weight: 900; line-height: 1.1; color: ${p.color || '#333'}; letter-spacing: -1px;">
-                ${avWid(p, 56)}${p.name}
-            </div>
-        </div>
-    `).join('');
-
-    const isLast = revealIndex === activeRoles.length - 1;
-    const isFirst = revealIndex === 0;
-
-    // Get the name of the next role for the button label
-    const nextRoleName = !isLast ? t('roles.' + activeRoles[revealIndex + 1]) : '';
-
+    const dreamer = gameState.players.find(p => p.id === round.dreamerId);
     app.innerHTML = `
-        <div class="screen role-reveal-group" style="padding-top: 1rem; width: 100%; max-width: 600px; margin: 0 auto; text-align: center; min-height: 100vh; position: relative; overflow: hidden;">
-            <!-- Background Decoration -->
-            <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--color-${currentRole}); opacity: 0.1; z-index: -1;"></div>
-            
-            <div class="role-reveal-header" style="background: var(--color-${currentRole}); color: white; padding: 2rem 1rem; border-radius: 0 0 30px 30px; margin: -1rem -1rem 2rem -1rem; box-shadow: 0 10px 20px var(--color-${currentRole})40;">
-                <div style="font-size: 4.5rem; line-height: 1; margin-bottom: 0.5rem; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.1)); animation: float 3s ease-in-out infinite;">${roleInfo.icon}</div>
-                <h2 style="font-size: 2.5rem; text-transform: uppercase; letter-spacing: 2px; margin: 0; font-weight: 900; text-shadow: 0 2px 4px rgba(0,0,0,0.1);">${t('roles.' + currentRole)}</h2>
-            </div>
-            
-            <div class="group-players-container" style="display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 2rem; gap: 1rem; flex: 1;">
-                ${playersHtml}
-            </div>
-            
-            <div class="reveal-actions" style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 320px; margin: 0 auto; gap: 0.8rem; padding-bottom: 2rem;">
-                ${isLast ? `
-                    <button class="btn btn-gold btn-large" onclick="safeNavigate(() => navigateTo('dreamPrep'))" style="width: 100%; border-radius: 50px; justify-content: center;">
-                        ¡COMENZAR RONDA! 
-                    </button>
-                ` : `
-                    <button class="btn btn-primary btn-large" onclick="nextRoleGroup()" style="width: 100%; border-radius: 50px; justify-content: center;">
-                        Ver ${nextRoleName}
-                    </button>
-                `}
-                
-                <div style="display: flex; gap: 0.8rem; width: 100%;">
-                    ${!isFirst ? `
-                        <button class="btn btn-secondary" onclick="prevRoleGroup()" style="flex: 1; border-radius: 50px; font-size: 0.9rem; justify-content: center; min-width: 0;">
-                            ${t('buttons.previous')}
-                        </button>
-                    ` : ''}
-                    <button class="btn btn-secondary" onclick="showTipsModal('spirits')" style="flex: 1; border-radius: 50px; font-size: 0.9rem; justify-content: center; min-width: 0;">
-                         Consejos
-                    </button>
-                </div>
+        <div class="screen wid-roles">
+            <h2 class="mb-sm">${t('screens.dreamerAnnouncement.secretRoles')}</h2>
+            <p class="wid-roles-aviso">${avWid(dreamer, 36)}<span><strong>${escapeHtml(dreamer.name)}</strong>: ${t('screens.dreamPrep.dreamerWarning')}</span></p>
+            ${rolesListHtml(round, false)}
+            <div class="btn-group">
+                <button class="btn btn-gold btn-large" onclick="safeNavigate(() => navigateTo('dreamPrep'))">¡COMENZAR RONDA!</button>
+                <button class="btn btn-secondary" onclick="showTipsModal('spirits')">${t('buttons.tips')}</button>
             </div>
         </div>
     `;
@@ -771,41 +725,13 @@ function renderRolesOverviewScreen() {
         navigateTo('home');
         return;
     }
-
-    let rolesHtml = '';
-    gameState.players.forEach(p => {
-        const role = round.roles[p.id];
-        const roleInfo = ROLE_NAMES[role];
-        const isDreamer = p.id === round.dreamerId;
-
-        rolesHtml += `
-            <div class="role-grid-card ${role}-border ${isDreamer ? 'dreamer-highlight' : ''}" style="background: white; border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-sm); border-left: 6px solid var(--color-${role}); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px;">
-                ${avWid(p, 48, 'wid-av-big')}
-                <div class="player-name" style="font-weight: 800; font-size: 0.9rem; margin-bottom: 0.5rem; color: ${p.color || '#333'};">${p.name}</div>
-                <div class="role-icon" style="font-size: 2.5rem; line-height: 1;">${roleInfo.icon}</div>
-                <div class="role-badge ${role}" style="font-weight: 800; font-size: 0.9rem; padding: 2px 8px; border-radius: 4px; background: var(--color-${role})20; color: var(--color-${role}); text-transform: uppercase;">
-                    ${t('roles.' + role)}
-                </div>
-            </div>
-        `;
-    });
-
     app.innerHTML = `
-        <div class="screen role-reveal-unified">
+        <div class="screen wid-roles">
             <h2 class="mb-md">${t('screens.rolesOverview.title')}</h2>
-            <p class="text-muted mb-lg">${t('screens.rolesOverview.subtitle')}</p>
-            
-            <div class="role-reveal-grid mb-xl" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; width: 100%; max-width: 900px;">
-                ${rolesHtml}
-            </div>
-            
+            ${rolesListHtml(round, true)}
             <div class="btn-group">
-                <button class="btn btn-secondary" onclick="showTipsModal()">
-                     ${t('buttons.tips')}
-                </button>
-                <button class="btn btn-gold" onclick="navigateTo('dreamPrep')">
-                    ${t('buttons.back')}
-                </button>
+                <button class="btn btn-gold" onclick="navigateTo('dreamPrep')">${t('buttons.back')}</button>
+                <button class="btn btn-secondary" onclick="showTipsModal()">${t('buttons.tips')}</button>
             </div>
         </div>
     `;

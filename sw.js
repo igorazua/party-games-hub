@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v62';
+const CACHE_NAME = 'party-games-hub-v63';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -91,6 +91,10 @@ const ASSETS_TO_CACHE = [
   './gastos/',
   './gastos/index.html',
   // When I Dream (también sin internet)
+  './assets/roles/sonador.webp',
+  './assets/roles/hada.webp',
+  './assets/roles/duende.webp',
+  './assets/roles/embaucador.webp',
   './whenidream/',
   './whenidream/index.html',
   './whenidream/favicon.svg',

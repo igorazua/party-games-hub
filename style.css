@@ -3371,3 +3371,5 @@ body[data-en]::after {
 #tres-root[style*="--c-p2"] .t3-mark.p2 { color: var(--c-p2) !important; }
 .tab-player .ficha-s { flex: none; }
 
+/* Las tarjetas ya llevan su ilustración: sin insignia extra encima (el icono se usa solo en la cabecera del juego) */
+#view-hub .game-icon-box { display: none !important; }
