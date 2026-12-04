@@ -698,8 +698,25 @@ const Spyfall = {
   isPaused: false,
   phase: "setup", // setup | reveal | play | done
 
+  // La fase se marca en la vista para que el CSS decida qué se ve en móvil y en escritorio
+  setPhase(phase) {
+    this.phase = phase;
+    document.getElementById("view-spyfall").dataset.phase = phase;
+  },
+
+  locItems() {
+    return GAMES_DATA.spyfall.locations
+      .map(loc => `<li class="spy-loc"><span aria-hidden="true">${loc.emoji}</span> ${loc.name}</li>`).join("");
+  },
+
   init() {
-    this.phase = "setup";
+    this.setPhase("setup");
+    clearTimeout(this._stampTimer);
+    const names = App.friends || [];
+    document.getElementById("spyfall-players").textContent = names.length
+      ? `Jugáis ${names.length}: ${names.join(", ")}.`
+      : "Añade a tus amigos en la portada para repartir los papeles.";
+    document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
     document.getElementById("spyfall-setup").style.display = "block";
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "none";
@@ -708,8 +725,9 @@ const Spyfall = {
 
   startReveal() {
     window.sound.playClick();
-    const timeMin = parseInt(document.getElementById("spyfall-time").value) || 6;
-    const numSpies = parseInt(document.getElementById("spyfall-spies").value) || 1;
+    const pick = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
+    const timeMin = parseInt(pick("spyfall-time")) || 6;
+    const numSpies = parseInt(pick("spyfall-spies")) || 1;
     this.timerSeconds = timeMin * 60;
 
     // Seleccionar ubicación aleatoria
@@ -745,15 +763,15 @@ const Spyfall = {
 
   showPlayerReveal() {
     this.isCardRevealed = false;
-    this.phase = "reveal";
+    this.setPhase("reveal");
     document.getElementById("spyfall-setup").style.display = "none";
     document.getElementById("spyfall-reveal").style.display = "block";
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("spyfall-player-turn").textContent = `Pasa el móvil a ${playerName}`;
+    document.getElementById("spyfall-player-turn").textContent = `Turno de ${playerName}`;
 
     const cardBox = document.getElementById("spyfall-card-box");
-    cardBox.className = "secret-card-container";
+    cardBox.className = "secret-card-container dossier";
     document.getElementById("spyfall-hidden-state").style.display = "block";
     document.getElementById("spyfall-shown-state").style.display = "none";
     document.getElementById("spyfall-next-btn").style.display = "none";
@@ -777,26 +795,24 @@ const Spyfall = {
       shownState.style.display = "block";
 
       if (data.isSpy) {
-        cardBox.className = "secret-card-container spy-revealed";
+        cardBox.className = "secret-card-container dossier spy-revealed";
         roleContent.innerHTML = `
-          <div class="big-emoji">🕵️‍♂️</div>
-          <h2 style="color:var(--accent-red); font-size:1.6rem; font-weight:800; margin-bottom:6px;">¡ERES EL ESPÍA!</h2>
-          <p style="font-size:0.9rem; color:#b91c1c;">No sabes en qué lugar estáis.<br>Escucha atentamente las preguntas y finge conocerlo.</p>
+          <span class="stamp stamp--bad dossier-stamp">Espía</span>
+          <span class="dossier-text">No sabes dónde estáis. Escucha las preguntas, finge que lo sabes e intenta adivinar el lugar.</span>
         `;
       } else {
-        cardBox.className = "secret-card-container revealed";
+        cardBox.className = "secret-card-container dossier revealed";
         roleContent.innerHTML = `
-          <div class="big-emoji">${data.emoji}</div>
-          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Ubicación:</div>
-          <h2 style="color:var(--accent-emerald); font-size:1.5rem; font-weight:800; margin-bottom:8px;">${data.location}</h2>
-          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Tu rol:</div>
-          <h3 style="color:var(--text-main); font-size:1.2rem; font-weight:700;">${data.role}</h3>
+          <span class="dossier-label">Lugar</span>
+          <span class="dossier-place">${data.location}</span>
+          <span class="dossier-label">Tu papel</span>
+          <span class="dossier-role">${data.role}</span>
         `;
       }
       nextBtn.style.display = "block";
     } else {
       window.sound.playClick();
-      cardBox.className = "secret-card-container";
+      cardBox.className = "secret-card-container dossier";
       hiddenState.style.display = "block";
       shownState.style.display = "none";
     }
@@ -813,7 +829,7 @@ const Spyfall = {
   },
 
   startPlayPhase() {
-    this.phase = "play";
+    this.setPhase("play");
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "block";
     this.isPaused = false;
@@ -859,11 +875,7 @@ const Spyfall = {
   showLocationsModal() {
     window.sound.playClick();
     const body = document.getElementById("locations-list-body");
-    body.innerHTML = GAMES_DATA.spyfall.locations.map(loc => `
-      <div style="background:rgba(15, 23, 42, 0.06); padding:8px 10px; border-radius:10px; font-size:0.82rem; display:flex; align-items:center; gap:8px;">
-        <span>${loc.emoji}</span> <span style="font-weight:600;">${loc.name}</span>
-      </div>
-    `).join('');
+    body.innerHTML = this.locItems();
     document.getElementById("modal-locations").classList.add("active");
   },
 
@@ -874,15 +886,24 @@ const Spyfall = {
 
   endGame() {
     if (this.timerInterval) clearInterval(this.timerInterval);
-    this.phase = "done";
+    this.setPhase("done");
     Saved.clear("spyfall");
     window.sound.playFanfare();
     document.getElementById("spyfall-play").style.display = "none";
     document.getElementById("spyfall-result").style.display = "block";
 
-    document.getElementById("spyfall-res-loc").textContent = `${this.location.emoji} ${this.location.name}`;
+    const locBox = document.getElementById("spyfall-res-loc");
+    const spyBox = document.getElementById("spyfall-res-spy");
+    locBox.replaceChildren();
+    spyBox.replaceChildren();
     const spies = this.players.filter(p => this.roles[p].isSpy);
-    document.getElementById("spyfall-res-spy").textContent = spies.join(" y ");
+    document.getElementById("spyfall-res-spy-label").textContent = spies.length > 1 ? "Los espías eran" : "El espía era";
+    // Los sellos caen después de la fanfarria, uno tras otro
+    clearTimeout(this._stampTimer);
+    this._stampTimer = setTimeout(() => {
+      App.stamp(locBox, this.location.name, { tone: "ink" });
+      this._stampTimer = setTimeout(() => App.stamp(spyBox, spies.join(" y ") || "Nadie", { tone: "bad" }), 450);
+    }, 700);
   },
 
   // Partida a medias: se vuelve a «Pasa el móvil a…» con la carta tapada, o al reloj en pausa
@@ -895,6 +916,7 @@ const Spyfall = {
   restore(s) {
     Object.assign(this, s);
     document.getElementById("spyfall-setup").style.display = "none";
+    document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
     if (s.phase === "reveal") return this.showPlayerReveal();
     this.startPlayPhase();
     this.isPaused = true;

@@ -1637,3 +1637,116 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   border: 2px solid var(--ink); border-radius: 10px;
   box-shadow: 2px 2px 0 var(--ink); background: var(--paper);
 }
+
+/* =========================================================
+   ARMAZÓN DE JUEGO (fase 3): una columna en móvil, dos en escritorio.
+   Un juego entra en él cuando su vista lleva .game-layout.
+   ========================================================= */
+.game-layout { display: flex; flex-direction: column; gap: 14px; }
+.game-stage { min-width: 0; }
+.game-aside { display: flex; flex-direction: column; gap: 14px; }
+.game-hero {
+  margin: 0; overflow: hidden; background: var(--paper);
+  border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-card);
+}
+.game-hero img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; }
+.aside-block {
+  display: none; background: var(--paper); border: 2px solid var(--ink);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.aside-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+.how-steps { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 0.92rem; line-height: 1.45; color: var(--print-soft); }
+.how-steps li::marker { font-family: var(--font-display); font-weight: 800; color: var(--orange-ink); }
+
+/* Móvil: la ilustración solo al preparar la partida; luego todo el espacio para el juego */
+.view[data-phase]:not([data-phase="setup"]) .game-aside { display: none; }
+
+.stage-card { padding: 22px 20px; }
+.stage-kicker {
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--orange-ink); margin-bottom: 6px;
+}
+.stage-title { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; line-height: 1.12; margin-bottom: 8px; }
+.stage-note { font-size: 0.95rem; color: var(--print-soft); margin-bottom: 16px; line-height: 1.45; }
+
+/* Opciones como fichas en lugar de desplegables */
+.choice { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.choice legend { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chips label { position: relative; cursor: pointer; }
+.choice-chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice-chips span {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px;
+  font-weight: 700; box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s;
+}
+.choice-chips input:checked + span { background: var(--ink); color: var(--paper); }
+.choice-chips input:active + span { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+.choice-chips input:focus-visible + span { outline: 3px solid var(--orange); outline-offset: 2px; }
+.choice-hint { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; }
+
+/* ---------- El Espía ---------- */
+.dossier {
+  width: 100%; font: inherit; color: var(--ink); min-height: 280px;
+  background:
+    repeating-linear-gradient(-45deg, rgba(28, 25, 23, 0.045) 0 2px, transparent 2px 9px),
+    var(--paper-deep);
+  border: 2px solid var(--ink); border-radius: 6px 22px 6px 6px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.dossier:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.dossier:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.dossier.revealed, .dossier.spy-revealed { background: var(--paper); border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.dossier.spy-revealed { box-shadow: 4px 4px 0 var(--orange-ink); }
+.dossier-face { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#spyfall-role-content { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dossier-label {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted);
+}
+#spyfall-hidden-state .dossier-label {
+  font-family: var(--font-display); font-size: 1.05rem; letter-spacing: 0.1em; color: var(--orange-ink);
+  border: 2px solid currentColor; border-radius: 6px; padding: 6px 12px; transform: rotate(-3deg); filter: url(#tinta);
+}
+.dossier-cta { font-weight: 700; font-size: 1.05rem; margin-top: 10px; }
+.dossier-place { font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.1; margin-bottom: 12px; }
+.dossier-role { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; }
+.dossier-stamp { font-size: 2.2rem; margin-bottom: 12px; }
+.dossier-text { max-width: 30ch; font-size: 0.95rem; line-height: 1.45; color: var(--print-soft); }
+.dossier-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 14px; }
+
+#view-spyfall .timer-box { background: var(--paper-deep); border: 2px solid var(--ink); border-radius: var(--radius); }
+#view-spyfall .timer-digits { font-family: var(--font-display); font-weight: 800; letter-spacing: 0; color: var(--ink); }
+#view-spyfall .timer-digits.urgent { color: var(--orange-ink); }
+.timer-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.timer-actions .btn { width: auto; padding: 10px 18px; }
+.spy-tip { font-size: 0.92rem; line-height: 1.45; color: var(--print-soft); border-left: 3px solid var(--orange); padding: 2px 0 2px 12px; margin-bottom: 16px; }
+
+.spy-locs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.spy-loc {
+  display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600;
+  padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper);
+}
+
+.verdict { margin: 18px 0 22px; text-align: center; }
+.verdict-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+.verdict-stamp { min-height: 3.4rem; display: flex; align-items: center; justify-content: center; }
+.verdict-stamp .stamp { font-size: 1.6rem; }
+#spyfall-result { text-align: center; }
+
+/* Escritorio: juego a la izquierda, ilustración y referencia a la derecha */
+@media (min-width: 1000px) {
+  #app-container:has(.view.active .game-layout) { max-width: 1180px; padding-left: 28px; padding-right: 28px; }
+  #app-container:has(.view.active .game-layout) header.app-header { margin-left: -28px; margin-right: -28px; padding-left: 28px; padding-right: 28px; }
+  .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+  .game-aside, .view[data-phase]:not([data-phase="setup"]) .game-aside { display: flex; order: 2; position: sticky; top: 16px; }
+  .aside-block { display: block; }
+  .game-hero img { aspect-ratio: 4 / 3; }
+  .desktop-hide { display: none !important; }
+  .stage-card { padding: 36px 40px; }
+  .stage-title { font-size: 2.2rem; }
+  .dossier { min-height: 360px; }
+  .dossier-place { font-size: 2.6rem; }
+  #view-spyfall .timer-digits { font-size: 6rem; }
+  .verdict-stamp .stamp { font-size: 2.1rem; }
+}

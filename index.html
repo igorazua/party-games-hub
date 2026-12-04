@@ -253,91 +253,101 @@
     </main>
 
     <!-- VISTA 1: EL ESPÍA -->
-    <section id="view-spyfall" class="view">
-      <!-- Configuración -->
-      <div id="spyfall-setup" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 12px;">🕵️ Configurar Partida</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Se elegirá una ubicación secreta. Todos sabrán dónde están y su rol, excepto el Espía.
-        </p>
-
-        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Tiempo de ronda (minutos):</label>
-        <div class="input-row">
-          <select id="spyfall-time">
-            <option value="5">5 Minutos (Rápido)</option>
-            <option value="6" selected>6 Minutos (Recomendado)</option>
-            <option value="8">8 Minutos (Tranquilo)</option>
-          </select>
-        </div>
-
-        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Número de espías:</label>
-        <div class="input-row">
-          <select id="spyfall-spies">
-            <option value="1" selected>1 Espía (Ideal para 5-6 amigos)</option>
-            <option value="2">2 Espías (Para grupos grandes)</option>
-          </select>
-        </div>
-
-        <div style="margin-top: 10px;">
-          <button class="btn btn-primary" onclick="Spyfall.startReveal()">Comenzar y Pasar Móvil</button>
-        </div>
-      </div>
-
-      <!-- Fase de revelado secreto (Pass & Play) -->
-      <div id="spyfall-reveal" class="card" style="display:none; text-align:center;">
-        <span style="font-size:0.85rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase;">Paso Secreto</span>
-        <h3 id="spyfall-player-turn" style="font-size:1.4rem; margin: 8px 0 16px;">Pasa el móvil a Igor</h3>
-
-        <div id="spyfall-card-box" class="secret-card-container" onclick="Spyfall.toggleCard()">
-          <div id="spyfall-hidden-state">
-            <div class="big-emoji">🔒</div>
-            <p style="font-weight:700; font-size:1.1rem;">Toca para ver tu carta en secreto</p>
-            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Asegúrate de que nadie más mire la pantalla</p>
+    <section id="view-spyfall" class="view" data-phase="setup">
+      <div class="game-layout">
+        <!-- Columna lateral: ilustración, cómo se juega y lugares (en escritorio siempre a la vista) -->
+        <aside class="game-aside">
+          <figure class="game-hero"><img src="assets/juegos/spyfall.webp" alt="" width="800" height="600"></figure>
+          <div class="aside-block">
+            <h3 class="aside-title">Cómo se juega</h3>
+            <ol class="how-steps">
+              <li>Todos ven el mismo lugar secreto y un papel. El espía no sabe dónde está.</li>
+              <li>Por turnos, alguien pregunta a otro por su nombre. Quien responde hace la siguiente pregunta, pero no a quien le acaba de preguntar.</li>
+              <li>Antes de que acabe el reloj, el grupo vota al espía. El espía gana si no le pillan o si adivina el lugar.</li>
+            </ol>
           </div>
-          <div id="spyfall-shown-state" style="display:none;">
-            <div id="spyfall-role-content"></div>
-            <p style="font-size:0.75rem; color:var(--accent-amber); margin-top:12px;">Toca de nuevo para ocultar</p>
+          <div class="aside-block">
+            <h3 class="aside-title">Los lugares posibles</h3>
+            <ul id="spyfall-locs-aside" class="spy-locs"></ul>
+          </div>
+        </aside>
+
+        <div class="game-stage">
+          <!-- Configuración -->
+          <div id="spyfall-setup" class="card stage-card">
+            <p class="stage-kicker">El Espía</p>
+            <h2 class="stage-title">Uno de vosotros no sabe dónde está</h2>
+            <p id="spyfall-players" class="stage-note"></p>
+
+            <fieldset class="choice">
+              <legend>Duración de la ronda</legend>
+              <div class="choice-chips">
+                <label><input type="radio" name="spyfall-time" value="5"><span>5 min</span></label>
+                <label><input type="radio" name="spyfall-time" value="6" checked><span>6 min</span></label>
+                <label><input type="radio" name="spyfall-time" value="8"><span>8 min</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="choice">
+              <legend>Espías</legend>
+              <div class="choice-chips">
+                <label><input type="radio" name="spyfall-spies" value="1" checked><span>1 espía</span></label>
+                <label><input type="radio" name="spyfall-spies" value="2"><span>2 espías</span></label>
+              </div>
+              <p class="choice-hint">Con 7 o más jugadores, dos espías lo hacen más divertido.</p>
+            </fieldset>
+
+            <button class="btn btn-primary" onclick="Spyfall.startReveal()">Repartir los papeles</button>
+          </div>
+
+          <!-- Reparto secreto, de uno en uno -->
+          <div id="spyfall-reveal" class="card stage-card" style="display:none;">
+            <p class="stage-kicker">Reparto secreto</p>
+            <h2 id="spyfall-player-turn" class="stage-title">Turno de Igor</h2>
+            <p class="stage-note">Que solo mire esta persona.</p>
+
+            <button type="button" id="spyfall-card-box" class="secret-card-container dossier" onclick="Spyfall.toggleCard()">
+              <span id="spyfall-hidden-state" class="dossier-face">
+                <span class="dossier-label">Expediente confidencial</span>
+                <span class="dossier-cta">Toca para abrirlo</span>
+              </span>
+              <span id="spyfall-shown-state" class="dossier-face" style="display:none;">
+                <span id="spyfall-role-content"></span>
+                <span class="dossier-hint">Toca de nuevo para cerrarlo</span>
+              </span>
+            </button>
+
+            <button id="spyfall-next-btn" class="btn btn-secondary" onclick="Spyfall.nextPlayer()" style="display:none;">Cerrado, siguiente jugador</button>
+          </div>
+
+          <!-- Ronda de preguntas -->
+          <div id="spyfall-play" class="card stage-card" style="display:none;">
+            <p class="stage-kicker">Ronda de preguntas</p>
+            <div class="timer-box">
+              <div id="spyfall-timer" class="timer-digits">06:00</div>
+              <div class="timer-actions">
+                <button id="spyfall-pause-btn" class="btn btn-secondary" onclick="Spyfall.toggleTimer()">Pausar</button>
+                <button class="btn btn-secondary desktop-hide" onclick="Spyfall.showLocationsModal()">Ver los lugares</button>
+              </div>
+            </div>
+            <p class="spy-tip desktop-hide">Pregunta a alguien por su nombre, por ejemplo: <em>«¿Cómo vas vestido hoy?»</em>. Quien responde pregunta al siguiente, pero no a quien le acaba de preguntar.</p>
+            <button class="btn btn-accent" onclick="Spyfall.endGame()">Votad y destapad al espía</button>
+          </div>
+
+          <!-- Resultado -->
+          <div id="spyfall-result" class="card stage-card" style="display:none;">
+            <p class="stage-kicker">Fin de la ronda</p>
+            <div class="verdict">
+              <p class="verdict-label">El lugar era</p>
+              <div id="spyfall-res-loc" class="verdict-stamp"></div>
+            </div>
+            <div class="verdict">
+              <p class="verdict-label" id="spyfall-res-spy-label">El espía era</p>
+              <div id="spyfall-res-spy" class="verdict-stamp"></div>
+            </div>
+            <button class="btn btn-primary" onclick="App.openGame('spyfall')">Otra ronda</button>
           </div>
         </div>
-
-        <button id="spyfall-next-btn" class="btn btn-secondary" onclick="Spyfall.nextPlayer()" style="display:none;">
-          Siguiente Jugador →
-        </button>
-      </div>
-
-      <!-- Fase de juego activo / Temporizador -->
-      <div id="spyfall-play" class="card" style="display:none;">
-        <div class="timer-box">
-          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">Tiempo Restante</div>
-          <div id="spyfall-timer" class="timer-digits">06:00</div>
-          <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
-            <button id="spyfall-pause-btn" class="btn btn-secondary" style="width:auto; padding:8px 18px;" onclick="Spyfall.toggleTimer()">Pausar</button>
-            <button class="btn btn-secondary" style="width:auto; padding:8px 18px;" onclick="Spyfall.showLocationsModal()">Ver Ubicaciones (Guía)</button>
-          </div>
-        </div>
-
-        <div style="background:rgba(15, 23, 42, 0.05); padding:14px; border-radius:12px; margin-bottom:14px;">
-          <h4 style="font-size:0.9rem; margin-bottom:6px;">💡 Dinámica de preguntas:</h4>
-          <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
-            Un jugador le hace una pregunta a otro por su nombre (ej. <em>"¿Cómo vas vestido hoy?"</em>). El que responde formula la siguiente pregunta a quien quiera (excepto a quien le acaba de preguntar).
-          </p>
-        </div>
-
-        <button class="btn btn-accent" onclick="Spyfall.endGame()">Revelar Espía y Ubicación</button>
-      </div>
-
-      <!-- Resultado final -->
-      <div id="spyfall-result" class="card" style="display:none; text-align:center;">
-        <h2 style="font-size:1.5rem; margin-bottom: 12px;">¡Fin de la Partida!</h2>
-        <div style="margin: 20px 0;">
-          <div style="font-size:0.85rem; color:var(--text-muted);">La ubicación secreta era:</div>
-          <div id="spyfall-res-loc" style="font-size:1.6rem; font-weight:800; color:var(--accent-emerald); margin: 6px 0;"></div>
-        </div>
-        <div style="margin: 20px 0;">
-          <div style="font-size:0.85rem; color:var(--text-muted);">El espía era:</div>
-          <div id="spyfall-res-spy" style="font-size:1.4rem; font-weight:800; color:var(--accent-red); margin: 6px 0;"></div>
-        </div>
-        <button class="btn btn-primary" onclick="App.openGame('spyfall')">Jugar Otra Ronda</button>
       </div>
     </section>
 
@@ -925,10 +935,10 @@
     <div id="modal-locations" class="modal-overlay">
       <div class="modal-content">
         <div class="modal-header">
-          <h3>📍 Lista de Ubicaciones Posibles</h3>
+          <h3>Los lugares posibles</h3>
           <button class="icon-btn" onclick="Spyfall.closeLocationsModal()">✕</button>
         </div>
-        <div class="modal-body" id="locations-list-body" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+        <ul class="modal-body spy-locs" id="locations-list-body"></ul>
       </div>
     </div>
 
