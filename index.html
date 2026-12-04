@@ -608,28 +608,17 @@
     </section>
 
     <!-- VISTA 6: ¿QUIÉN ES MÁS PROBABLE QUE...? -->
-    <section id="view-mostlikely" class="view">
-      <div class="card stage-card ml-card">
-        <div class="tab-chips ml-filters" role="group" aria-label="Tipo de preguntas">
-          <button class="tab-chip" id="filter-all" onclick="MostLikely.setFilter('all')">Todas</button>
-          <button class="tab-chip" id="filter-viaje" onclick="MostLikely.setFilter('viaje')">Viaje</button>
-          <button class="tab-chip" id="filter-amigos" onclick="MostLikely.setFilter('amigos')">Amigos</button>
-          <button class="tab-chip" id="filter-fiesta" onclick="MostLikely.setFilter('fiesta')">Fiesta</button>
-        </div>
-
-        <div class="ml-question">
-          <p class="stage-kicker">¿Quién es más probable que…</p>
-          <p id="mostlikely-text" class="ml-text">Toca el botón para sacar una pregunta</p>
-          <div id="mostlikely-count" class="ml-count" aria-live="assertive"></div>
-        </div>
-        <p id="mostlikely-seen" class="seen-line"></p>
-
-        <button id="mostlikely-countdown-btn" class="btn btn-accent" onclick="MostLikely.countdown()">A la de tres, ¡señalad!</button>
-        <nav class="deck-nav">
-          <button id="mostlikely-prev" class="btn btn-secondary" onclick="MostLikely.prevCard()">← Anterior</button>
-          <span></span>
-          <button class="btn btn-primary" onclick="MostLikely.nextCard()">Otra pregunta →</button>
-        </nav>
+    <section id="view-mostlikely" class="view" data-fase="pregunta">
+      <div class="card stage-card ml">
+        <aside class="ml-mesa" aria-label="Marcador de la sesión">
+          <div class="ml-marcador">
+            <span class="ml-marcador-l">Preguntas ganadas</span>
+            <span id="ml-total" class="ml-marcador-c"></span>
+          </div>
+          <ul id="ml-jugadores" class="ml-jugadores"></ul>
+          <button id="ml-resumen-btn" type="button" class="btn btn-secondary ml-resumen-btn" onclick="MostLikely.verResumen()">Resumen</button>
+        </aside>
+        <div id="ml-main" class="ml-main"></div>
       </div>
     </section>
 

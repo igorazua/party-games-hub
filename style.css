@@ -1916,31 +1916,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .clue-none { font-weight: 700; color: var(--orange-ink); }
 .clue-cancelled { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px; }
 
-/* ---------- ¿Quién es más probable? ---------- */
-.ml-card { text-align: center; }
-.ml-filters { justify-content: center; margin-bottom: 16px; }
-.ml-question {
-  position: relative; min-height: 190px; display: flex; flex-direction: column; justify-content: center;
-  padding: 22px 20px; margin-bottom: 8px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px;
-  box-shadow: 4px 4px 0 var(--ink); overflow: hidden;
-}
-.ml-text { font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; line-height: 1.25; }
-.ml-text.ml-in { animation: mlIn 0.3s cubic-bezier(.2, .8, .2, 1); }
-@keyframes mlIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.ml-count {
-  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-  font-family: var(--font-display); font-size: 5rem; font-weight: 900; color: var(--orange-ink);
-}
-.ml-count:empty { display: none; }
-.ml-count:not(:empty) { background: color-mix(in srgb, var(--paper) 92%, transparent); }
-.ml-count.pop { animation: stampIn 0.35s cubic-bezier(.3, 1.6, .5, 1); }
-#view-mostlikely .btn-accent { margin-top: 8px; }
-@media (min-width: 1000px) {
-  .ml-question { min-height: 280px; }
-  .ml-text { font-size: 2.2rem; }
-  .ml-count { font-size: 8rem; }
-}
-@media (prefers-reduced-motion: reduce) { .ml-text.ml-in, .ml-count.pop, .clue-chip { animation: none; } }
 
 /* ---------- Smart 10 en grabado: tinta, papel, esmeralda y bermellón ---------- */
 .s10-shade { border-bottom: 2px solid var(--ink); }
@@ -2702,3 +2677,134 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .tu-gate-btn { max-width: 520px; min-height: 64px; font-size: 1.2rem; }
 }
 .spy-first { margin: 0; font-family: var(--font-display); font-size: 1.4rem; line-height: 1.2; } .spy-first strong { color: var(--orange-ink); } @media (min-width: 1000px) { .spy-first { font-size: 2rem; } }
+/* =========================================================
+   ¿Quién es más probable?: dos modos (señalando / en secreto), una fase por pantalla.
+   Móvil: marcador en una tira arriba. Ordenador (>=1000 px): la mesa a la izquierda y la acción a todo el ancho.
+   ========================================================= */
+#view-mostlikely .stage-card.ml > * + * { margin-top: 0; }
+#view-mostlikely .card.ml { display: grid; gap: 16px; padding: 16px; }
+.ml-mesa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding-bottom: 14px; border-bottom: 2px dashed var(--line); }
+.ml-marcador { display: grid; gap: 2px; grid-column: 1; }
+.ml-marcador-l { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.ml-marcador-c { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.ml-jugadores { grid-column: 1 / -1; grid-row: 2; list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; }
+.ml-j { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 0.82rem; }
+.ml-ini { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-deep); border: 1.5px solid var(--ink); font-weight: 800; font-size: 0.75rem; }
+.ml-n { font-weight: 700; }
+.ml-v { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 800; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.ml-j.ahora { background: var(--orange); }
+.ml-j.lider .ml-v { background: var(--blue); }
+.ml-resumen-btn { grid-column: 2; grid-row: 1; width: auto; min-height: 44px; padding: 8px 16px; font-size: 0.9rem; }
+.ml-resumen-btn[hidden] { display: none; }
+
+.ml-main { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.ml-main.ml-entra > * { animation: mlEntra 0.28s ease-out both; }
+@keyframes mlEntra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ml-main > * { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.ml-main .stage-kicker { margin: 0; }
+.ml-gran { margin: 0; font-family: var(--font-display); font-size: clamp(1.7rem, 7vw, 2.3rem); font-weight: 800; line-height: 1.08; text-wrap: balance; }
+.ml-gran--s { font-size: clamp(1.4rem, 5.5vw, 1.9rem); }
+.ml-texto { margin: 0; max-width: 44ch; color: var(--print-soft); line-height: 1.45; }
+.ml-nota { margin: 0; max-width: 46ch; font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
+.ml-apuntado { margin: 0; font-size: 0.95rem; color: var(--print-soft); }
+.ml-apuntado strong { color: var(--blue-ink); }
+.ml-main .seen-line { margin: 0; }
+.ml-aviso { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.ml-puerta { padding: 18px 0; min-height: 300px; justify-content: center; }
+
+/* Botones y selectores */
+.ml-acciones { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; }
+.ml-btn { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.ml-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 440px; }
+.ml-nav .btn { min-height: 48px; }
+.ml-ajustes { display: grid; gap: 8px; width: 100%; }
+.ml-fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.ml-fila-l { flex: 0 0 100%; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.ml-chip { min-height: 44px; min-width: 44px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: background .12s, color .12s; }
+.ml-chip.on { background: var(--blue); color: var(--paper); }
+
+/* La pregunta */
+.ml-question { position: relative; width: 100%; min-height: 190px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px 20px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+.ml-text { margin: 0; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.22; text-wrap: balance; }
+.ml-pre { display: block; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange-ink); margin-bottom: 4px; }
+.ml-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-family: var(--font-display); font-size: 5rem; font-weight: 900; color: var(--orange-ink); }
+.ml-count:empty { display: none; }
+.ml-count:not(:empty) { background: color-mix(in srgb, var(--paper) 92%, transparent); }
+.ml-count.pop { animation: stampIn 0.35s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* Elegir a alguien: botones grandes */
+.ml-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; width: 100%; max-width: 640px; }
+.ml-op { min-height: 56px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; cursor: pointer; overflow-wrap: anywhere; transition: transform .12s ease, box-shadow .12s ease, background .12s; }
+.ml-op:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.ml-op.sel { background: var(--blue); color: var(--paper); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.ml-votar .ml-text, .ml-resultado .ml-text { font-size: 1.35rem; }
+
+/* Resultado: barras de más a menos votos, reveladas una a una */
+.ml-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: 100%; max-width: 640px; }
+.ml-barra { display: grid; grid-template-columns: minmax(70px, 24%) 1fr auto; gap: 10px; align-items: center; text-align: left; }
+.ml-barra-n { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+.ml-barra-b { display: block; height: 34px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper-deep); overflow: hidden; }
+.ml-barra-b > span { display: block; height: 100%; width: var(--pct); min-width: 0; background: var(--blue); transform-origin: left center; }
+.ml-barra.gana .ml-barra-b > span { background: var(--orange); }
+.ml-barra.gana .ml-barra-n { color: var(--orange-ink); }
+.ml-barra-v { font-weight: 800; font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 64px; text-align: right; }
+.ml-resultado .ml-barra { animation: mlFila 0.4s ease-out both; animation-delay: calc(var(--i) * var(--paso)); }
+.ml-resultado .ml-barra-b > span { animation: mlCrece 0.7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * var(--paso)); }
+.ml-veredicto { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; color: var(--orange-ink); text-wrap: balance; animation: mlFila 0.5s ease-out both; animation-delay: var(--fin); }
+@keyframes mlFila { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mlCrece { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.ml-lista-votos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; max-width: 560px; }
+.ml-lista-votos li { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); }
+.ml-lv-q { text-align: right; font-weight: 700; }
+.ml-lv-f { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.ml-lista-votos strong { text-align: left; font-family: var(--font-display); font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-main.ml-entra > *, .ml-count.pop, .ml-resultado .ml-barra, .ml-resultado .ml-barra-b > span, .ml-veredicto, .clue-chip { animation: none; }
+  .ml-op, .ml-chip { transition: none; }
+}
+
+/* Ordenador: la pantalla es la mesa; la pregunta enorme y los votos como barras grandes */
+@media (min-width: 1000px) {
+  #view-mostlikely .card.ml { grid-template-columns: 280px minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100dvh - 300px); overflow: hidden; }
+  .ml-mesa { grid-template-columns: 1fr; align-content: start; gap: 18px; padding: 28px 24px; border-bottom: 0; border-right: 2px solid var(--ink); background: var(--paper-deep); }
+  .ml-marcador-c { font-size: 1.15rem; }
+  .ml-jugadores { grid-column: 1; grid-row: auto; flex-direction: column; overflow: visible; gap: 8px; }
+  .ml-j { border-radius: 12px; padding: 8px 10px 8px 8px; font-size: 1rem; }
+  .ml-ini { width: 34px; height: 34px; font-size: 0.95rem; }
+  .ml-n { flex: 1; }
+  .ml-v { min-width: 30px; height: 30px; font-size: 0.95rem; }
+  .ml-resumen-btn { grid-column: 1; grid-row: auto; width: 100%; }
+  .ml-main { padding: 40px 56px; }
+  .ml-main > * { gap: 22px; }
+  .ml-gran { font-size: clamp(2.4rem, 3.4vw, 3.6rem); }
+  .ml-gran--s { font-size: clamp(2rem, 2.6vw, 2.8rem); }
+  .ml-texto { font-size: 1.15rem; }
+  .ml-nota { font-size: 0.95rem; }
+  .ml-aviso { font-size: 0.95rem; padding: 8px 18px; }
+  .ml-puerta { min-height: 420px; }
+  .ml-ajustes { flex-direction: row; justify-content: center; gap: 32px; }
+  .ml-ajustes { display: flex; }
+  .ml-fila-l { flex-basis: auto; }
+  .ml-question { min-height: 340px; padding: 40px 48px; border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); }
+  .ml-text { font-size: clamp(2.8rem, 4.6vw, 5.2rem); line-height: 1.12; }
+  .ml-pre { font-size: 0.95rem; }
+  .ml-count { font-size: 12rem; }
+  .ml-acciones { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 820px; }
+  .ml-acciones .btn { width: auto; flex: 1 1 240px; }
+  .ml-btn { min-height: 62px; font-size: 1.2rem; }
+  .ml-nav { max-width: 520px; }
+  .ml-opciones { max-width: 960px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .ml-op { min-height: 76px; font-size: 1.5rem; }
+  .ml-votar .ml-text, .ml-resultado .ml-text { font-size: clamp(1.8rem, 2.6vw, 2.8rem); }
+  .ml-barras { max-width: 1000px; gap: 16px; }
+  .ml-barra { grid-template-columns: 200px 1fr 120px; gap: 18px; }
+  .ml-barra-n { font-size: 1.5rem; }
+  .ml-barra-b { height: 56px; border-radius: 14px; }
+  .ml-barra-v { font-size: 1.15rem; min-width: 110px; }
+  .ml-veredicto { font-size: clamp(2rem, 3vw, 3.2rem); }
+  .ml-lista-votos { max-width: 760px; gap: 12px; }
+  .ml-lista-votos li { padding: 14px 20px; }
+  .ml-lista-votos strong, .ml-lv-q { font-size: 1.4rem; }
+}
