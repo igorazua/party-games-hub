@@ -181,8 +181,16 @@ function startNewGame() {
     safeNavigate(() => {
         clearSavedGame();
         initGameState();
+        // Dentro de la app, quién juega se elige en la app (fichas, avatares y colores)
+        if (enLaApp()) { location.href = '../?jugar=whenidream'; return; }
         navigateTo('config');
     });
+}
+
+// Ficha con el avatar de la app (solo si la partida viene de «¿Quién juega?»)
+function avWid(p, px, clase) {
+    if (!p || !p.avatar) return '';
+    return `<span class="wid-av${clase ? ' ' + clase : ''}" style="--fc:${p.color};width:${px}px;height:${px}px"><img src="../assets/avatares/${p.avatar}.webp" alt="" width="${px}" height="${px}"></span>`;
 }
 
 /**
@@ -248,9 +256,10 @@ function hubFriends() {
  */
 function renderConfigScreen() {
     // Default config logic (players=5, rounds=5, timer=120) unless set
+    const app_ = gameState.desdeApp;
     if (!window.tempGameConfig) {
         window.tempGameConfig = {
-            players: Math.max(gameState.players.length || hubFriends().length || 5, 4),
+            players: app_ ? app_.length : Math.max(gameState.players.length || hubFriends().length || 5, 4),
             rounds: gameState.config.totalRounds || (gameState.players.length || 1),
             timer: gameState.config.timerDuration || 120,
             recall: gameState.config.recallDuration || 60
@@ -271,11 +280,12 @@ function renderConfigScreen() {
                 <!-- Players Control -->
                 <div class="form-group mb-lg">
                     <label class="block text-center" style="font-weight: 700; margin-bottom: 0.5rem; display: block;">${t('screens.config.playerCount')}</label>
-                    <div class="stepper-control">
+                    ${app_ ? `<div class="wid-jugadores">${app_.map(j => `<span class="wid-jug">${avWid({ avatar: j.avatar, color: j.color }, 48)}<span>${j.n.replace(/[&<>"]/g, '')}</span></span>`).join('')}</div>
+                    <span id="conf-players" hidden>${config.players}</span>` : `<div class="stepper-control">
                         <button class="btn btn-secondary btn-icon btn-decrease" onclick="updateConfigStep('players', -1)">-1</button>
                         <span id="conf-players" class="stepper-value">${config.players}</span>
                         <button class="btn btn-secondary btn-icon btn-increase" onclick="updateConfigStep('players', 1)">+1</button>
-                    </div>
+                    </div>`}
                 </div>
 
                 <div id="roleDistribution" class="mt-md text-center text-muted" style="background: #f7fafc; padding: 0.5rem; border-radius: var(--radius-md); margin-bottom: 2rem;">
@@ -330,6 +340,7 @@ function updateConfigStep(type, delta) {
     const config = window.tempGameConfig;
 
     if (type === 'players') {
+        if (gameState.desdeApp) return;
         config.players += delta;
         if (config.players < 4) config.players = 4;
         if (config.players > 10) config.players = 10;
@@ -362,6 +373,20 @@ function updateConfigStep(type, delta) {
 
 function confirmConfigAndNext() {
     const config = window.tempGameConfig;
+
+    // Jugadores elegidos en la app: se empieza directamente, sin pantalla de nombres
+    if (gameState.desdeApp) {
+        updateGameConfig('timerDuration', config.timer);
+        updateGameConfig('totalRounds', config.rounds);
+        updateGameConfig('recallDuration', config.recall || 60);
+        window.tempGameConfig = null;
+        const l = gameState.desdeApp;
+        setPlayers(l.map(j => j.n), l.map(j => ({ avatar: j.avatar, color: j.color })));
+        revealIndex = 0;
+        startNewRound(0);
+        navigateTo('dreamerAnnouncement');
+        return;
+    }
 
     // Initialize player array
     // Nombres precargados con el grupo de la portada; si no hay, se quedan vacíos
@@ -469,7 +494,7 @@ function renderDreamerAnnouncement() {
             
             <div class="card" style="padding: 2rem 1.5rem; margin-bottom: 1.5rem; background: ${dreamer.color ? dreamer.color + '15' : '#f7fafc'}; border: 4px solid ${dreamer.color || 'var(--color-dreamer)'}; box-shadow: 0 10px 25px ${dreamer.color ? dreamer.color + '40' : 'rgba(0,0,0,0.1)'}; position: relative;">
                 <p class="text-muted mb-sm" style="font-size: 0.9rem;">${t('screens.dreamerAnnouncement.subtitle')}</p>
-                <div class="role-icon dreamer" style="font-size: 4rem; margin-bottom: 0.5rem;"></div>
+                ${dreamer.avatar ? avWid(dreamer, 104, 'wid-av-big') : '<div class="role-icon dreamer" style="font-size: 4rem; margin-bottom: 0.5rem;"></div>'}
                 <h1 class="text-solid" style="font-size: 2.5rem; font-weight: 900; color: ${dreamer.color || 'var(--color-dreamer)'}; margin: 0.5rem 0;">${dreamer.name}</h1>
                 <p class="text-muted mt-md" style="font-size: 0.9rem;">${t('screens.dreamerAnnouncement.getReady')}</p>
             </div>
@@ -542,7 +567,7 @@ function showChangeDreamerModal() {
         onmousedown="this.style.transform='translateY(4px)'; this.style.boxShadow='none'"
         onmouseup="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 0 ${p.color}'"
         onmouseleave="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 0 ${p.color}'">
-            ${p.name}
+            <span class="wid-fila">${avWid(p, 36)}${p.name}</span>
         </button>
     `).join('');
 
@@ -636,8 +661,8 @@ function renderRoleRevealScreen() {
 
     const playersHtml = groupPlayers.map(p => `
         <div class="reveal-player-card" style="background: white; padding: 0.5rem 1rem; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 0.5rem; border-bottom: 4px solid ${p.color || '#333'}; width: 100%; max-width: 340px;">
-            <div style="font-size: 2.8rem; font-weight: 900; line-height: 1.1; color: ${p.color || '#333'}; letter-spacing: -1px;">
-                ${p.name}
+            <div class="wid-fila" style="font-size: 2.8rem; font-weight: 900; line-height: 1.1; color: ${p.color || '#333'}; letter-spacing: -1px;">
+                ${avWid(p, 56)}${p.name}
             </div>
         </div>
     `).join('');
@@ -710,6 +735,7 @@ function renderDreamPrepScreen() {
             
             <div class="card" style="padding: 3rem;">
                 <p class="text-muted mb-md">${t('screens.dreamPrep.dreamerIs')}</p>
+                ${avWid(dreamer, 104, 'wid-av-big')}
                 <h1 class="text-solid" style="font-size: 2.5rem; color: ${dreamer.color || 'inherit'};">${dreamer.name}</h1>
                 <div class="role-icon dreamer mt-lg"></div>
                 <p class="text-warning mt-lg" style="font-size: 1.1rem;">
@@ -753,6 +779,7 @@ function renderRolesOverviewScreen() {
 
         rolesHtml += `
             <div class="role-grid-card ${role}-border ${isDreamer ? 'dreamer-highlight' : ''}" style="background: white; border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-sm); border-left: 6px solid var(--color-${role}); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 140px;">
+                ${avWid(p, 48, 'wid-av-big')}
                 <div class="player-name" style="font-weight: 800; font-size: 0.9rem; margin-bottom: 0.5rem; color: ${p.color || '#333'};">${p.name}</div>
                 <div class="role-icon" style="font-size: 2.5rem; line-height: 1;">${roleInfo.icon}</div>
                 <div class="role-badge ${role}" style="font-weight: 800; font-size: 0.9rem; padding: 2px 8px; border-radius: 4px; background: var(--color-${role})20; color: var(--color-${role}); text-transform: uppercase;">
@@ -1336,6 +1363,7 @@ function renderScoringScreen() {
         playersHtml += `
             <div class="player-score-card ${roleClass}-border" style="display: flex; flex-direction: row; justify-content: space-between; align-items: stretch; padding: 0; overflow: hidden; margin-bottom: 1rem; min-height: 120px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); border-top: 4px solid var(--color-${roleClass}); width: 100%;">
                 <div class="player-info-main" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; gap: 0.25rem;">
+                    ${avWid(p, 56, 'wid-av-big')}
                     <div class="player-name" style="color: ${p.color || 'var(--color-' + roleClass + ')'}; font-weight: 800; font-size: 1.35rem; line-height: 1.2;">
                         ${p.name}
                     </div>
@@ -1416,7 +1444,7 @@ function showEditScoresModal() {
                 <div class="score-correction-item" style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
                     <div style="font-size: 1.25rem; font-weight: 700; color: ${p.color || 'inherit'}; display: flex; align-items: center; gap: 0.5rem; flex: 1;">
                         <span style="font-size: 1.5rem; line-height: 1;">${roleIcon}</span>
-                        ${p.name}
+                        ${avWid(p, 32)}${p.name}
                     </div>
                     
                     <div class="score-controls" style="display: flex; align-items: center; gap: 1rem;">
@@ -1491,7 +1519,7 @@ function renderGlobalRankingScreen() {
         return `
             <div class="rank-row ${rowClass}" style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-radius: var(--radius-md); background: ${bgColor}; margin-bottom: 0.5rem; border-left: 4px solid ${p.color || 'transparent'}; width: 100%;">
                 <span class="rank-pos" style="width: 50px; font-weight: 800; font-size: 1.2rem;">${medal}</span>
-                <span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left; padding: 0 0.5rem;">${p.name}</span>
+                ${avWid(p, 32)}<span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left; padding: 0 0.5rem;">${p.name}</span>
                 <span class="rank-score text-gold" style="font-weight: 800; font-size: 1.25rem; white-space: nowrap;">${p.totalScore} pts</span>
             </div>
         `;
@@ -1542,7 +1570,7 @@ function renderResultsScreen() {
         return `
             <div class="rank-row ${rowClass}" style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem;">
                 <span class="rank-pos" style="width: 40px; font-weight: 800;">${medal}</span>
-                <span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left;">${p.name}</span>
+                ${avWid(p, 32)}<span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left;">${p.name}</span>
                 <span class="rank-score text-gold" style="font-weight: 800;">${p.totalScore} pts</span>
             </div>
         `;
@@ -1651,7 +1679,7 @@ function showScoreboardModal() {
 
     let rows = '';
     gameState.players.forEach(player => {
-        let cells = `<td class="player-name-cell" style="color: ${player.color || 'inherit'}; font-weight: bold;">${player.name}</td>`;
+        let cells = `<td class="player-name-cell" style="color: ${player.color || 'inherit'}; font-weight: bold;">${avWid(player, 24)} ${player.name}</td>`;
 
         player.roundScores.forEach(rs => {
             const roleIcon = ROLE_NAMES[rs.role]?.icon || '';
@@ -1703,7 +1731,7 @@ function showScoreboardModal() {
                 <div class="score-correction-item" style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
                     <div style="font-size: 1.25rem; font-weight: 700; color: ${p.color || 'inherit'}; display: flex; align-items: center; gap: 0.5rem; flex: 1;">
                         <span style="font-size: 1.5rem; line-height: 1;">${roleIcon}</span>
-                        ${p.name}
+                        ${avWid(p, 32)}${p.name}
                     </div>
                     
                     <div class="score-controls" style="display: flex; align-items: center; gap: 1rem;">
@@ -1917,6 +1945,7 @@ function showRolesModal() {
             <div class="role-grid-card ${role}-border ${isDreamer ? 'dreamer-highlight' : ''}" style="background: white; border-radius: var(--radius-md); padding: 0.8rem; box-shadow: var(--shadow-sm); border-left: 4px solid var(--color-${role}); display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; width: 100%;">
                 <div style="display: flex; align-items: center; gap: 0.8rem;">
                     <div class="role-icon" style="font-size: 2rem; line-height: 1;">${roleInfo.icon}</div>
+                    ${avWid(p, 36)}
                     <div class="player-name" style="font-weight: 700; font-size: 1rem; color: ${p.color || '#333'};">${p.name}</div>
                 </div>
                 <div class="role-badge" style="font-weight: 600; font-size: 0.8rem; padding: 2px 8px; border-radius: 4px; background: var(--color-${role})20; color: var(--color-${role});">
@@ -2292,7 +2321,7 @@ function updateEditPlayerListUI() {
         return `
             <div class="player-item-edit ${isPendingRemoval ? 'pending-removal' : ''}" 
                  style="display: flex; align-items: center; padding: 0.75rem; background: ${isPendingRemoval ? '#fff5f5' : '#f7fafc'}; border-radius: var(--radius-md); margin-bottom: 0.5rem; border-left: 4px solid ${p.color}; opacity: ${isPendingRemoval ? '0.7' : '1'};">
-                <div class="player-color-circle" style="width: 12px; height: 12px; border-radius: 50%; background: ${p.color}; margin-right: 12px;"></div>
+                ${p.avatar ? `<span style="margin-right: 12px; display: inline-flex;">${avWid(p, 32)}</span>` : `<div class="player-color-circle" style="width: 12px; height: 12px; border-radius: 50%; background: ${p.color}; margin-right: 12px;"></div>`}
                 <span style="flex: 1; font-weight: 600;">
                     ${p.name} 
                     ${isPendingRemoval ? `<span class="badge badge-danger" style="font-size: 0.6rem; margin-left: 0.5rem;">${t('modals.editPlayers.toRemove') || 'POR ELIMINAR'}</span>` : ''}

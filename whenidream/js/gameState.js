@@ -150,11 +150,13 @@ const PLAYER_COLORS = [
  * Set players
  * @param {string[]} names - Array of player names
  */
-function setPlayers(names) {
+function setPlayers(names, perfiles) {
+    // perfiles: avatar y color de cada uno cuando la partida viene de «¿Quién juega?» de la app
     gameState.players = names.map((name, index) => ({
         id: index + 1,
         name: name,
-        color: PLAYER_COLORS[index % PLAYER_COLORS.length],
+        color: (perfiles && perfiles[index] && perfiles[index].color) || PLAYER_COLORS[index % PLAYER_COLORS.length],
+        avatar: (perfiles && perfiles[index] && perfiles[index].avatar) || null,
         totalScore: 0,
         roundScores: []
     }));

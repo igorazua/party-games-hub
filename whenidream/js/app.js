@@ -12,8 +12,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Preload sounds
     preloadSounds();
 
-    // Check for saved game
-    if (hasSavedGame()) {
+    // Jugadores elegidos en «¿Quién juega?» de la app: partida nueva con ellos
+    const desdeApp = leerJugadoresDeApp();
+    if (desdeApp) {
+        clearSavedGame();
+        initGameState();
+        gameState.desdeApp = desdeApp;
+        gameState.currentScreen = 'config';
+    } else if (hasSavedGame()) {
         gameState.currentScreen = 'resumeGame';
     }
 
@@ -65,6 +71,22 @@ document.addEventListener('DOMContentLoaded', async function () {
         langContainer.innerHTML = renderLanguageSelector();
     }
 });
+
+// Lee (y borra) la lista que deja la app al pulsar «Jugar» en «¿Quién juega?»
+function leerJugadoresDeApp() {
+    try {
+        const raw = localStorage.getItem('wid_desde_app');
+        if (!raw) return null;
+        localStorage.removeItem('wid_desde_app');
+        const d = JSON.parse(raw);
+        if (!d || !Array.isArray(d.jugadores) || Date.now() - (d.t || 0) > 30 * 60 * 1000) return null;
+        const l = d.jugadores.filter(j => j && typeof j.n === 'string' && j.n).slice(0, 10);
+        return l.length >= 4 ? l : null;
+    } catch (e) { return null; }
+}
+
+// La app vive en la carpeta de arriba (en el subdominio propio, When I Dream va por libre)
+function enLaApp() { return !/^whenidream\./.test(location.hostname); }
 
 // Prevent accidental page close during game
 window.addEventListener('beforeunload', function (e) {

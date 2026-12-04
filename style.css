@@ -3277,3 +3277,5 @@ body[data-game="equipos"] { --game: var(--blue); --game-2: var(--orange); }
 .hub-ganadores .hub-tile-liga { width: 100%; }
 @media (min-width: 720px) { .hub-ganadores { max-width: 560px; } }
 
+/* ¿Quién juega? en el móvil: dos fichas por fila para que no se pisen con sus botones */
+@media (max-width: 459px) { .quien-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

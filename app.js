@@ -22,6 +22,12 @@ const App = {
     this.buildShells();
     this.renderCounts();
 
+    // When I Dream pide una partida nueva: se vuelve aquí a elegir quién juega
+    if (/[?&]jugar=whenidream/.test(location.search)) {
+      history.replaceState(history.state, "", location.pathname);
+      setTimeout(() => this.abrirWhenIDream(true), 0);
+    }
+
     // Event listeners de cabecera
     document.getElementById("btn-back-menu").addEventListener("click", () => this.back());
     document.getElementById("btn-sound").addEventListener("click", () => this.toggleSound());
@@ -107,7 +113,8 @@ const App = {
     logic: "Lógica y Series",
     cuatro: "4 en raya",
     tres: "3 en raya infinito",
-    equipos: "Equipos y quién empieza"
+    equipos: "Equipos y quién empieza",
+    whenidream: "When I Dream"
   },
 
   // Controlador de cada juego (Logic, Cuatro y Tres viven en sus propios ficheros)
@@ -546,11 +553,14 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
   },
+  // Máximo de jugadores de los juegos que tienen tope (0 = sin tope)
+  MAXIMOS: { whenidream: 10 },
+  maximo(id) { return this.MAXIMOS[id] || 0; },
   comprobarMinimo(id) {
     const min = this.minimo(id), n = this.friends.length;
     let m = document.getElementById("modal-minimo");
@@ -1010,6 +1020,26 @@ const App = {
   writeJSON(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   },
+  // When I Dream vive en su propia página: aquí se elige quién juega (con avatares y colores)
+  // y se le pasa la lista. Si tiene una partida a medias, se va directo para seguirla.
+  abrirWhenIDream(nueva) {
+    this.markPlayed("whenidream");
+    let aMedias = false;
+    try { const g = JSON.parse(localStorage.getItem("whenIDreamGame") || "null"); aMedias = !!(g && g.players && g.players.length && g.currentScreen !== "home"); } catch (e) {}
+    if (!window.Jugadores || (aMedias && !nueva)) { location.href = "whenidream/"; return; }
+    if (this._eligiendo) return;
+    this.salirPartida();
+    Jugadores.quien("whenidream", lista => {
+      this.guardarSel("whenidream", lista);
+      const jugadores = lista.map(n => {
+        const pf = Jugadores.perfil(n, lista);
+        return { n, avatar: Jugadores.AVATARES[pf.avatar].id, color: Jugadores.COLORES[pf.color].hex };
+      });
+      try { localStorage.setItem("wid_desde_app", JSON.stringify({ jugadores, t: Date.now() })); } catch (e) {}
+      location.href = "whenidream/";
+    });
+  },
+
   markPlayed(id) {
     const played = this.readJSON("party_hub_played", {});
     played[id] = Date.now();

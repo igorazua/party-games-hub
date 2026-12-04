@@ -335,6 +335,8 @@
           case "jugar": {
             const r = this.quienJugar();
             if (r.error) { q.error = r.error; this.pintarQuien(); break; }
+            const max = App.maximo ? App.maximo(q.game) : 0;
+            if (max && r.lista.length > max) { q.error = `Este juego es de ${max} jugadores como mucho. Quita a ${r.lista.length - max === 1 ? "uno" : r.lista.length - max}.`; this.pintarQuien(); break; }
             this.cerrarQuien();
             if (q.onJugar) q.onJugar(r.lista);
             break;
