@@ -22,7 +22,8 @@ const Tablero = {
     const ok = n => n && fr.includes(n);
     let a = ok(opts.p1) ? opts.p1 : fr[0];
     let b = ok(opts.p2) && opts.p2 !== a ? opts.p2 : fr.find(f => f !== a);
-    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b) };
+    // La Liga solo cuenta si habéis elegido vosotros los dos nombres
+    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b && ok(opts.p1) && ok(opts.p2)) };
   },
 
   setJugador(G, storeKey, p, i) {

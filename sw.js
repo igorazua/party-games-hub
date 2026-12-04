@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v39';
+const CACHE_NAME = 'party-games-hub-v40';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -106,21 +106,32 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Solo se cachean los archivos de la propia web; las llamadas a la API de gastos van siempre a la red
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  // Primero la red (así cada versión nueva se ve a la primera) y se guarda una copia;
+  // sin conexión, o si la red tarda más de 3 s, la copia guardada.
+  const copia = () => caches.match(event.request, { ignoreSearch: true });
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        return networkResponse;
+    new Promise((resolve) => {
+      let hecho = false;
+      const usarCopia = () => copia().then((c) => { if (c && !hecho) { hecho = true; resolve(c); } });
+      const t = setTimeout(usarCopia, 3000);
+      fetch(event.request).then((networkResponse) => {
+        clearTimeout(t);
+        if (networkResponse && networkResponse.ok) {
+          const clon = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clon)).catch(() => {});
+        }
+        if (!hecho) { hecho = true; resolve(networkResponse); }
       }).catch(() => {
-        // Fallback offline
-        const path = new URL(event.request.url).pathname;
-        if (path.includes('/gastos/')) return caches.match('./gastos/index.html');
-        return path.includes('/whenidream/')
-          ? caches.match('./whenidream/index.html')
-          : caches.match('./index.html');
+        clearTimeout(t);
+        copia().then((c) => { if (!hecho) { hecho = true; resolve(c || offline()); } });
       });
     })
   );
+  function offline() {
+    const path = new URL(event.request.url).pathname;
+    if (path.includes('/gastos/')) return caches.match('./gastos/index.html');
+    return path.includes('/whenidream/')
+      ? caches.match('./whenidream/index.html')
+      : caches.match('./index.html');
+  }
 });

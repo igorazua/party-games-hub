@@ -2377,7 +2377,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 
 .s10-scores li { gap: 6px; padding: 6px 8px; }
 .s10-scores .n { flex: 1; }
-.s10-adj { width: 36px; height: 36px; flex: none; font-size: 1.15rem; font-weight: 800; }
+.s10-adj { width: 40px; height: 40px; flex: none; font-size: 1.15rem; font-weight: 800; }
 .s10-final { margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--orange-soft);
   font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; text-align: center; }
 @media (max-width: 420px) { .s10-scores { grid-template-columns: 1fr; } }

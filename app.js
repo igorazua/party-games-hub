@@ -1098,9 +1098,11 @@ const Undercover = {
     document.getElementById("undercover-result").style.display = "none";
   },
 
-  // Dos infiltrados solo si se ha pedido en Ajustes y sois 6 o más
+  // Dos infiltrados solo si se ha pedido en Ajustes y los civiles siguen siendo mayoría:
+  // 6 o más sin Mr. White, 7 o más con él
   numInfiltrados() {
-    return Number(Ajustes.get("undercover", "infiltrados")) === 2 && (App.friends || []).length >= 6 ? 2 : 1;
+    const minimo = Ajustes.get("undercover", "mrwhite") !== "no" ? 7 : 6;
+    return Number(Ajustes.get("undercover", "infiltrados")) === 2 && (App.friends || []).length >= minimo ? 2 : 1;
   },
 
   alCambiarAjustes(key) {
