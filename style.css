@@ -3300,3 +3300,39 @@ body[data-game="equipos"] { --game: var(--blue); --game-2: var(--orange); }
 .toast-instalar:not(.arrastrando) { transition: translate 0.2s ease-out, opacity 0.2s ease-out; }
 .toast-instalar .toast-instalar-x { width: 44px; height: 44px; color: var(--paper) !important; opacity: 1; font-size: 1.15rem; font-weight: 800; }
 
+/* =========================================================
+   5/12: insignias de la portada con icono de línea, botón Volver a la izquierda
+   e ilustración del juego de fondo en toda la pantalla
+   ========================================================= */
+#view-hub .game-icon-box { display: grid; place-items: center; color: var(--ink); }
+#view-hub .game-icon-box .ico { width: 22px; height: 22px; stroke-width: 2; }
+
+.btn-back { flex: 0 0 auto; width: 44px; height: 44px; margin-right: 2px; }
+.btn-back[hidden] { display: none; }
+.btn-back .ico { width: 22px; height: 22px; }
+body[data-en] .logo-icon { display: grid; place-items: center; }
+body[data-en] .logo-icon .ico { width: 26px; height: 26px; color: var(--ink); }
+
+/* La ilustración del juego, a pantalla completa y muy suave detrás de todo */
+body[data-en] { isolation: isolate; }
+body[data-en]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--cover, none) center 35% / cover no-repeat;
+  opacity: 0.16;
+}
+body[data-en]::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper) 55%, transparent) 60%, var(--paper) 100%);
+}
+@media (min-width: 1000px) {
+  /* En el ordenador ya no va recortada en la cabecera: está de fondo */
+  body[data-en] header.app-header::after { display: none; }
+  body[data-en] .logo-area { max-width: none; }
+  body[data-en] .logo-icon .ico { width: 40px; height: 40px; }
+  body[data-en]::before { opacity: 0.2; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-en]::before { animation: fondoEntra 0.5s ease-out both; }
+}
+@keyframes fondoEntra { from { opacity: 0; } }
+

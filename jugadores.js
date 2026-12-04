@@ -314,7 +314,7 @@
         const i = parseInt(t.dataset.i, 10);
         if (window.sound) window.sound.playClick();
         switch (t.dataset.q) {
-          case "alternar": this.quienAlternar(i); q.error = ""; this.pintarQuien(); break;
+          case "alternar": if (this.quienAlternar(i)) { q.error = ""; this.voltearQuien(i); } break;
           case "quitar": this.quienQuitar(i); q.error = ""; this.pintarQuien(); break;
           case "fila": this.quienFila(); q.error = ""; this.pintarQuien(); break;
           case "perfil": {
@@ -352,6 +352,19 @@
         const f = e.target.closest("[data-qn]");
         if (f) { const it = q.items[parseInt(f.dataset.qn, 10)]; if (it) it.n = f.value; }
       });
+      // Nombre por defecto («Jugador 3»): al tocarlo se vacía para escribir directamente; si se deja vacío, vuelve
+      m.addEventListener("focusin", e => {
+        const f = e.target.closest("[data-qn]");
+        if (f && /^Jugador \d+$/.test(f.value)) { f.dataset.antes = f.value; f.placeholder = f.value; f.value = ""; }
+      });
+      m.addEventListener("focusout", e => {
+        const f = e.target.closest("[data-qn]");
+        if (f && !f.value.trim() && f.dataset.antes) {
+          f.value = f.dataset.antes;
+          const it = this.q && this.q.items[parseInt(f.dataset.qn, 10)];
+          if (it) it.n = f.value;
+        }
+      });
       m.addEventListener("change", e => {
         const q = this.q;
         if (e.target.id === "quien-inv-g" && q && q.nuevo) q.nuevo.guardar = e.target.checked;
@@ -366,6 +379,31 @@
       const box = document.getElementById("quien-inv-sel");
       const nv = this.q && this.q.nuevo;
       if (box && nv) box.innerHTML = this.cuadriculaHtml(nv.color, nv.avatar);
+    },
+
+    // Marcar o quitar a uno sin repintar la hoja: la ficha se pone gris (o vuelve) y se actualiza la cuenta
+    voltearQuien(i) {
+      const m = document.getElementById("modal-quien"), q = this.q;
+      const li = m && m.querySelectorAll(".quien-grid > li")[i], it = q && q.items[i];
+      if (!li || !it) return this.pintarQuien();
+      li.classList.toggle("on", it.on);
+      const b = li.querySelector(".qf-main");
+      if (b) b.setAttribute("aria-pressed", String(it.on));
+      const chk = li.querySelector(".qf-check");
+      if (chk) chk.textContent = it.on ? "Juega" : "No juega";
+      const est = this.quienEstado();
+      const cuenta = m.querySelector(".quien-cuenta");
+      if (cuenta) {
+        cuenta.classList.toggle("ok", est.ok);
+        cuenta.innerHTML = `<strong>${est.n}</strong> ${est.n === 1 ? "jugador" : "jugadores"}<span> · mínimo ${est.min}</span>`;
+      }
+      const err = m.querySelector(".quien-error");
+      if (err) err.remove();
+      const jugar = m.querySelector('[data-q="jugar"]');
+      if (jugar) {
+        jugar.textContent = est.ok ? "Jugar" : `Faltan ${est.falta}`;
+        if (est.ok) jugar.removeAttribute("aria-disabled"); else jugar.setAttribute("aria-disabled", "true");
+      }
     },
 
     pintarQuien() {

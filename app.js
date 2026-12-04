@@ -30,6 +30,7 @@ const App = {
 
     // Event listeners de cabecera
     document.getElementById("btn-back-menu").addEventListener("click", () => this.back());
+    document.getElementById("btn-back").addEventListener("click", () => this.back());
     document.getElementById("btn-sound").addEventListener("click", () => this.toggleSound());
     document.getElementById("btn-rules").addEventListener("click", () => this.openRules());
     document.getElementById("btn-settings").addEventListener("click", () => Ajustes.open(this.currentGame));
@@ -213,6 +214,10 @@ const App = {
       const r = Saved.get(id);
       if (r && (!best || r.t > best.r.t)) best = { id, r };
     });
+    // La X solo quita el aviso de esa partida; la partida sigue guardada y al entrar al juego se pregunta
+    let oculto = "";
+    try { oculto = localStorage.getItem("party_hub_resume_oculto") || ""; } catch (e) {}
+    if (best && oculto === `${best.id}:${best.r.t}`) best = null;
     box.hidden = !best;
     if (!best) return;
     const cover = document.querySelector(`.game-item.${best.id} .game-cover`);
@@ -222,13 +227,10 @@ const App = {
     document.getElementById("hub-resume-title").textContent = this.TITLES[best.id];
     document.getElementById("hub-resume-text").textContent = `La dejasteis ${Saved.ago(best.r.t)}`;
     document.getElementById("hub-resume-btn").onclick = () => this.openGame(best.id, true);
-    document.getElementById("hub-resume-x").onclick = async () => {
-      const ok = await Dialogo.confirmar({ titulo: "¿Descartar la partida?", texto: `Se borra la partida a medias de ${this.TITLES[best.id]}.`, si: "Descartar", no: "Cancelar", peligro: true, arte: false });
-      if (!ok) return;
-      Saved.clear(best.id);
-      const G = this.game(best.id);
-      if (G && G.fresh) G.fresh();
-      this.renderResumeBanner();
+    document.getElementById("hub-resume-x").onclick = () => {
+      window.sound.playClick();
+      try { localStorage.setItem("party_hub_resume_oculto", `${best.id}:${best.r.t}`); } catch (e) {}
+      box.hidden = true;
     };
   },
 
@@ -238,12 +240,15 @@ const App = {
   showView(id, title, subtitle, icon) {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(`view-${id}`).classList.add("active");
-    document.getElementById("btn-back-menu").style.display = id === "hub" ? "none" : "flex";
+    // Volver va a la izquierda, como en cualquier app; la casita de la derecha ya no hace falta
+    document.getElementById("btn-back-menu").style.display = "none";
+    document.getElementById("btn-back").hidden = id === "hub";
     document.getElementById("btn-rules").style.display = id === "gastos" || id === "home" ? "none" : "flex";
     document.getElementById("app-title").textContent = title;
     document.getElementById("app-subtitle").textContent = subtitle;
     document.getElementById("app-desc").textContent = "";
     document.querySelector("header.app-header").style.removeProperty("--cover");
+    document.body.style.removeProperty("--cover");
     delete document.body.dataset.en;
     document.querySelector(".logo-icon").innerHTML = icon === "brand" || !icon
       ? '<img src="assets/brand/symbol.svg" alt="">'
@@ -864,7 +869,8 @@ const App = {
     if (view) view.classList.add("active");
 
     // Header updates
-    document.getElementById("btn-back-menu").style.display = "flex";
+    document.getElementById("btn-back-menu").style.display = "none";
+    document.getElementById("btn-back").hidden = false;
     document.getElementById("btn-rules").style.display = "flex";
 
     document.getElementById("app-title").textContent = this.TITLES[gameId] || "Modo Avión";
@@ -874,10 +880,10 @@ const App = {
     document.body.dataset.game = gameId;
     const cover = document.querySelector(`.game-item.${gameId} .game-cover`);
     const tile = document.querySelector(`.game-item.${gameId} .game-icon-box`);
-    if (cover) {
-      const ico = cover.getAttribute("src").replace("assets/juegos/", "assets/juegos/ico/");
-      document.querySelector(".logo-icon").innerHTML = `<img class="game-ico" src="${ico}" alt="">`;
-    } else if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
+    // En la cabecera, el icono de línea del juego; su ilustración va de fondo en toda la pantalla
+    if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
+    if (cover) document.body.style.setProperty("--cover", `url("${cover.getAttribute("src")}")`);
+    else document.body.style.removeProperty("--cover");
     document.body.dataset.en = gameId;
     const hdr = document.querySelector("header.app-header");
     hdr.style.setProperty("--cover", cover ? `url("${cover.getAttribute("src")}")` : "none");

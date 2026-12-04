@@ -495,7 +495,7 @@ function renderDreamerAnnouncement() {
             
             <div class="card" style="padding: 2rem 1.5rem; margin-bottom: 1.5rem; background: ${dreamer.color ? dreamer.color + '15' : '#f7fafc'}; border: 4px solid ${dreamer.color || 'var(--color-dreamer)'}; box-shadow: 0 10px 25px ${dreamer.color ? dreamer.color + '40' : 'rgba(0,0,0,0.1)'}; position: relative;">
                 <p class="text-muted mb-sm" style="font-size: 0.9rem;">${t('screens.dreamerAnnouncement.subtitle')}</p>
-                ${dreamer.avatar ? avWid(dreamer, 104, 'wid-av-big') : '<div class="role-icon dreamer" style="font-size: 4rem; margin-bottom: 0.5rem;"></div>'}
+                ${dreamer.avatar ? avWid(dreamer, 104, 'wid-av-big') : `<div class="role-icon dreamer" style="font-size: 4rem; margin-bottom: 0.5rem;">${ROLE_NAMES.dreamer.icon}</div>`}
                 <h1 class="text-solid" style="font-size: 2.5rem; font-weight: 900; color: ${dreamer.color || 'var(--color-dreamer)'}; margin: 0.5rem 0;">${dreamer.name}</h1>
                 <p class="text-muted mt-md" style="font-size: 0.9rem;">${t('screens.dreamerAnnouncement.getReady')}</p>
             </div>
@@ -576,7 +576,7 @@ function showChangeDreamerModal() {
     modal.className = 'modal-overlay';
     modal.innerHTML = `
         <div class="modal" style="max-width: 450px; text-align: center; padding: 2.5rem; border-radius: 20px; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-            <div style="font-size: 3.5rem; margin-bottom: 0.5rem; animation: float 3s ease-in-out infinite;">☾</div>
+            <div style="font-size: 3.5rem; margin-bottom: 0.5rem; animation: float 3s ease-in-out infinite;">${ROLE_NAMES.dreamer.icon}</div>
             <h3 class="mb-md" style="font-size: 1.8rem; color: #2d3748;">${t('screens.changeDreamer.title')}</h3>
             <p class="text-muted mb-lg" style="font-size: 1.1rem; line-height: 1.5;">${t('screens.changeDreamer.instructions', { name: `<strong style="color: ${dreamer.color}">${dreamer.name}</strong>` })}</p>
             
@@ -738,7 +738,7 @@ function renderDreamPrepScreen() {
                 <p class="text-muted mb-md">${t('screens.dreamPrep.dreamerIs')}</p>
                 ${avWid(dreamer, 104, 'wid-av-big')}
                 <h1 class="text-solid" style="font-size: 2.5rem; color: ${dreamer.color || 'inherit'};">${dreamer.name}</h1>
-                <div class="role-icon dreamer mt-lg"></div>
+                <div class="role-icon dreamer mt-lg" style="font-size: 3rem;">${ROLE_NAMES.dreamer.icon}</div>
                 <p class="text-warning mt-lg" style="font-size: 1.1rem;">
                     ${t('screens.dreamPrep.dreamerWarning')}
                 </p>
