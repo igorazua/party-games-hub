@@ -148,7 +148,7 @@ El narrador lee el enigma y responde sí, no o no importa; la solución solo la 
 Se lee y se debate; pistas una a una; solución con confirmación. No hay secretos entre jugadores. ⚑ Pistas de una en una (ahora se ven todas).
 - Ordenador: enunciado a dos columnas, con las pistas aparte.
 
-### Lógica y Series (1+, solo, todos juntos o por turnos)
+### Lógica y Series (individual)
 Correcto en lo esencial. Por turnos: puerta «Le toca a Ana» antes de enseñar el reto. Revisar.
 
 ### 4 en raya y 3 en raya infinito (2, o contra el móvil)
@@ -158,6 +158,8 @@ Sin secretos. Ordenador: tablero grande centrado, sin scroll, con jugadores y de
 Ya tiene puertas para los roles. Pendiente: quitar emojis de la interfaz (norma de la marca) y unificar el estilo con el resto.
 
 ## Herramientas «En la mesa» (nuevas)
+
+Ficha completa, pendiente de aprobar: `docs/FICHA_EN_LA_MESA.md`.
 
 La app ayuda y se juega en físico. Hay un filtro «En la mesa» en la portada. Todas comparten el mismo esquema: elegir categoría y dificultad → «Sacar» → reloj opcional → Acertado / Pasar → marcador por equipos opcional.
 - **Pictionary (dibujar)**: palabras dibujables por dificultad.
