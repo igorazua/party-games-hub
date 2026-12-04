@@ -13,18 +13,18 @@ const ROLE_DISTRIBUTION = {
     10: { fairy: 4, imp: 3, trickster: 2 }
 };
 
-// Ilustración a tinta de cada papel (assets/roles), en el mismo estilo que los avatares de la app
-const ROLE_IMG = (archivo) => `<span class="wid-rol"><img src="../assets/roles/${archivo}.webp" alt="" width="160" height="160" decoding="async"></span>`;
+// Ilustración a tinta de cada papel (assets/roles), tintada con el color del rol para distinguirla en móvil
+const ROLE_IMG = (archivo, rol) => `<span class="wid-rol wid-rol-${rol}"><img src="../assets/roles/${archivo}.webp" alt="" width="160" height="160" decoding="async"></span>`;
 
 // Role display names
 const ROLE_NAMES = {
-    dreamer: { es: 'Soñador', en: 'Dreamer', img: 'sonador', icon: ROLE_IMG('sonador'),
+    dreamer: { es: 'Soñador', en: 'Dreamer', img: 'sonador', icon: ROLE_IMG('sonador', 'dreamer'),
         desc: { es: 'Con los ojos cerrados, adivina las palabras.', en: 'Eyes closed, guesses the words.' } },
-    fairy: { es: 'Hada', en: 'Fairy Spirit', img: 'hada', icon: ROLE_IMG('hada'),
+    fairy: { es: 'Hada', en: 'Fairy Spirit', img: 'hada', icon: ROLE_IMG('hada', 'fairy'),
         desc: { es: 'Ayuda al soñador: pistas buenas.', en: 'Helps the dreamer: good clues.' } },
-    imp: { es: 'Duende', en: 'Imp Spirit', img: 'duende', icon: ROLE_IMG('duende'),
+    imp: { es: 'Duende', en: 'Imp Spirit', img: 'duende', icon: ROLE_IMG('duende', 'imp'),
         desc: { es: 'Le despista: pistas que engañan.', en: 'Misleads the dreamer: tricky clues.' } },
-    trickster: { es: 'Embaucador', en: 'Trickster Spirit', img: 'embaucador', icon: ROLE_IMG('embaucador'),
+    trickster: { es: 'Embaucador', en: 'Trickster Spirit', img: 'embaucador', icon: ROLE_IMG('embaucador', 'trickster'),
         desc: { es: 'Va a lo suyo: que acierte tantas como falle.', en: 'Plays both sides: as many hits as misses.' } }
 };
 

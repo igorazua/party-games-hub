@@ -2510,9 +2510,13 @@ h3 { color: var(--blue); }
 /* Iconos de los papeles: línea a tinta, del tamaño del texto que los rodea */
 .wid-ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; }
 
-/* Ilustraciones de los papeles: medallón a tinta, del tamaño del texto que lo rodea */
-.wid-rol { display: inline-block; flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; overflow: hidden; border: 2px solid #1c1917; background: #faf3e4; vertical-align: middle; }
-.wid-rol img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Ilustraciones de los papeles: medalla tintada con el color de cada rol para distinguirlos en móvil */
+.wid-rol { display: inline-block; flex: none; width: 1.9em; height: 1.9em; border-radius: 12px; overflow: hidden; border: 2.5px solid #1c1917; background: #faf3e4; vertical-align: middle; }
+.wid-rol img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; filter: contrast(1.18); }
+.wid-rol-dreamer { background: #bae6fd; border-color: #1d4ed8; }
+.wid-rol-fairy { background: #86efac; border-color: #15803d; }
+.wid-rol-imp { background: #fca5a5; border-color: #b91c1c; }
+.wid-rol-trickster { background: #fde68a; border-color: #b45309; }
 
 /* Pantalla de papeles: jugador y su papel en cada fila */
 .wid-roles { width: 100%; max-width: 640px; margin: 0 auto; }
