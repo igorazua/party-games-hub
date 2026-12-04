@@ -88,9 +88,12 @@ function leerJugadoresDeApp() {
 // La app vive en la carpeta de arriba (en el subdominio propio, When I Dream va por libre)
 function enLaApp() { return !/^whenidream\./.test(location.hostname); }
 
+// Evita el aviso nativo del navegador al salir mediante los botones de la app
+let allowUnload = false;
+
 // Prevent accidental page close during game
 window.addEventListener('beforeunload', function (e) {
-    if (gameState.currentScreen !== 'home' && gameState.currentScreen !== 'results') {
+    if (!allowUnload && gameState.currentScreen !== 'home' && gameState.currentScreen !== 'results') {
         e.preventDefault();
         e.returnValue = '';
     }

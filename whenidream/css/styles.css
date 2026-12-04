@@ -2539,3 +2539,63 @@ h3 { color: var(--blue); }
 .wid-card-name { font-size: 1.05rem; font-weight: 900; color: var(--rtx); line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wid-card-desc { font-size: 0.76rem; line-height: 1.25; color: var(--rtx); opacity: 0.88; }
 
+/* Botón fijo arriba a la izquierda para salir al menú de juegos */
+.exit-hub-btn {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  width: 48px;
+  height: 48px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.exit-hub-btn:hover { background: var(--paper-deep); }
+.exit-hub-btn.hidden { display: none; }
+
+/* Clasificación intermedia y final: aprovechar ancho y evitar saltos de línea en nombres */
+.ranking-screen { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 600px; margin: 0 auto; }
+.ranking-card-pad { width: 100%; padding: 0.75rem; }
+.ranking-list { display: flex; flex-direction: column; width: 100%; }
+.results-ranking-card { max-width: 600px; margin: 0 auto; width: 100%; flex: 1; }
+.results-ranking-title { position: sticky; top: 0; background: var(--paper); padding: 0.75rem 1rem; border-bottom: 2px solid var(--line); margin: 0; text-align: center; }
+.rank-row { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.7rem 0.75rem; border-radius: var(--radius-md); margin-bottom: 0.35rem; }
+.rank-pos { width: auto; min-width: 1.75rem; flex-shrink: 0; text-align: center; font-weight: 800; font-size: 1.05rem; }
+.rank-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: 700; font-size: 1.05rem; padding: 0; }
+.rank-score { flex-shrink: 0; white-space: nowrap; font-weight: 800; font-size: 1.1rem; }
+
+/* Tabla del marcador: compacta y legible */
+.scoreboard-wrap { overflow-x: auto; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.sb-player { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.sb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-round { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.sb-round .wid-rol { width: 1.3em; height: 1.3em; border-radius: 6px; border-width: 1.5px; }
+
+@media (max-width: 600px) {
+  #app { padding: 0.5rem; }
+  .results-screen-compact { padding: 3.5rem 0.15rem 1rem; }
+  .ranking-card-pad { padding: 0.4rem; }
+  .ranking-list-compact { padding: 0.35rem 0.4rem; }
+  .rank-row { padding: 0.6rem 0.5rem; gap: 0.4rem; }
+  .rank-pos { min-width: 1.5rem; font-size: 0.95rem; }
+  .rank-name { font-size: 0.98rem; }
+  .rank-score { font-size: 1rem; }
+
+  .modal-overlay { padding: 0.25rem; }
+  .modal { padding: 0.95rem 0.5rem; max-width: 100%; max-height: 90vh; border-radius: 16px; }
+  .modal-header { margin-bottom: 0.65rem; padding-bottom: 0.45rem; }
+  .modal-close-floating { top: 0.35rem; right: 0.35rem; }
+  .scoreboard-wrap { margin: 0 -0.1rem 0.85rem; }
+  .scoreboard-table { font-size: 0.8rem; }
+  .scoreboard-table th, .scoreboard-table td { padding: 0.42rem 0.22rem; }
+  .scoreboard-table th:first-child, .scoreboard-table td:first-child { min-width: 0; max-width: 120px; padding-left: 0.35rem; padding-right: 0.3rem; }
+}
+

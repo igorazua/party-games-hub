@@ -201,6 +201,10 @@
       "title": "Delete Progress?",
       "message": "If you go to home, you will LOSE the current saved game. Are you sure?"
     },
+    "confirmExitHub": {
+      "title": "Exit game?",
+      "message": "You will return to the games hub. Your current game is saved if you want to resume later."
+    },
     "gameMenu": {
       "title": "Game Menu",
       "quickConfig": "Quick Settings",

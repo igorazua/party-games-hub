@@ -14,7 +14,7 @@ const window = { addEventListener() {}, matchMedia: () => ({ matches: false }), 
 const location = { hostname: "juegos.ejemplo.com", href: "" };
 const codigo = ["i18n.js", "words.js", "tips.js", "gameState.js", "timer.js", "scoring.js", "sounds.js", "screens.js", "app.js"]
   .map(f => fs.readFileSync(dir + f, "utf8")).join("\n;\n");
-const exp = `return { get gs() { return gameState; }, rolesListHtml, renderDreamerAnnouncement, renderRoleRevealScreen, renderDreamPrepScreen, renderScoringScreen, backFromDreamerAnnouncement, calculateRoundScores, setPlayers, avWid, leerJugadoresDeApp, confirmConfigAndNext, renderConfigScreen, enLaApp, navigateTo: (s) => { gameState.currentScreen = s; } };`;
+const exp = `return { get gs() { return gameState; }, rolesListHtml, renderDreamerAnnouncement, renderRoleRevealScreen, renderDreamPrepScreen, renderScoringScreen, renderGlobalRankingScreen, renderResultsScreen, showScoreboardModal, showGameMenu, confirmExitToHub, backFromDreamerAnnouncement, calculateRoundScores, applyRoundScores, setPlayers, avWid, leerJugadoresDeApp, confirmConfigAndNext, renderConfigScreen, enLaApp, navigateTo: (s) => { gameState.currentScreen = s; } };`;
 const W = new Function("localStorage", "document", "window", "location", "console", "setTimeout", "Audio", "fetch",
   codigo.replace(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);/, "") + "\n" + exp)(
   localStorage, document, window, location, { log() {}, warn() {} }, () => 0, function () { return { play() {}, load() {} }; }, () => Promise.reject());
@@ -64,6 +64,12 @@ W.renderDreamerAnnouncement();
 ok(/backFromDreamerAnnouncement\(\)/.test(appEl.innerHTML), "en el anuncio del soñador de la ronda 1 se puede volver atrás");
 W.backFromDreamerAnnouncement();
 ok(W.gs.currentScreen === "config" && W.gs.currentRound === null && W.gs.currentRoundNumber === 0, "volver desde ronda 1 limpia la ronda y vuelve a config (desde app)");
+W.calculateRoundScores();
+W.applyRoundScores();
+W.renderGlobalRankingScreen();
+ok(/ranking-card-pad/.test(appEl.innerHTML) && /rank-name/.test(appEl.innerHTML), "clasificación global usa clases compactas sin saltos de línea");
+W.renderResultsScreen();
+ok(/results-ranking-card/.test(appEl.innerHTML) && /goToHub\(\)/.test(appEl.innerHTML), "clasificación final usa clases compactas y botón de salir al hub");
 ok(W.enLaApp() === true, "dentro de la app (no en el subdominio propio)");
 
 console.log(fallos ? `\n${fallos} fallos` : "\nTodo bien");

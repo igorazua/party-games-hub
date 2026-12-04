@@ -201,6 +201,10 @@
       "title": "¿Borrar Progreso?",
       "message": "Si vas al inicio, PERDERÁS la partida guardada actual. ¿Estás seguro?"
     },
+    "confirmExitHub": {
+      "title": "¿Salir del juego?",
+      "message": "Volverás al menú de juegos. Tu partida queda guardada por si quieres seguir luego."
+    },
     "gameMenu": {
       "title": "Menú de Juego",
       "quickConfig": "Configuración Rápida",

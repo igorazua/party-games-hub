@@ -174,6 +174,28 @@ function renderHomeScreen() {
     `;
 }
 
+function hubUrl() {
+    return /^whenidream\./.test(location.hostname) ? 'https://juegos.canteraslife.com/' : '../';
+}
+
+function goToHub() {
+    allowUnload = true;
+    location.href = hubUrl();
+}
+
+function confirmExitToHub(fromMenu = false) {
+    if (['home', 'config', 'names', 'results', 'resumeGame'].includes(gameState.currentScreen)) {
+        goToHub();
+        return;
+    }
+    showConfirmModal(
+        t('modals.confirmExitHub.title'),
+        t('modals.confirmExitHub.message'),
+        goToHub,
+        fromMenu ? () => showGameMenu() : undefined
+    );
+}
+
 /**
  * Start new game
  */
@@ -182,7 +204,7 @@ function startNewGame() {
         clearSavedGame();
         initGameState();
         // Dentro de la app, quién juega se elige en la app (fichas, avatares y colores)
-        if (enLaApp()) { location.href = '../?jugar=whenidream'; return; }
+        if (enLaApp()) { allowUnload = true; location.href = '../?jugar=whenidream'; return; }
         navigateTo('config');
     });
 }
@@ -1468,24 +1490,23 @@ function renderGlobalRankingScreen() {
     const rankingRows = ranking.map((p, index) => {
         const medal = `${index + 1}º`;
         const rowClass = index === 0 ? 'winner-row' : '';
-        // Use a safe background color
         const bgColor = index === 0 ? 'rgba(246, 211, 101, 0.15)' : 'transparent';
 
         return `
-            <div class="rank-row ${rowClass}" style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-radius: var(--radius-md); background: ${bgColor}; margin-bottom: 0.5rem; border-left: 4px solid ${p.color || 'transparent'}; width: 100%;">
-                <span class="rank-pos" style="width: 50px; font-weight: 800; font-size: 1.2rem;">${medal}</span>
-                ${avWid(p, 32)}<span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left; padding: 0 0.5rem;">${p.name}</span>
-                <span class="rank-score text-gold" style="font-weight: 800; font-size: 1.25rem; white-space: nowrap;">${p.totalScore} pts</span>
+            <div class="rank-row ${rowClass}" style="background: ${bgColor}; border-left: 4px solid ${p.color || 'transparent'};">
+                <span class="rank-pos">${medal}</span>
+                ${avWid(p, 28)}<span class="rank-name" style="color: ${p.color || 'inherit'};">${escapeHtml(p.name)}</span>
+                <span class="rank-score text-gold">${p.totalScore} pts</span>
             </div>
         `;
     }).join('');
 
     app.innerHTML = `
-        <div class="screen" style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 600px; margin: 0 auto;">
-            <h2 class="mb-xl">${t('screens.globalRanking.title')}</h2>
+        <div class="screen ranking-screen">
+            <h2 class="mb-lg">${t('screens.globalRanking.title')}</h2>
             
-            <div class="card ranking-card" style="width: 100%; padding: 1rem;">
-                <div class="ranking-list" style="display: flex; flex-direction: column; width: 100%;">
+            <div class="card ranking-card ranking-card-pad">
+                <div class="ranking-list">
                     ${rankingRows}
                 </div>
             </div>
@@ -1523,10 +1544,10 @@ function renderResultsScreen() {
         const medal = `${index + 1}º`;
         const rowClass = index === 0 ? 'winner-row' : '';
         return `
-            <div class="rank-row ${rowClass}" style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem;">
-                <span class="rank-pos" style="width: 40px; font-weight: 800;">${medal}</span>
-                ${avWid(p, 32)}<span class="rank-name" style="color: ${p.color || 'inherit'}; font-weight: 700; flex: 1; text-align: left;">${p.name}</span>
-                <span class="rank-score text-gold" style="font-weight: 800;">${p.totalScore} pts</span>
+            <div class="rank-row ${rowClass}">
+                <span class="rank-pos">${medal}</span>
+                ${avWid(p, 28)}<span class="rank-name" style="color: ${p.color || 'inherit'};">${escapeHtml(p.name)}</span>
+                <span class="rank-score text-gold">${p.totalScore} pts</span>
             </div>
         `;
     }).join('');
@@ -1543,8 +1564,8 @@ function renderResultsScreen() {
             </div>
             
             <!-- Centered Ranking Table -->
-            <div class="card ranking-card" style="max-width: 600px; margin: 0 auto; width: 100%; flex: 1;">
-                <h3 class="mb-md text-center" style="position: sticky; top: 0; background: white; padding: 1rem; border-bottom: 2px solid #f7fafc; margin: 0;">
+            <div class="card ranking-card results-ranking-card">
+                <h3 class="results-ranking-title">
                     ${t('screens.results.finalRanking')}
                 </h3>
                 <div class="ranking-list-compact">
@@ -1562,8 +1583,11 @@ function renderResultsScreen() {
                 <button class="btn btn-secondary w-100" onclick="showScoreboardModal()">
                     ${t('buttons.pointsDetail')}
                 </button>
+                <button class="btn btn-secondary w-100" onclick="goToHub()">
+                    ← ${t('app.backToHub')}
+                </button>
             </div>
-        </div >
+        </div>
         `;
 }
 
@@ -1634,11 +1658,11 @@ function showScoreboardModal() {
 
     let rows = '';
     gameState.players.forEach(player => {
-        let cells = `<td class="player-name-cell" style="color: ${player.color || 'inherit'}; font-weight: bold;">${avWid(player, 24)} ${player.name}</td>`;
+        let cells = `<td class="player-name-cell" style="color: ${player.color || 'inherit'}; font-weight: bold;"><span class="sb-player">${avWid(player, 22)}<span class="sb-name">${escapeHtml(player.name)}</span></span></td>`;
 
         player.roundScores.forEach(rs => {
             const roleIcon = ROLE_NAMES[rs.role]?.icon || '';
-            cells += `<td>${roleIcon} ${rs.score}</td>`;
+            cells += `<td><span class="sb-round">${roleIcon}<b>${rs.score}</b></span></td>`;
         });
 
         // Fill empty rounds
@@ -1651,9 +1675,9 @@ function showScoreboardModal() {
     });
 
     const content = `
-        <p class="text-muted mb-md">${t('modals.scoreboard.subtitle')}</p>
+        <p class="text-muted mb-sm">${t('modals.scoreboard.subtitle')}</p>
             ${rounds > 0 ? `
-            <div style="overflow-x: auto; margin-bottom: 1.5rem; border: 1px solid #f0f0f0; border-radius: var(--radius-md);">
+            <div class="scoreboard-wrap">
                 <table class="scoreboard-table">
                     <thead>
                         <tr>${headerCells}</tr>
@@ -1738,15 +1762,23 @@ function editTotalScore(playerId, value) {
  */
 function updateSettingsButtonVisibility() {
     const btn = document.getElementById('settingsBtn');
-    if (!btn) return;
+    const exitBtn = document.getElementById('exitHubBtn');
+    const hiddenSettings = ['home', 'config', 'names', 'resumeGame'];
 
-    // Screens where settings button should be hidden
-    const hiddenScreens = ['home', 'config', 'names'];
+    if (btn) {
+        if (hiddenSettings.includes(gameState.currentScreen)) {
+            btn.classList.add('hidden');
+        } else {
+            btn.classList.remove('hidden');
+        }
+    }
 
-    if (hiddenScreens.includes(gameState.currentScreen)) {
-        btn.classList.add('hidden');
-    } else {
-        btn.classList.remove('hidden');
+    if (exitBtn) {
+        if (['home', 'resumeGame'].includes(gameState.currentScreen)) {
+            exitBtn.classList.add('hidden');
+        } else {
+            exitBtn.classList.remove('hidden');
+        }
     }
 }
 
@@ -1814,7 +1846,10 @@ function showGameMenu() {
             </div>
             
             <!-- Game Control -->
-             <div class="menu-footer text-center mt-xl">
+             <div class="menu-footer text-center mt-xl" style="display: grid; gap: 0.75rem;">
+                 <button class="btn btn-secondary w-100" onclick="closeModal(); confirmExitToHub(true)" style="justify-content: center;">
+                     ← ${t('app.backToHub')}
+                 </button>
                  <button class="btn btn-danger w-100" onclick="menuEndGame()" style="justify-content: center; opacity: 0.9;">
                      Finalizar Partida
                 </button>
