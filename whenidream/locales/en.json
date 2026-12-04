@@ -73,6 +73,7 @@
       "title": "👥 Player Names",
       "playerLabel": "👤 Player {number}",
       "placeholder": "Player {number} name",
+      "defaultName": "Player {number}",
       "errorRequired": "All names are required",
       "errorDuplicate": "Names cannot be repeated"
     },

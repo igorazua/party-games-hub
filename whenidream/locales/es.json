@@ -73,6 +73,7 @@
       "title": "👥 Nombres de Jugadores",
       "playerLabel": "👤 Jugador {number}",
       "placeholder": "Nombre del jugador {number}",
+      "defaultName": "Jugador {number}",
       "errorRequired": "Todos los nombres son obligatorios",
       "errorDuplicate": "Los nombres no pueden repetirse"
     },

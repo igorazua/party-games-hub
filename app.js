@@ -36,8 +36,19 @@ const App = {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") this.persist(); });
     window.addEventListener("pagehide", () => this.persist());
 
+    // Botón atrás del móvil o del navegador: desde un juego vuelve a la portada
+    if (history.state && history.state.game) history.replaceState(null, "");
+    window.addEventListener("popstate", () => this.onPopState());
+
     this.goToHub(true);
     this.setFilter(this.loadFilter(), true);
+  },
+
+  onPopState() {
+    if (this._skipPop) { this._skipPop = false; return; }
+    document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+    this._asking = null;
+    if (this.currentGame) this.goToHub(false, true);
   },
 
   TITLES: {
@@ -388,6 +399,9 @@ const App = {
   // resume = true: viene del aviso de la portada y se continúa sin preguntar
   openGame(gameId, resume) {
     window.sound.playClick();
+    // Una entrada en el historial por juego, para que el botón atrás vuelva a la portada
+    if (history.state && history.state.game) history.replaceState({ game: gameId }, "");
+    else history.pushState({ game: gameId }, "");
     this.currentGame = gameId;
 
     // Cambiar vista activa
@@ -426,8 +440,10 @@ const App = {
     return arr;
   },
 
-  goToHub(silent) {
+  goToHub(silent, fromHistory) {
     if (!silent) window.sound.playClick();
+    // Volver desde dentro de la app: deshacer la entrada del juego en el historial
+    if (!fromHistory && history.state && history.state.game) { this._skipPop = true; history.back(); }
     this.persist();
     this.stopTimers();
     this.currentGame = null;

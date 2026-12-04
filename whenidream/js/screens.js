@@ -234,13 +234,23 @@ function renderRoleDistribution(dist) {
 }
 
 /**
+ * Amigos guardados en la portada de Modo Avión (mismo dominio, mismo móvil)
+ */
+function hubFriends() {
+    try {
+        const list = JSON.parse(localStorage.getItem('party_hub_friends') || '[]');
+        return Array.isArray(list) ? list.map(n => String(n).trim()).filter(Boolean).slice(0, 10) : [];
+    } catch (e) { return []; }
+}
+
+/**
  * Configuration Screen
  */
 function renderConfigScreen() {
     // Default config logic (players=5, rounds=5, timer=120) unless set
     if (!window.tempGameConfig) {
         window.tempGameConfig = {
-            players: Math.max(gameState.players.length || 5, 4),
+            players: Math.max(gameState.players.length || hubFriends().length || 5, 4),
             rounds: gameState.config.totalRounds || (gameState.players.length || 1),
             timer: gameState.config.timerDuration || 120,
             recall: gameState.config.recallDuration || 60
@@ -354,9 +364,12 @@ function confirmConfigAndNext() {
     const config = window.tempGameConfig;
 
     // Initialize player array
+    // Nombres precargados con el grupo de la portada; si no hay, se quedan vacíos
+    // y al empezar se llaman «Jugador 1», «Jugador 2»...
+    const friends = hubFriends();
     gameState.players = [];
     for (let i = 0; i < config.players; i++) {
-        gameState.players.push({ id: i + 1, name: '', totalScore: 0, roundScores: [] });
+        gameState.players.push({ id: i + 1, name: friends[i] || '', totalScore: 0, roundScores: [] });
     }
 
     // Update config
@@ -420,16 +433,10 @@ function submitNames() {
     const names = [];
     const errorEl = document.getElementById('namesError');
 
-    inputs.forEach(input => {
-        names.push(input.value.trim());
+    // Un nombre vacío pasa a «Jugador N» / «Player N»: se puede empezar sin escribir nada
+    inputs.forEach((input, i) => {
+        names.push(input.value.trim() || t('screens.names.defaultName', { number: i + 1 }));
     });
-
-    // Validate
-    if (names.some(n => n === '')) {
-        errorEl.textContent = t('screens.names.errorRequired');
-        errorEl.style.display = 'block';
-        return;
-    }
 
     const uniqueNames = new Set(names.map(n => n.toLowerCase()));
     if (uniqueNames.size !== names.length) {

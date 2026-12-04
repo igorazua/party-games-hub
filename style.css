@@ -1400,6 +1400,7 @@ body[data-game] .card::before { background: var(--orange); height: 3px; opacity:
 
 /* ---------- Partida a medias y «vistos» ---------- */
 .seen-line { font-size: 0.8rem; color: #475569; margin: 4px 0 10px; }
+.hub-resume[hidden] { display: none; }
 .hub-resume { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 14px; background: var(--orange-soft); border-color: #fed7aa; }
 .hub-resume p { margin: 0; font-size: 0.9rem; line-height: 1.35; }
 .hub-resume .btn { width: auto; min-height: 44px; padding: 8px 16px; flex: none; }
