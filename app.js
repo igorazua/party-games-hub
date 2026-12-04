@@ -23,6 +23,7 @@ const App = {
     this.updateFriendsSummary();
     this.renderFriendsTags();
     this.buildShells();
+    this.renderCounts();
 
     // Event listeners de cabecera
     document.getElementById("btn-back-menu").addEventListener("click", () => this.back());
@@ -423,6 +424,14 @@ const App = {
 
   // Armazón común: cada juego en su zona principal y, al lado, su ilustración y sus reglas.
   // En móvil la columna solo enseña la ilustración mientras se prepara la partida.
+  // Los contadores de las tarjetas de la portada salen de los datos, así no se quedan viejos
+  renderCounts() {
+    document.querySelectorAll("[data-n]").forEach(el => {
+      const v = el.dataset.n.split(".").reduce((o, k) => (o ? o[k] : null), GAMES_DATA);
+      if (Array.isArray(v)) el.textContent = el.textContent.replace(/^\d+/, v.length);
+    });
+  },
+
   buildShells() {
     const rules = this.rulesData();
     document.querySelectorAll("section.view").forEach(view => {

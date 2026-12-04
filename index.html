@@ -59,9 +59,9 @@
 
       <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
         <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
-        <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')">👥 En grupo</button>
-        <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')">🧑‍🤝‍🧑 Para dos</button>
-        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')">🧠 Solo</button>
+        <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> En grupo</button>
+        <button class="hub-chip" data-filter="dos" onclick="App.setFilter('dos')"><svg class="ico" aria-hidden="true"><use href="#i-two"/></svg> Para dos</button>
+        <button class="hub-chip" data-filter="solo" onclick="App.setFilter('solo')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Solo</button>
       </div>
       </div>
       <p class="hub-filter-hint" id="hub-filter-hint"></p>
@@ -75,7 +75,7 @@
             <div class="game-desc">Todos saben el lugar secreto y su rol salvo el espía. ¡Preguntas sutiles y farol!</div>
             <div class="game-badges">
               <span class="badge">4–10 jugadores</span>
-              <span class="badge">20 lugares</span>
+              <span class="badge" data-n="spyfall.locations">20 lugares</span>
             </div>
           </div>
         </div>
@@ -89,7 +89,7 @@
             <div class="game-desc">Palabras similares entre civiles y un infiltrado que no sabe de qué va la cosa.</div>
             <div class="game-badges">
               <span class="badge">4–8 jugadores</span>
-              <span class="badge">36 parejas de palabras</span>
+              <span class="badge" data-n="undercover.pairs">36 parejas de palabras</span>
             </div>
           </div>
         </div>
@@ -103,7 +103,7 @@
             <div class="game-desc">Telepatía y debate de sofá. Da una pista para que tus amigos afinen el dial.</div>
             <div class="game-badges">
               <span class="badge">2–10 jugadores</span>
-              <span class="badge">Un equipo o dos</span>
+              <span class="badge" data-n="wavelength.spectra">24 escalas</span>
             </div>
           </div>
         </div>
@@ -117,7 +117,7 @@
             <div class="game-desc">3 rondas a contrarreloj: todo vale, luego una sola palabra y al final ¡mímica!</div>
             <div class="game-badges">
               <span class="badge">4–12 jugadores</span>
-              <span class="badge">84 tarjetas</span>
+              <span class="badge" data-n="timesup.deck">84 tarjetas</span>
             </div>
           </div>
         </div>
@@ -131,7 +131,7 @@
             <div class="game-desc">Dad una palabra de pista cada uno. ¡Si repetís la misma, se cancelan!</div>
             <div class="game-badges">
               <span class="badge">4–7 jugadores</span>
-              <span class="badge">55 palabras</span>
+              <span class="badge" data-n="justone.words">55 palabras</span>
             </div>
           </div>
         </div>
@@ -145,7 +145,7 @@
             <div class="game-desc">Preguntas para señalar con el dedo a la de 3. Ideal para sobremesas o copas.</div>
             <div class="game-badges">
               <span class="badge">3–10 jugadores</span>
-              <span class="badge">25 preguntas</span>
+              <span class="badge" data-n="mostlikely">25 preguntas</span>
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@
             <div class="game-desc">1 pregunta central y 10 tapas. Arriesga y acierta o pasa para asegurar tus puntos.</div>
             <div class="game-badges">
               <span class="badge">2–8 jugadores</span>
-              <span class="badge">154 tarjetas</span>
+              <span class="badge" data-n="smart10.cards">154 tarjetas</span>
             </div>
           </div>
         </div>
@@ -173,7 +173,7 @@
             <div class="game-desc">Los 5 piratas, el puente nocturno y dilemas lógicos para debatir con pistas y solución.</div>
             <div class="game-badges">
               <span class="badge">1–10 jugadores</span>
-              <span class="badge">40 acertijos</span>
+              <span class="badge" data-n="riddles">40 acertijos</span>
             </div>
           </div>
         </div>
@@ -187,7 +187,7 @@
             <div class="game-desc">Misterios de pensamiento lateral. El narrador ve la solución y solo responde Sí, No o Irrelevante.</div>
             <div class="game-badges">
               <span class="badge">2–10 jugadores</span>
-              <span class="badge">43 misterios</span>
+              <span class="badge" data-n="blackstories">43 misterios</span>
             </div>
           </div>
         </div>
