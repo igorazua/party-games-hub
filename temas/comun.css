@@ -661,3 +661,27 @@ body[data-game="tres"] .tab-dot.p2 { background: var(--t-team-b); }
 .tema-sel .tema-sel-nom { padding: 0 8px 0 6px; white-space: nowrap; }
 .tema-sel:not(.abierto) .tema-sel-n { display: none; }
 .tema-sel button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* ---------------------------------------------------------
+   Piezas nuevas (Just One, Más probable, votación, Ver roles, fichas de jugador)
+   Mismo criterio: sin bordes de 2 px negros ni sombras duras.
+   --------------------------------------------------------- */
+.jo-mesa, .ml-mesa { background: var(--t-surface-2) !important; border-color: var(--t-edge) !important; }
+.jo-j, .ml-j, .jo-pista, .jo-carta, .jo-palabra, .jo-pistas--final li, .jo-progreso, .jo-ini, .jo-pasos li::before,
+.ml-op, .ml-chip, .ml-barra, .ml-fila, .ml-ini, .ml-lista-votos li,
+.vt-btn, .vt-fila, .vt-barra, .vr-papel, .vr-sheet .vt-btn,
+.jug-ficha, .pf-av, .pf-co, .pf-prev, .avatar {
+  border-width: var(--t-bw) !important; border-color: var(--t-edge-strong) !important; box-shadow: var(--t-shadow-sm) !important;
+}
+.jo-j, .ml-j, .jo-pista, .jo-carta, .jo-pistas--final li, .ml-op, .ml-fila, .vt-btn, .vt-fila, .vr-papel, .jug-ficha {
+  background: var(--t-surface) !important; color: var(--t-text) !important; border-radius: var(--t-radius) !important;
+}
+.jo-palabra { background: var(--t-plate) !important; border-radius: var(--t-radius-lg) !important; }
+.jo-pista.anulada, .jo-pistas--final .anulada { background: var(--t-surface-2) !important; box-shadow: none !important; }
+.jo-aviso, .ml-aviso { background: var(--t-accent) !important; color: var(--t-on-accent) !important; border: var(--t-bw) solid var(--t-accent-edge) !important; }
+.jo-j.adivina, .ml-j.gana { background: var(--t-sel) !important; color: var(--t-on-sel) !important; }
+.jo-j.ahora { background: var(--t-hot-bg) !important; color: var(--t-hot-fg) !important; border-color: var(--t-hot-edge) !important; }
+.jo-progreso span, .ml-barra-b, .vt-barra > span { background: var(--t-accent-line) !important; }
+.jo-gran, .ml-gran, .vt-gran, .jo-palabra strong { color: var(--t-text) !important; }
+.jo-texto, .ml-texto, .vt-texto, .jo-nota, .ml-nota { color: var(--t-text-soft) !important; }
+.jo-pista:active, .jo-carta:active { transform: none; }
