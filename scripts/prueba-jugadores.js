@@ -63,8 +63,8 @@ ok(new Set(perf.map(p => p.color)).size === 10, "los 10 primeros tienen 10 color
 ok(new Set(perf.map(p => p.avatar)).size === 10, "los 10 primeros tienen 10 avatares distintos");
 App.addFriendName("Once");
 const p11 = Jugadores.perfil("Once");
-ok(p11.color >= 0 && p11.color < 10 && p11.avatar >= 0 && p11.avatar < 10, "el undécimo repite pero sigue dentro de la paleta");
-ok(Jugadores.COLORES.length === 10 && Jugadores.AVATARES.length === 10, "hay 10 colores y 10 avatares");
+ok(p11.color >= 0 && p11.color < 10 && p11.avatar >= 0 && p11.avatar < 16, "el undécimo repite color pero sigue dentro de la paleta");
+ok(Jugadores.COLORES.length === 10 && Jugadores.AVATARES.length === 16, "hay 10 colores y 16 avatares");
 ok(new Set(Jugadores.COLORES.map(c => c.hex)).size === 10, "los 10 colores son distintos");
 const guardado = JSON.parse(localStorage.getItem("party_hub_perfiles"));
 ok(guardado.Igor && guardado.Igor.color === perf[0].color, "el perfil se guarda en localStorage");

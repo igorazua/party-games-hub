@@ -10,7 +10,7 @@
 (function () {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // Diez personajes a tinta, como fichas (assets/avatares/<id>.webp; fuentes en marca/avatares-propuestas/fuente)
+  // Dieciséis personajes a tinta, como fichas (assets/avatares/<id>.webp; fuentes en marca/avatares-propuestas/fuente)
   const AVATARES = [
     { id: "princesa", nombre: "Princesa" },
     { id: "futbolista", nombre: "Futbolista" },
@@ -21,7 +21,13 @@
     { id: "pirata", nombre: "Pirata" },
     { id: "astronauta", nombre: "Astronauta" },
     { id: "abuela", nombre: "Abuela rockera" },
-    { id: "salchicha", nombre: "Perro salchicha" }
+    { id: "salchicha", nombre: "Perro salchicha" },
+    { id: "cocinera", nombre: "Cocinera" },
+    { id: "vaquera", nombre: "Vaquera" },
+    { id: "robot", nombre: "Robot" },
+    { id: "gato", nombre: "Gato" },
+    { id: "dinosaurio", nombre: "Dinosaurio" },
+    { id: "heroina", nombre: "Superheroína" }
   ];
   // Diez tintas que encajan con el papel crema y se distinguen entre sí (también por luminosidad, para daltónicos)
   const COLORES = [
