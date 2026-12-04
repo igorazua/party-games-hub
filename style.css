@@ -3081,3 +3081,22 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .logic-gate[hidden] { display: none; }
 .logic-gate-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
 .logic-gate-btn { width: 100%; max-width: 420px; min-height: 54px; }
+.gate-av { display: flex; justify-content: center; margin-bottom: 10px; }
+.gate-txt { display: block; }
+.vt-quien, .ml-quien-av { display: flex; justify-content: center; }
+.fichas-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin: 8px 0; }
+.vt-nom .ficha, .ml-op .ficha, .wave-chip .ficha, .s10-row-name .ficha, .vt-fila-n .ficha { max-width: 100%; }
+.vt-nom.on .ficha-av { background: var(--paper); }
+.wave-chip { display: inline-flex; align-items: center; max-width: 100%; }
+.wave-chip:has(.ficha) { padding-left: 4px; }
+.ml-op { display: inline-flex; align-items: center; justify-content: center; }
+.ml-j .ficha-s .ficha-av { width: 24px; height: 24px; border-width: 2px; }
+.ml-j .ficha-n { font-size: 0.82rem; }
+.tag .ficha-s .ficha-av { width: 22px; height: 22px; border-width: 2px; margin: 1px; }
+.s10-turn-name .ficha { max-width: 100%; }
+.s10-turn-name .ficha-av { background: var(--paper); }
+.s10-row-name { display: block; min-width: 0; }
+.turn-order li .ficha-s .ficha-av { width: 22px; height: 22px; border-width: 2px; margin: 0; }
+.role-name .ficha, .gan-who .ficha, .gan-p .ficha, .ml-lv-q .ficha, .ml-lv-f + strong .ficha { max-width: 100%; }
+.gan-who { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.gan-p { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }

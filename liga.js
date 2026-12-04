@@ -94,9 +94,9 @@
         const top = this.cuenta(g, log).slice(0, 4);
         return `<section class="gan-juego">
           <h4 class="gan-h">${esc(NOMBRE[g] || g)} <span class="gan-n">${filas.length} ${filas.length === 1 ? "partida" : "partidas"}</span></h4>
-          <p class="gan-top">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${esc(n)} <b>${v}</b></span>`).join("")}</p>
+          <p class="gan-top">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${App.ficha(n, { tam: "s" })} <b>${v}</b></span>`).join("")}</p>
           <ul class="gan-log">${filas.slice(0, 5).map(e => `
-            <li><span class="gan-who">${esc(e.who.join(", "))}</span>${e.text ? `<span class="gan-text">${esc(e.text)}</span>` : ""}<span class="gan-t">${this.hace(e.t)}</span></li>`).join("")}
+            <li><span class="gan-who">${e.who.map(w => App.ficha(w, { tam: "s" })).join("")}</span>${e.text ? `<span class="gan-text">${esc(e.text)}</span>` : ""}<span class="gan-t">${this.hace(e.t)}</span></li>`).join("")}
           </ul>
         </section>`;
       }).join("");

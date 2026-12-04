@@ -39,7 +39,7 @@ const cargar = (nombre, desde, hasta, ctx, sufijo = "") =>
 // ---------------- Smart 10 ----------------
 {
   const dom = nuevoDom();
-  const App = { friends: ["Igor", "Ana"], persist() {} };
+  const App = { friends: ["Igor", "Ana"], ficha: n => n, persist() {} };
   const GAMES_DATA = { smart10: { cards: [
     { question: "Capitales", category: "Geografía", type: "open", options: [
       { label: "Francia", answer: "PARÍS-SECRETO" }, { label: "Italia", answer: "Roma" }] }
@@ -67,7 +67,7 @@ const cargar = (nombre, desde, hasta, ctx, sufijo = "") =>
 // ---------------- Wavelength ----------------
 {
   const dom = nuevoDom();
-  const App = { friends: ["Igor", "Ana", "Luis", "Marta"], persist() {}, comprobarMinimo() {} };
+  const App = { friends: ["Igor", "Ana", "Luis", "Marta"], ficha: n => n, persist() {}, comprobarMinimo() {} };
   const cfg = { mode: "teams", win: 10, timer: 0 };
   const GAMES_DATA = { wavelength: { spectra: [{ left: "Frío", right: "Caliente" }] } };
   const ctx = baseCtx(dom, { App, GAMES_DATA, Ajustes: { get: (g, k) => cfg[k], set: (g, k, v) => { cfg[k] = v; } } });
