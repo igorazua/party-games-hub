@@ -29,6 +29,7 @@ const App = {
     document.getElementById("btn-back-menu").addEventListener("click", () => this.back());
     document.getElementById("btn-sound").addEventListener("click", () => this.toggleSound());
     document.getElementById("btn-rules").addEventListener("click", () => this.openRules());
+    document.getElementById("btn-settings").addEventListener("click", () => Ajustes.open(this.currentGame));
     document.getElementById("btn-open-friends").addEventListener("click", () => this.openFriends());
 
     // Guardar la partida en curso tras cada toque o cambio, y al salir o bloquear el móvil
@@ -269,18 +270,86 @@ const App = {
       this.updateFriendsSummary();
       this.renderFriendsTags();
       window.sound.playClick();
+      this.alCambiarJugadores();
     }
   },
 
-  openFriends() {
+  // Añadir desde los ajustes: devuelve true si se ha añadido
+  addFriendName(name) {
+    const val = String(name || "").trim().slice(0, 16);
+    if (!val) return false;
+    if (this.friends.some(f => f.toLowerCase() === val.toLowerCase())) {
+      Dialogo.aviso({ titulo: "Ese nombre ya está", texto: "Ponle un apellido o un mote para distinguirlos.", arte: false });
+      return false;
+    }
+    this.friends.push(val);
+    localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
+    this.updateFriendsSummary();
+    this.renderFriendsTags();
     window.sound.playClick();
-    document.getElementById("modal-friends").classList.add("active");
+    this.alCambiarJugadores();
+    return true;
   },
 
-  closeFriends() {
-    window.sound.playClick();
-    document.getElementById("modal-friends").classList.remove("active");
+  // Cambia un nombre en todas partes: amigos, Liga, partida en curso y partidas guardadas
+  renameFriend(oldName, newName) {
+    const nuevo = String(newName || "").trim().slice(0, 16);
+    if (!nuevo || nuevo === oldName) return false;
+    if (this.friends.some(f => f !== oldName && f.toLowerCase() === nuevo.toLowerCase())) {
+      Dialogo.aviso({ titulo: "Ese nombre ya está", texto: "Elige otro para no confundirlos.", arte: false });
+      return false;
+    }
+    const swap = v => {
+      if (typeof v === "string") return v === oldName ? nuevo : v;
+      if (Array.isArray(v)) return v.map(swap);
+      if (v && typeof v === "object" && v.constructor === Object) {
+        const o = {};
+        for (const k in v) o[k === oldName ? nuevo : k] = swap(v[k]);
+        return o;
+      }
+      return v;
+    };
+    this.friends = this.friends.map(f => (f === oldName ? nuevo : f));
+    localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
+    // Liga del viaje
+    const liga = this.readJSON("liga_viaje", null);
+    if (liga) this.writeJSON("liga_viaje", swap(liga));
+    // Partidas guardadas
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("save_")) this.writeJSON(k, swap(this.readJSON(k, null)));
+      }
+    } catch (e) {}
+    // Estado en memoria de cada juego
+    ["spyfall", "undercover", "wavelength", "timesup", "justone", "smart10", "logic", "cuatro", "tres"].forEach(id => {
+      const G = this.game(id);
+      if (!G) return;
+      for (const k of Object.keys(G)) {
+        const v = G[k];
+        if (typeof v === "function" || k.startsWith("_") || (v && typeof v === "object" && v.nodeType)) continue;
+        if (typeof v === "string" || Array.isArray(v) || (v && v.constructor === Object)) G[k] = swap(v);
+      }
+    });
+    this.updateFriendsSummary();
+    this.renderFriendsTags();
+    if (window.Liga) Liga.renderHub();
+    this.alCambiarJugadores();
+    return true;
   },
+
+  // Avisa al juego abierto de que la lista de jugadores ha cambiado
+  alCambiarJugadores() {
+    const G = this.currentGame && this.game(this.currentGame);
+    if (G && G.alCambiarJugadores) { try { G.alCambiarJugadores(); } catch (e) {} }
+    this.persist();
+  },
+
+  openFriends() {
+    Ajustes.open(null);
+  },
+
+  closeFriends() { if (window.Ajustes) Ajustes.close(); },
 
   toggleSound() {
     const enabled = window.sound.toggle();
@@ -316,7 +385,7 @@ const App = {
         title: "Reglas: Wavelength",
         body: `<p><strong>Objetivo:</strong> Sincronizar el pensamiento del equipo con el Psíquico.</p>
                <ul>
-                 <li>El Psíquico ve un espectro (ej: <em>Comida basura <-> Alta cocina</em>) y la ubicación exacta del dial (la zona diana).</li>
+                 <li>Sale un espectro (ej: <em>Comida basura ↔ Alta cocina</em>). El Psíquico abre la cortinilla, mira dónde cae la diana y la vuelve a tapar: así los demás no tienen que cerrar los ojos.</li>
                  <li>El Psíquico dice una única pista para guiar al equipo (ej: <em>"Una hamburguesa gourmet trufada"</em>).</li>
                  <li>El equipo debate abiertamente y coloca el selector donde cree que cae la pista.</li>
                  <li>¡Se revela el resultado y se suman de 2 a 4 puntos según la precisión!</li>
@@ -324,8 +393,9 @@ const App = {
       },
       timesup: {
         title: "Reglas: Time's Up!",
-        body: `<p><strong>Objetivo:</strong> Adivinar el mayor número de cartas por turnos de 45 segundos.</p>
+        body: `<p><strong>Objetivo:</strong> Dos equipos adivinan las mismas cartas en tres rondas, por turnos contra el reloj (el tiempo y los pases se cambian en Ajustes).</p>
                <ul>
+                 <li>Quien describe solo puede <strong>acertar o pasar</strong>. Las pasadas se apartan y se puede volver a ellas en el mismo turno.</li>
                  <li><strong>Ronda 1:</strong> Todo vale. Describe la carta con todas las palabras que quieras (sin decir el nombre ni derivados).</li>
                  <li><strong>Ronda 2:</strong> ¡Solo UNA palabra de pista por carta! El equipo solo puede dar una respuesta.</li>
                  <li><strong>Ronda 3:</strong> ¡Mímica y onomatopeyas puras! Prohibido hablar.</li>
@@ -454,6 +524,13 @@ const App = {
         block.innerHTML = `<h3 class="aside-title">Cómo se juega</h3>${rules[id].body}`;
         aside.appendChild(block);
       }
+      const tips = (window.Ajustes && Ajustes.CONSEJOS[id]) || [];
+      if (tips.length) {
+        const t = document.createElement("div");
+        t.className = "aside-block aside-tips";
+        t.innerHTML = `<h3 class="aside-title">Consejos</h3><ul>${tips.map(x => `<li>${x}</li>`).join("")}</ul>`;
+        aside.appendChild(t);
+      }
       layout.append(aside, stage);
       view.appendChild(layout);
     });
@@ -473,7 +550,10 @@ const App = {
     };
 
     titleEl.textContent = current.title;
-    bodyEl.innerHTML = current.body;
+    const tips = (window.Ajustes && Ajustes.CONSEJOS[this.currentGame]) || [];
+    bodyEl.innerHTML = current.body + (tips.length
+      ? `<h4 class="rules-tips-h">Consejos</h4><ul class="rules-tips">${tips.map(t => `<li>${t}</li>`).join("")}</ul>` : "");
+    if (window.Reloj) Reloj.pausarTodos();
     modal.classList.add("active");
   },
 
@@ -516,6 +596,7 @@ const App = {
     // Inicializar el juego; si hay una partida a medias, se ofrece seguirla
     const G = this.game(gameId);
     if (!G) return;
+    if (window.Ajustes) Ajustes.syncRadios(gameId);
     const saved = G.restore ? Saved.get(gameId) : null;
     if (saved && resume === true) this.resumeGame(gameId, saved);
     else if (saved) { G.init(); this.askResume(gameId, saved); }
@@ -543,8 +624,8 @@ const App = {
   },
 
   stopTimers() {
+    if (window.Reloj) Reloj.pausarTodos();
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
-    if (TimesUp.timerInterval) clearInterval(TimesUp.timerInterval);
     if (MostLikely.countdownInterval) clearInterval(MostLikely.countdownInterval);
   },
 
@@ -913,48 +994,21 @@ const Spyfall = {
     }
   },
 
-  startPlayPhase() {
+  startPlayPhase(paused) {
     this.setPhase("play");
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "block";
-    this.isPaused = false;
-    document.getElementById("spyfall-pause-btn").textContent = "Pausar";
-    this.updateTimerDisplay();
-
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    this.timerInterval = setInterval(() => {
-      if (!this.isPaused) {
-        this.timerSeconds--;
-        if (this.timerSeconds <= 10 && this.timerSeconds > 0) {
-          window.sound.playTick();
-        }
-        if (this.timerSeconds <= 0) {
-          clearInterval(this.timerInterval);
-          window.sound.playTimeUp();
-          this.endGame();
-        }
-        this.updateTimerDisplay();
-      }
-    }, 1000);
+    if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("spyfall-reloj"), onEnd: () => this.endGame() });
+    this.reloj.iniciar(this.timerSeconds, !!paused);
+    this.isPaused = !!paused;
   },
 
-  updateTimerDisplay() {
-    const mins = Math.floor(this.timerSeconds / 60);
-    const secs = this.timerSeconds % 60;
-    const str = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    const el = document.getElementById("spyfall-timer");
-    el.textContent = str;
-    if (this.timerSeconds <= 30) {
-      el.classList.add("urgent");
-    } else {
-      el.classList.remove("urgent");
-    }
-  },
+  segundosQuedan() { return this.reloj ? Math.ceil(this.reloj.restante()) : this.timerSeconds; },
 
   toggleTimer() {
-    window.sound.playClick();
-    this.isPaused = !this.isPaused;
-    document.getElementById("spyfall-pause-btn").textContent = this.isPaused ? "Reanudar" : "Pausar";
+    if (!this.reloj) return;
+    this.reloj.corriendo ? this.reloj.pausar() : this.reloj.reanudar();
+    this.isPaused = !this.reloj.corriendo;
   },
 
   showLocationsModal() {
@@ -970,7 +1024,7 @@ const Spyfall = {
   },
 
   endGame() {
-    if (this.timerInterval) clearInterval(this.timerInterval);
+    if (this.reloj) this.reloj.parar();
     this.setPhase("done");
     Saved.clear("spyfall");
     window.sound.playFanfare();
@@ -1006,7 +1060,7 @@ const Spyfall = {
   snapshot() {
     if (this.phase !== "reveal" && this.phase !== "play") return null;
     return { phase: this.phase, players: this.players, roles: this.roles, location: this.location,
-             currentIndex: this.currentIndex, timerSeconds: this.timerSeconds };
+             currentIndex: this.currentIndex, timerSeconds: this.phase === "play" ? this.segundosQuedan() : this.timerSeconds };
   },
 
   restore(s) {
@@ -1014,9 +1068,7 @@ const Spyfall = {
     document.getElementById("spyfall-setup").style.display = "none";
     document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
     if (s.phase === "reveal") return this.showPlayerReveal();
-    this.startPlayPhase();
-    this.isPaused = true;
-    document.getElementById("spyfall-pause-btn").textContent = "Reanudar";
+    this.startPlayPhase(true);
   }
 };
 
@@ -1261,7 +1313,6 @@ const Undercover = {
 // 3. WAVELENGTH (LONGITUD DE ONDA)
 // ==========================================
 const Wavelength = {
-  WIN: 10,
   TEAM_NAMES: { a: "Equipo azul", b: "Equipo naranja" },
   mode: "coop",            // "coop" (un equipo) | "teams" (dos equipos enfrentados)
   score: 0,                // modo un equipo
@@ -1270,28 +1321,29 @@ const Wavelength = {
   activeTeam: "a",
   teamTurn: { a: 0, b: 0 },
   psychicIndex: 0,
-  phase: "start",          // start | psychic | team | steal | result
+  phase: "start",          // start | play | result
   currentSpectrum: null,
   psychicName: "",
   targetPos: 50,
   guessPos: 50,
   lastPts: 0,
-  lastSteal: null,         // null | { team, ok }
+  curtainOpen: false,
+  peeked: false,           // el psíquico ya ha mirado la diana esta ronda
+  moved: false,            // el equipo ya ha movido la aguja
   winner: null,
 
+  get WIN() { return Ajustes.get("wavelength", "win"); },
+
   show(id) {
-    ["start", "psychic", "team", "steal", "result"].forEach(p => {
+    ["start", "play", "result"].forEach(p => {
       document.getElementById(`wavelength-${p === "start" ? "setup" : p}`).style.display = p === id ? "block" : "none";
     });
     this.phase = id;
   },
 
   init() {
-    try {
-      const m = localStorage.getItem("wave_mode");
-      if (m === "coop" || m === "teams") this.mode = m;
-    } catch (e) {}
-    if (!this.teams.a.length) this.makeTeams();
+    this.mode = Ajustes.get("wavelength", "mode");
+    this.syncTeams();
     this.show("start");
     this.renderStart();
   },
@@ -1302,12 +1354,42 @@ const Wavelength = {
     App.friends.forEach((p, i) => this.teams[i % 2 ? "b" : "a"].push(p));
   },
 
+  // Mantiene los equipos al día si se añaden o quitan jugadores
+  syncTeams() {
+    const all = App.friends;
+    if (!this.teams.a.length && !this.teams.b.length) return this.makeTeams();
+    ["a", "b"].forEach(t => { this.teams[t] = this.teams[t].filter(n => all.includes(n)); });
+    all.forEach(n => {
+      if (!this.teams.a.includes(n) && !this.teams.b.includes(n)) (this.teams.a.length <= this.teams.b.length ? this.teams.a : this.teams.b).push(n);
+    });
+  },
+
+  alCambiarJugadores() { this.syncTeams(); if (this.phase === "start") this.renderStart(); },
+
+  alCambiarAjustes(key, value) {
+    if (key === "mode") { this.mode = value; this.resetScore(true); }
+    if (key === "win") this.renderAll();
+    if (key === "timer" && this.phase === "play") this.prepararReloj();
+  },
+
+  moveMember(name) {
+    window.sound.playClick();
+    const from = this.teams.a.includes(name) ? "a" : "b";
+    const to = from === "a" ? "b" : "a";
+    if (this.teams[from].length <= 1) {
+      Dialogo.aviso({ titulo: "Cada equipo necesita a alguien", texto: "Pasa primero a otra persona al otro equipo.", arte: false });
+      return;
+    }
+    this.teams[from] = this.teams[from].filter(n => n !== name);
+    this.teams[to].push(name);
+    this.renderStart();
+    App.persist();
+  },
+
   setMode(m) {
     if (m === this.mode) return;
     window.sound.playClick();
-    this.mode = m;
-    try { localStorage.setItem("wave_mode", m); } catch (e) {}
-    this.resetScore(true);
+    Ajustes.set("wavelength", "mode", m);
   },
 
   resetScore(silent) {
@@ -1318,28 +1400,60 @@ const Wavelength = {
     this.activeTeam = "a";
     this.psychicIndex = 0;
     this.winner = null;
-    this.makeTeams();
+    this.syncTeams();
     Saved.clear("wavelength");
     this.renderStart();
+  },
+
+  // Marcador con + y −: sirve para corregir a mano. Nunca baja de 0 y no declara ganador.
+  ajustar(t, d) {
+    window.sound.playTick();
+    if (t === "coop") this.score = Math.max(0, this.score + d);
+    else this.teamScores[t] = Math.max(0, this.teamScores[t] + d);
+    this.renderAll();
+    App.persist();
+  },
+
+  marcadorHTML() {
+    const btns = (t, v, nom, cls) => `
+      <div class="marca ${cls}">
+        <button type="button" class="icon-btn" aria-label="Restar un punto a ${nom}" onclick="Wavelength.ajustar('${t}', -1)">−</button>
+        <span class="marca-txt"><span class="marca-nom">${nom}</span><span class="marca-pts">${v}</span></span>
+        <button type="button" class="icon-btn" aria-label="Sumar un punto a ${nom}" onclick="Wavelength.ajustar('${t}', 1)">+</button>
+      </div>`;
+    if (this.mode !== "teams") return btns("coop", this.score, "Puntos del grupo", "a");
+    return btns("a", this.teamScores.a, "Azul", "a" + (this.activeTeam === "a" ? " activa" : "")) +
+           btns("b", this.teamScores.b, "Naranja", "b" + (this.activeTeam === "b" ? " activa" : ""));
+  },
+
+  renderAll() {
+    ["setup", "play", "result"].forEach(k => {
+      const el = document.getElementById(`wave-marcador-${k}`);
+      if (el) el.innerHTML = this.marcadorHTML();
+    });
+    const goal = document.getElementById("wave-goal");
+    if (goal) goal.textContent = this.mode === "teams" ? `Gana el primer equipo que llegue a ${this.WIN} puntos.` : "Sumad todos los puntos que podáis.";
   },
 
   renderStart() {
     document.querySelectorAll("#wavelength-setup [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === this.mode));
     const teams = this.mode === "teams";
     document.getElementById("wave-mode-hint").textContent = teams
-      ? "Cada ronda juega un equipo. Al acabar, el otro equipo dice si la diana está a la izquierda o a la derecha de la aguja y puede robar 1 punto."
-      : "Todos juntos contra el dial: sumáis puntos como un solo equipo.";
-    document.getElementById("wave-score-coop").style.display = teams ? "none" : "";
-    document.getElementById("wave-score-teams").style.display = teams ? "" : "none";
-    document.getElementById("wavelength-score").textContent = `${this.score} pts`;
+      ? "Cada ronda juega un equipo, por turnos. El psíquico va rotando dentro de cada equipo."
+      : "Todos juntos contra el dial: el psíquico va rotando y sumáis como un solo equipo.";
+    document.getElementById("wave-teams-edit").style.display = teams ? "" : "none";
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     ["a", "b"].forEach(t => {
-      document.getElementById(`wave-score-${t}`).textContent = this.teamScores[t];
-      document.getElementById(`wave-members-${t}`).textContent = this.teams[t].join(", ");
+      document.getElementById(`wave-members-${t}`).innerHTML = this.teams[t].map(n =>
+        `<button type="button" class="wave-chip ${t}" onclick='Wavelength.moveMember(${JSON.stringify(n)})'>${esc(n)}</button>`).join("");
     });
     document.getElementById("wave-start-btn").textContent = teams
-      ? `Empezar ronda: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
-      : "Empezar Nueva Ronda";
+      ? `Empezar ronda del ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
+      : "Empezar ronda";
+    this.renderAll();
   },
+
+  toSetup() { window.sound.playClick(); if (this.winner) this.resetScore(true); this.show("start"); this.renderStart(); },
 
   // Compatibilidad con llamadas antiguas
   updateScoreDisplay() { this.renderStart(); },
@@ -1347,11 +1461,10 @@ const Wavelength = {
   newRound() {
     window.sound.playClick();
     this.currentSpectrum = Memo.pick("wavelength", GAMES_DATA.wavelength.spectra, s => s.left + "|" + s.right);
-    // Posición objetivo entre 12% y 88%
-    this.targetPos = Math.floor(Math.random() * 76) + 12;
+    this.targetPos = Math.floor(Math.random() * 76) + 12;   // diana entre el 12 y el 88
     this.guessPos = 50;
-    this.lastSteal = null;
-
+    this.peeked = false;
+    this.moved = false;
     if (this.mode === "teams") {
       const team = this.teams[this.activeTeam];
       this.psychicName = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
@@ -1360,57 +1473,80 @@ const Wavelength = {
       this.psychicName = App.friends[this.psychicIndex % App.friends.length];
       this.psychicIndex++;
     }
-    this.showPsychic(false);
+    this.showPlay();
   },
 
-  // gate = true: al retomar, primero se pide pasar el móvil al psíquico
-  showPsychic(gate) {
-    this.show("psychic");
+  // La ronda siempre se abre con la cortinilla cerrada (también al retomar)
+  showPlay() {
+    this.show("play");
+    this.curtainOpen = false;
     const team = this.mode === "teams" ? ` · ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}` : "";
-    document.getElementById("wavelength-psychic-name").textContent = `Turno de ${this.psychicName}${team}`;
-    document.getElementById("wave-psychic-gate").style.display = gate ? "block" : "none";
-    document.getElementById("wave-psychic-secret").style.display = gate ? "none" : "block";
-    if (!gate) this.drawPsychic();
-  },
-
-  openPsychic() {
-    window.sound.playClick();
-    document.getElementById("wave-psychic-gate").style.display = "none";
-    document.getElementById("wave-psychic-secret").style.display = "block";
-    this.drawPsychic();
-  },
-
-  drawPsychic() {
-    document.getElementById("wave-spec-left").textContent = this.currentSpectrum.left;
-    document.getElementById("wave-spec-right").textContent = this.currentSpectrum.right;
-    WaveDial.render(document.getElementById("wave-dial-psychic"), { target: this.targetPos, showTarget: true });
-  },
-
-  passToTeam(keepGuess) {
-    window.sound.playClick();
-    this.show("team");
-    document.getElementById("wave-team-title").textContent = this.mode === "teams"
-      ? `🎯 Turno del ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
-      : "🎯 Turno del Equipo";
-    document.getElementById("wave-team-left").textContent = this.currentSpectrum.left;
-    document.getElementById("wave-team-right").textContent = this.currentSpectrum.right;
-
-    const start = keepGuess ? this.guessPos : 50;
-    document.getElementById("wave-slider").value = start;
-    this.updateGuess(start);
+    const tag = document.getElementById("wave-turn-tag");
+    tag.textContent = `Psíquico: ${this.psychicName}${team}`;
+    tag.className = "tag" + (this.mode === "teams" ? " team-" + (this.activeTeam === "a" ? "blue" : "orange") : "");
+    document.getElementById("wave-play-left").textContent = this.currentSpectrum.left;
+    document.getElementById("wave-play-right").textContent = this.currentSpectrum.right;
+    document.getElementById("wave-slider").value = this.guessPos;
     this.bindDrag();
+    this.prepararReloj();
+    this.renderAll();
+    this.drawPlay();
   },
+
+  prepararReloj() {
+    const secs = Ajustes.get("wavelength", "timer");
+    const box = document.getElementById("wave-reloj");
+    box.hidden = !secs;
+    if (!secs) { if (this.reloj) this.reloj.parar(); return; }
+    if (!this.reloj) this.reloj = new Reloj({ el: box, onEnd: () => Dialogo.nota({ titulo: "Se acabó el tiempo", texto: "Fijad la aguja ya", sello: "!" }) });
+    this.reloj.iniciar(secs, true);
+  },
+
+  toggleCurtain(force) {
+    const open = typeof force === "boolean" ? force : !this.curtainOpen;
+    if (open === this.curtainOpen) return;
+    window.sound[open ? "playSecret" : "playClick"]();
+    this.curtainOpen = open;
+    if (open) this.peeked = true;
+    // Al tapar la diana por primera vez empieza el debate (y el reloj, si lo hay)
+    if (!open && this.peeked && this.reloj && !this.reloj.corriendo && this.reloj.restante() === this.reloj.total) this.reloj.reanudar();
+    this.drawPlay();
+  },
+
+  drawPlay() {
+    const open = this.curtainOpen;
+    document.getElementById("wave-curtain").classList.toggle("open", open);
+    const btn = document.getElementById("wave-curtain-btn");
+    btn.textContent = open ? "Tapar la diana" : "Ver la diana · solo el psíquico";
+    btn.classList.toggle("is-open", open);
+    btn.setAttribute("aria-pressed", String(open));
+    document.getElementById("wave-step").textContent = open
+      ? "Solo el psíquico mira. Pensad la pista y tapadla."
+      : !this.peeked ? "1 · El psíquico abre la cortinilla y mira la diana"
+      : !this.moved ? "2 · Pista dicha: el equipo mueve la aguja"
+      : "3 · Cuando estéis de acuerdo, fijad la aguja";
+    // Debajo el dial con la diana; encima la cortinilla; arriba del todo la aguja, siempre visible
+    WaveDial.render(document.getElementById("wave-dial-play"), { target: this.targetPos, showTarget: true });
+    WaveDial.render(document.getElementById("wave-dial-needle"), { guess: this.guessPos, showNeedle: true, onlyNeedle: true });
+  },
+
+  // Compatibilidad: pantallas antiguas
+  passToTeam() { this.showPlay(); },
+  openPsychic() { this.toggleCurtain(true); },
+  showPsychic() { this.showPlay(); },
 
   updateGuess(val) {
-    this.guessPos = Math.max(0, Math.min(100, parseInt(val)));
-    WaveDial.render(document.getElementById("wave-dial-team"), { guess: this.guessPos, showNeedle: true });
+    this.guessPos = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+    if (!this.moved) { this.moved = true; }
+    if (this.curtainOpen) this.toggleCurtain(false);   // si alguien mueve la aguja, la diana se tapa
+    else this.drawPlay();
   },
 
   // Arrastrar la aguja directamente sobre el dial (además del deslizador)
   bindDrag() {
     if (this._dragBound) return;
     this._dragBound = true;
-    const svg = document.getElementById("wave-dial-team");
+    const svg = document.getElementById("wave-dial-needle");
     const slider = document.getElementById("wave-slider");
     let dragging = false;
     const move = (e) => {
@@ -1438,73 +1574,40 @@ const Wavelength = {
   },
 
   lockGuess() {
+    if (this.reloj) this.reloj.parar();
     this.lastPts = this.pointsFor(this.guessPos, this.targetPos);
-    // Con dos equipos, el rival intenta robar 1 punto (salvo si se ha clavado el 4)
-    if (this.mode === "teams" && this.lastPts < 4) {
-      window.sound.playClick();
-      this.showSteal();
-    } else {
-      this.finishRound();
-    }
-  },
-
-  // Compatibilidad: el botón antiguo llamaba a revealResult
-  revealResult() { this.lockGuess(); },
-
-  rival() { return this.activeTeam === "a" ? "b" : "a"; },
-
-  showSteal() {
-    this.show("steal");
-    document.getElementById("wave-steal-title").textContent = `Turno del ${this.TEAM_NAMES[this.rival()].toLowerCase()}`;
-    document.getElementById("wave-steal-left").textContent = this.currentSpectrum.left;
-    document.getElementById("wave-steal-right").textContent = this.currentSpectrum.right;
-    WaveDial.render(document.getElementById("wave-dial-steal"), { guess: this.guessPos, showNeedle: true });
-  },
-
-  steal(side) {
-    const real = this.targetPos < this.guessPos ? "left" : this.targetPos > this.guessPos ? "right" : null;
-    this.lastSteal = { team: this.rival(), ok: real !== null && side === real };
     this.finishRound();
   },
+  revealResult() { this.lockGuess(); },
 
   finishRound() {
     const pts = this.lastPts;
     const sounds = { 4: "playFanfare", 3: "playCorrect", 2: "playCorrect", 0: "playBuzzer" };
     window.sound[sounds[pts]]();
     const texts = {
-      4: ["¡4 PUNTOS! 🎯🎯🎯", "¡En el centro exacto! Telepatía absoluta."],
-      3: ["¡3 Puntos! 🔥", "¡Casi perfecto! Muy bien calibrado."],
-      2: ["¡2 Puntos! 👍", "¡Bastante cerca de la diana!"],
-      0: ["0 Puntos", "¡Demasiado lejos de la longitud de onda!"]
+      4: ["¡4 puntos!", "En el centro exacto. Telepatía absoluta."],
+      3: ["3 puntos", "Casi perfecto: muy bien calibrado."],
+      2: ["2 puntos", "Bastante cerca de la diana."],
+      0: ["0 puntos", "Demasiado lejos de la longitud de onda."]
     };
-
     const extra = document.getElementById("wave-res-extra");
     const nextBtn = document.getElementById("wave-next-btn");
     if (this.mode === "teams") {
-      const me = this.activeTeam, other = this.rival();
+      const me = this.activeTeam, other = me === "a" ? "b" : "a";
       this.teamScores[me] += pts;
-      let line = "";
-      if (this.lastSteal) {
-        if (this.lastSteal.ok) this.teamScores[other] += 1;
-        line = this.lastSteal.ok
-          ? `El ${this.TEAM_NAMES[other].toLowerCase()} acierta el lado y roba 1 punto.`
-          : `El ${this.TEAM_NAMES[other].toLowerCase()} falla el lado: no roba nada.`;
-      }
       const a = this.teamScores.a, b = this.teamScores.b;
-      line += `${line ? " " : ""}Marcador: azul ${a} · naranja ${b}.`;
       this.winner = (a >= this.WIN || b >= this.WIN) && a !== b ? (a > b ? "a" : "b") : null;
+      extra.style.display = this.winner ? "block" : "none";
       if (this.winner) {
-        line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}!`;
+        extra.textContent = `¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!`;
         Liga.award("wavelength", this.teams[this.winner], 2, `Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a}-${b}`);
       }
-      extra.textContent = line;
-      extra.style.display = "block";
-      this.activeTeam = other; // la siguiente ronda es del otro equipo
-      nextBtn.textContent = this.winner ? "Nueva partida" : `Siguiente ronda: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`;
+      this.activeTeam = other;
+      nextBtn.textContent = this.winner ? "Nueva partida" : `Siguiente: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`;
     } else {
       this.score += pts;
       extra.style.display = "none";
-      nextBtn.textContent = "Siguiente espectro";
+      nextBtn.textContent = "Siguiente ronda";
     }
 
     this.show("result");
@@ -1512,6 +1615,7 @@ const Wavelength = {
     document.getElementById("wave-res-desc").textContent = texts[pts][1];
     document.getElementById("wave-res-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-res-right").textContent = this.currentSpectrum.right;
+    this.renderAll();
     const ptsBox = document.getElementById("wave-res-pts");
     ptsBox.replaceChildren();
     clearTimeout(this._stampTimer);
@@ -1538,16 +1642,16 @@ const Wavelength = {
     if (this.winner) return null;
     const s = {};
     ["mode", "score", "teamScores", "teams", "activeTeam", "teamTurn", "psychicIndex", "phase",
-     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "lastSteal"].forEach(k => s[k] = this[k]);
+     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "peeked", "moved"].forEach(k => s[k] = this[k]);
     return s;
   },
 
   restore(s) {
     Object.assign(this, s);
     this.winner = null;
-    if (s.phase === "psychic") return this.showPsychic(true); // nunca se enseña la diana sin pasar el móvil
-    if (s.phase === "team") return this.passToTeam(true);
-    if (s.phase === "steal") return this.showSteal();
+    this.syncTeams();
+    // Fases antiguas (psíquico, equipo, robo) y la nueva vuelven al tablero con la diana tapada
+    if (["play", "psychic", "team", "steal"].includes(s.phase) && this.currentSpectrum) return this.showPlay();
     this.show("start");
     this.renderStart();
   }
@@ -1580,10 +1684,11 @@ const WaveDial = {
     return `<text class="wd-num" x="${x}" y="${y}">${txt}</text>`;
   },
 
-  render(svg, { target = 50, guess = 50, showTarget = false, showNeedle = false, reveal = false } = {}) {
+  render(svg, { target = 50, guess = 50, showTarget = false, showNeedle = false, reveal = false, onlyNeedle = false } = {}) {
     if (!svg) return;
     const R = this.R;
-    let s = this.wedge(0, 100, R, "wd-face");
+    let s = onlyNeedle ? `<path d="M${this.CX - R} ${this.CY} A${R} ${R} 0 0 1 ${this.CX + R} ${this.CY} Z" fill="transparent"/>` : this.wedge(0, 100, R, "wd-face");
+    if (onlyNeedle) showTarget = false;
 
     if (showTarget) {
       const [b4, b3, b2] = WAVE_BANDS.map(b => b.d);
@@ -1598,12 +1703,12 @@ const WaveDial = {
     }
 
     // Marcas del borde
-    for (let p = 0; p <= 100; p += 5) {
+    for (let p = 0; p <= 100 && !onlyNeedle; p += 5) {
       const [x1, y1] = this.pt(p, R - (p % 25 === 0 ? 9 : 5));
       const [x2, y2] = this.pt(p, R - 1);
       s += `<line class="wd-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     }
-    s += `<path class="wd-rim" d="M${this.CX - R} ${this.CY} A${R} ${R} 0 0 1 ${this.CX + R} ${this.CY}"/>`;
+    if (!onlyNeedle) s += `<path class="wd-rim" d="M${this.CX - R} ${this.CY} A${R} ${R} 0 0 1 ${this.CX + R} ${this.CY}"/>`;
 
     if (showNeedle) {
       const deg = (guess / 100) * 180 - 90;
@@ -1633,186 +1738,329 @@ const WaveDial = {
 // 4. TIME'S UP! / MONIKERS
 // ==========================================
 const TimesUp = {
-  scores: { blue: 0, red: 0 },
-  activeTeam: "blue", // "blue" o "red"
-  round: 1, // 1, 2, 3
+  NAMES: { a: "Equipo azul", b: "Equipo naranja" },
+  ROUNDS: { 1: "Ronda 1 · Describir", 2: "Ronda 2 · Una palabra", 3: "Ronda 3 · Mímica" },
+  scores: { a: 0, b: 0 },
+  teams: { a: [], b: [] },
+  teamTurn: { a: 0, b: 0 },
+  activeTeam: "a",
+  round: 1,
   fullDeck: [],
-  currentDeck: [],
+  currentDeck: [],     // cartas que quedan por acertar en esta ronda (sin las apartadas)
+  pile: [],            // pasadas en este turno
+  hits: [],            // acertadas en este turno
   currentWord: null,
-  timerSeconds: 45,
-  timerInterval: null,
-  phase: "setup", // setup | turn | inter | over
+  describer: "",
+  phase: "setup",      // setup | turn | review | over
+
+  esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); },
+  get maxPases() { return Ajustes.get("timesup", "pases"); },
 
   init() {
     this.phase = "setup";
-    document.getElementById("timesup-setup").style.display = "block";
-    document.getElementById("timesup-play").style.display = "none";
-    document.getElementById("timesup-intermission").style.display = "none";
-    this.scores = { blue: 0, red: 0 };
-    this.updateScores();
+    this.scores = { a: 0, b: 0 };
+    this.syncTeams();
+    this.showOnly("setup");
+    this.renderSetup();
   },
 
-  updateScores() {
-    document.getElementById("timesup-score-blue").textContent = this.scores.blue;
-    document.getElementById("timesup-score-red").textContent = this.scores.red;
+  showOnly(which) {
+    document.getElementById("timesup-setup").style.display = which === "setup" ? "block" : "none";
+    document.getElementById("timesup-play").style.display = which === "turn" ? "block" : "none";
+    document.getElementById("timesup-intermission").style.display = which === "review" ? "block" : "none";
+  },
+
+  // Equipos con los amigos: se reparten alternando y se pueden cambiar tocando un nombre
+  syncTeams() {
+    const all = App.friends;
+    if (!this.teams.a.length && !this.teams.b.length) {
+      this.teams = { a: [], b: [] };
+      all.forEach((p, i) => this.teams[i % 2 ? "b" : "a"].push(p));
+      return;
+    }
+    ["a", "b"].forEach(t => { this.teams[t] = this.teams[t].filter(n => all.includes(n)); });
+    all.forEach(n => { if (!this.teams.a.includes(n) && !this.teams.b.includes(n)) (this.teams.a.length <= this.teams.b.length ? this.teams.a : this.teams.b).push(n); });
+  },
+  alCambiarJugadores() { this.syncTeams(); if (this.phase === "setup") this.renderSetup(); },
+  alCambiarAjustes(key) {
+    if (this.phase === "setup") this.renderSetup();
+    if (this.phase === "turn" && key === "pases") this.renderTurn();
+  },
+
+  moveMember(name) {
+    window.sound.playClick();
+    const from = this.teams.a.includes(name) ? "a" : "b", to = from === "a" ? "b" : "a";
+    if (this.teams[from].length <= 1) return Dialogo.aviso({ titulo: "Cada equipo necesita a alguien", texto: "Pasa primero a otra persona al otro equipo.", arte: false });
+    this.teams[from] = this.teams[from].filter(n => n !== name);
+    this.teams[to].push(name);
+    this.renderSetup();
+  },
+
+  ajustar(t, d) {
+    window.sound.playTick();
+    this.scores[t] = Math.max(0, this.scores[t] + d);
+    this.renderScores();
+    App.persist();
+  },
+
+  marcadorHTML(editable) {
+    return ["a", "b"].map(t => `
+      <div class="marca ${t}${this.phase !== "setup" && this.activeTeam === t ? " activa" : ""}">
+        ${editable ? `<button type="button" class="icon-btn" aria-label="Restar un punto" onclick="TimesUp.ajustar('${t}', -1)">−</button>` : "<span></span>"}
+        <span class="marca-txt"><span class="marca-nom">${t === "a" ? "Azul" : "Naranja"}</span><span class="marca-pts">${this.scores[t]}</span></span>
+        ${editable ? `<button type="button" class="icon-btn" aria-label="Sumar un punto" onclick="TimesUp.ajustar('${t}', 1)">+</button>` : "<span></span>"}
+      </div>`).join("");
+  },
+  renderScores() {
+    const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    set("tu-marcador-setup", this.marcadorHTML(true));
+    set("tu-marcador-review", this.marcadorHTML(true));
+    set("tu-scores-play", this.marcadorHTML(false));
+  },
+  updateScores() { this.renderScores(); },
+
+  renderSetup() {
+    ["a", "b"].forEach(t => {
+      document.getElementById(`tu-members-${t}`).innerHTML = this.teams[t].map(n =>
+        `<button type="button" class="wave-chip ${t}" onclick='TimesUp.moveMember(${JSON.stringify(n)})'>${this.esc(n)}</button>`).join("");
+    });
+    const p = this.maxPases;
+    document.getElementById("tu-config-line").textContent =
+      `Turnos de ${Ajustes.get("timesup", "segundos")} segundos · ${p === 0 ? "sin pasar cartas" : p >= 99 ? "se puede pasar sin límite" : `se puede${p > 1 ? "n" : ""} apartar ${p} carta${p > 1 ? "s" : ""} por turno`}.`;
+    this.renderScores();
+  },
+
+  toSetup() {
+    window.sound.playClick();
+    if (this.phase === "over") return this.init();
+    this.showOnly("setup");
+    this.renderSetup();
   },
 
   startGame() {
     window.sound.playClick();
-    const deckSize = parseInt((document.querySelector('input[name="timesup-deck-size"]:checked') || {}).value) || 30;
-    // Primero palabras que no han salido en este móvil
+    const deckSize = Ajustes.get("timesup", "deck");
     this.fullDeck = Memo.order("timesup", GAMES_DATA.timesup.deck, w => w).slice(0, deckSize);
     this.fullDeck.forEach(w => Memo.mark("timesup", w));
-    this.currentDeck = [...this.fullDeck];
+    this.currentDeck = App.shuffle([...this.fullDeck]);
     this.round = 1;
-    this.activeTeam = "blue";
-
+    this.activeTeam = "a";
+    this.teamTurn = { a: 0, b: 0 };
+    this.scores = { a: 0, b: 0 };
     this.startTurn();
   },
 
   startTurn() {
     this.phase = "turn";
-    document.getElementById("timesup-setup").style.display = "none";
-    document.getElementById("timesup-intermission").style.display = "none";
-    document.getElementById("timesup-play").style.display = "block";
-
-    const roundNames = {
-      1: "Ronda 1 · Describir",
-      2: "Ronda 2 · Una palabra",
-      3: "Ronda 3 · Mímica"
-    };
-    document.getElementById("timesup-round-badge").textContent = roundNames[this.round];
-    const teamBadge = document.getElementById("timesup-active-team");
-    teamBadge.textContent = this.activeTeam === "blue" ? "Equipo azul" : "Equipo rojo";
-    teamBadge.className = "tag team-" + this.activeTeam;
-
-    this.timerSeconds = 45;
-    this.updateTimerDisplay();
+    this.pile = [];
+    this.hits = [];
+    const team = this.teams[this.activeTeam];
+    this.describer = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
+    this.teamTurn[this.activeTeam]++;
+    this.showOnly("turn");
+    document.getElementById("timesup-round-badge").textContent = this.ROUNDS[this.round];
+    const badge = document.getElementById("timesup-active-team");
+    badge.textContent = `Describe ${this.describer || "alguien"} · ${this.activeTeam === "a" ? "azul" : "naranja"}`;
+    badge.className = "tag team-" + (this.activeTeam === "a" ? "blue" : "orange");
+    if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("tu-reloj"), onEnd: () => this.endTurn(true) });
+    this.reloj.iniciar(Ajustes.get("timesup", "segundos"));
     this.nextCard();
-
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    this.timerInterval = setInterval(() => {
-      this.timerSeconds--;
-      if (this.timerSeconds <= 5 && this.timerSeconds > 0) window.sound.playTick();
-      if (this.timerSeconds <= 0) {
-        clearInterval(this.timerInterval);
-        window.sound.playTimeUp();
-        this.endTurn();
-      }
-      this.updateTimerDisplay();
-    }, 1000);
-  },
-
-  updateTimerDisplay() {
-    document.getElementById("timesup-timer").textContent = this.timerSeconds;
   },
 
   nextCard() {
     if (this.currentDeck.length === 0) {
-      this.advanceRound();
-      return;
+      // Solo quedan las apartadas: vuelven al juego
+      if (this.pile.length) { this.currentDeck = this.pile; this.pile = []; }
+      else return this.roundOver();
     }
-    const idx = Math.floor(Math.random() * this.currentDeck.length);
-    this.currentWord = this.currentDeck[idx];
-    document.getElementById("timesup-word").textContent = this.currentWord;
+    this.currentWord = this.currentDeck[0];
+    this.renderTurn();
+  },
+
+  renderTurn() {
+    document.getElementById("timesup-word").textContent = this.currentWord || "—";
+    const max = this.maxPases;
+    const pass = document.getElementById("tu-pass-btn");
+    const left = max >= 99 ? Infinity : max - this.pile.length;
+    pass.disabled = left <= 0 || this.currentDeck.length <= 1;
+    pass.textContent = max === 0 ? "Sin pases" : max >= 99 ? "Pasar" : `Pasar · quedan ${Math.max(0, left)}`;
+    const pileBtn = document.getElementById("tu-pile-btn");
+    pileBtn.hidden = !this.pile.length;
+    pileBtn.textContent = this.pile.length === 1 ? `Volver a «${this.pile[0]}»` : `Volver a una pasada (${this.pile.length})`;
+    document.getElementById("tu-undo-btn").disabled = !this.hits.length;
+    document.getElementById("tu-hits-count").textContent = this.hits.length;
+    document.getElementById("tu-hits").innerHTML = this.hits.length
+      ? this.hits.map(w => `<li>${this.esc(w)}</li>`).join("")
+      : `<li class="tu-empty">Aún nada. ¡A por ello!</li>`;
+    const rest = this.currentDeck.length + this.pile.length;
+    document.getElementById("tu-left").textContent = `Quedan ${rest} carta${rest === 1 ? "" : "s"} en esta ronda${this.pile.length ? `, ${this.pile.length} apartada${this.pile.length > 1 ? "s" : ""}` : ""}.`;
+    this.renderScores();
   },
 
   correctCard() {
+    if (this.phase !== "turn" || !this.currentWord) return;
     window.sound.playCorrect();
     this.scores[this.activeTeam]++;
-    this.updateScores();
-    // Eliminar la carta del mazo actual
+    this.hits.push(this.currentWord);
     this.currentDeck = this.currentDeck.filter(w => w !== this.currentWord);
-
-    if (this.currentDeck.length === 0) {
-      if (this.timerInterval) clearInterval(this.timerInterval);
-      this.advanceRound();
-    } else {
-      this.nextCard();
-    }
+    this.nextCard();
   },
 
+  // Aparta la carta: sale del turno y se puede recuperar después
   passCard() {
+    if (this.phase !== "turn") return;
+    const max = this.maxPases;
+    if (max === 0) return Dialogo.nota({ titulo: "En esta partida no se pasa", texto: "Se cambia en los ajustes", sello: "!" });
+    if (max < 99 && this.pile.length >= max) return;
     window.sound.playClick();
-    if (this.round === 1) {
-      this.nextCard(); // En ronda 1 se puede pasar
-    } else {
-      Dialogo.aviso({ titulo: "En esta ronda no se pasa", texto: "Desde la segunda ronda hay que intentarlo con cada tarjeta." });
-    }
+    const w = this.currentWord;
+    this.currentDeck = this.currentDeck.filter(x => x !== w);
+    this.pile.push(w);
+    this.nextCard();
   },
 
-  endTurn() {
-    this.phase = "inter";
-    document.getElementById("timesup-play").style.display = "none";
-    document.getElementById("timesup-intermission").style.display = "block";
-    this.interButton("Comenzar Siguiente Turno");
-
-    this.activeTeam = this.activeTeam === "blue" ? "red" : "blue";
-    document.getElementById("timesup-inter-title").textContent = "¡Tiempo Terminado!";
-    document.getElementById("timesup-inter-desc").textContent = `Quedan ${this.currentDeck.length} cartas en el mazo. Le toca al equipo ${this.activeTeam === 'blue' ? 'AZUL' : 'ROJO'}.`;
+  // Recupera la primera pasada y aparta la actual en su lugar
+  swapPassed() {
+    if (!this.pile.length) return;
+    window.sound.playClick();
+    const back = this.pile.shift();
+    if (this.currentWord) { this.currentDeck = this.currentDeck.filter(x => x !== this.currentWord); this.pile.push(this.currentWord); }
+    this.currentDeck.unshift(back);
+    this.currentWord = back;
+    this.renderTurn();
   },
 
-  advanceRound() {
+  undo() {
+    if (!this.hits.length) return;
+    window.sound.playClick();
+    const w = this.hits.pop();
+    this.scores[this.activeTeam] = Math.max(0, this.scores[this.activeTeam] - 1);
+    this.currentDeck.unshift(w);
+    this.currentWord = w;
+    this.renderTurn();
+  },
+
+  // Fin del turno: la carta en juego y las apartadas vuelven al mazo
+  endTurn(timeUp) {
+    if (this.reloj) this.reloj.parar();
+    this.currentDeck = App.shuffle([...this.currentDeck, ...this.pile]);
+    this.pile = [];
+    this.currentWord = null;
+    this.phase = "review";
+    this.lastTeam = this.activeTeam;
+    this.activeTeam = this.activeTeam === "a" ? "b" : "a";
+    this.showReview(timeUp ? "¡Tiempo!" : "Fin del turno",
+      `${this.hits.length} acierto${this.hits.length === 1 ? "" : "s"} del ${this.NAMES[this.lastTeam].toLowerCase()}. Quedan ${this.currentDeck.length} cartas en la ronda ${this.round}. Ahora juega el ${this.NAMES[this.activeTeam].toLowerCase()}.`,
+      "Siguiente turno", () => this.nextTurn());
+  },
+
+  // Se han acertado todas las cartas de la ronda
+  roundOver() {
+    if (this.reloj) this.reloj.parar();
     window.sound.playFanfare();
-    if (this.timerInterval) clearInterval(this.timerInterval);
-
+    this.lastTeam = this.activeTeam;
+    this.currentWord = null;
+    this.pile = [];
+    if (this.round >= 3) return this.gameOver();
     this.round++;
-    if (this.round > 3) {
-      // Fin del juego
-      this.phase = "over";
-      Saved.clear("timesup");
-      document.getElementById("timesup-play").style.display = "none";
-      document.getElementById("timesup-intermission").style.display = "block";
-      const winner = this.scores.blue > this.scores.red ? "¡Gana el equipo azul!" : (this.scores.red > this.scores.blue ? "¡Gana el equipo rojo!" : "¡Empate técnico!");
-      document.getElementById("timesup-inter-title").textContent = winner;
-      document.getElementById("timesup-inter-desc").textContent = `Resultado final: Azul ${this.scores.blue} - ${this.scores.red} Rojo`;
-      document.getElementById("timesup-inter-btn").textContent = "Volver a Configurar";
-      document.getElementById("timesup-inter-btn").onclick = () => App.openGame('timesup');
-      return;
-    }
-
-    // Reiniciar mazo completo para la nueva ronda
-    this.phase = "inter";
-    this.currentDeck = [...this.fullDeck];
-    this.activeTeam = this.activeTeam === "blue" ? "red" : "blue";
-
-    document.getElementById("timesup-play").style.display = "none";
-    document.getElementById("timesup-intermission").style.display = "block";
-    document.getElementById("timesup-inter-title").textContent = `¡Fin de la Ronda ${this.round - 1}!`;
-    document.getElementById("timesup-inter-desc").textContent = `Se barajan todas las cartas de nuevo. Ahora empieza la Ronda ${this.round}.`;
-    this.interButton("Comenzar Siguiente Ronda");
+    this.currentDeck = App.shuffle([...this.fullDeck]);
+    this.phase = "review";
+    // El equipo que acaba la ronda empieza la siguiente con el tiempo que le quedaba… simplificado: empieza el otro
+    this.activeTeam = this.activeTeam === "a" ? "b" : "a";
+    this.showReview(`¡Fin de la ronda ${this.round - 1}!`,
+      `Se barajan todas las cartas otra vez. Ronda ${this.round}: ${this.round === 2 ? "una sola palabra" : "solo mímica"}. Empieza el ${this.NAMES[this.activeTeam].toLowerCase()}.`,
+      `Empezar la ronda ${this.round}`, () => this.nextTurn());
   },
 
-  // El botón del descanso siempre lleva al siguiente turno (al acabar la partida se cambia)
+  gameOver() {
+    this.phase = "over";
+    Saved.clear("timesup");
+    const { a, b } = this.scores;
+    const w = a > b ? "a" : b > a ? "b" : null;
+    this.showReview(w ? `¡Gana el ${this.NAMES[w].toLowerCase()}!` : "¡Empate!", `Resultado final: azul ${a} · naranja ${b}.`, "Nueva partida", () => this.init());
+    const st = document.getElementById("tu-review-stamp");
+    st.replaceChildren();
+    setTimeout(() => App.stamp(st, w ? (w === "a" ? "Azul" : "Naranja") : "Empate", { tone: w ? "ok" : "ink" }), 500);
+    if (w) Liga.award("timesup", this.teams[w], 2, `Gana el ${this.NAMES[w].toLowerCase()} ${a}-${b}`);
+  },
+
+  showReview(title, desc, btnText, onNext) {
+    this.showOnly("review");
+    document.getElementById("tu-review-stamp").replaceChildren();
+    document.getElementById("timesup-inter-title").textContent = title;
+    document.getElementById("timesup-inter-desc").textContent = desc;
+    const btn = document.getElementById("timesup-inter-btn");
+    btn.textContent = btnText;
+    btn.onclick = onNext;
+    this.renderReview();
+    this.renderScores();
+  },
+
+  renderReview() {
+    const box = document.getElementById("tu-review-box");
+    box.hidden = !this.hits.length || this.phase === "over";
+    document.getElementById("tu-review-count").textContent = this.hits.length;
+    document.getElementById("tu-review").innerHTML = this.hits.map((w, i) =>
+      `<li><label class="tu-check"><input type="checkbox" checked onchange="TimesUp.unhit(${i}, this)"><span>${this.esc(w)}</span></label></li>`).join("");
+  },
+
+  // Corregir en el repaso: la carta vuelve al mazo y se resta el punto (o al revés)
+  unhit(i, input) {
+    const w = this.hits[i];
+    const team = this.lastTeam || this.activeTeam;
+    if (!input.checked) {
+      this.scores[team] = Math.max(0, this.scores[team] - 1);
+      if (!this.currentDeck.includes(w)) this.currentDeck.push(w);
+    } else {
+      this.scores[team]++;
+      this.currentDeck = this.currentDeck.filter(x => x !== w);
+    }
+    window.sound.playTick();
+    this.renderScores();
+    App.persist();
+  },
+
   interButton(text) {
     const btn = document.getElementById("timesup-inter-btn");
     btn.textContent = text;
     btn.onclick = () => this.nextTurn();
   },
 
+  // Compatibilidad
+  advanceRound() { this.roundOver(); },
+
   snapshot() {
-    if (this.phase !== "turn" && this.phase !== "inter") return null;
-    return { scores: this.scores, round: this.round, activeTeam: this.activeTeam,
-             fullDeck: this.fullDeck, currentDeck: this.currentDeck };
+    if (this.phase !== "turn" && this.phase !== "review") return null;
+    // A mitad de turno se guarda como si acabara: la carta en juego y las apartadas vuelven al mazo
+    const deck = this.phase === "turn" ? [...this.currentDeck, ...this.pile] : this.currentDeck;
+    return { v: 2, scores: this.scores, teams: this.teams, teamTurn: this.teamTurn, round: this.round,
+             activeTeam: this.phase === "turn" ? (this.activeTeam === "a" ? "b" : "a") : this.activeTeam,
+             lastTeam: this.phase === "turn" ? this.activeTeam : this.lastTeam,
+             fullDeck: this.fullDeck, currentDeck: deck, hits: this.hits };
   },
 
-  // Se retoma en el descanso: «le toca al equipo…», nunca a mitad de un turno
+  // Se retoma siempre en el descanso: «le toca al equipo…», nunca a mitad de un turno
   restore(s) {
+    const map = { blue: "a", red: "b" };
+    if (!s.v) {   // partidas guardadas con la versión anterior (azul / rojo)
+      s.scores = { a: (s.scores && s.scores.blue) || 0, b: (s.scores && s.scores.red) || 0 };
+      s.activeTeam = map[s.activeTeam] || "a";
+      s.hits = [];
+    }
     Object.assign(this, s);
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    this.phase = "inter";
-    this.updateScores();
-    document.getElementById("timesup-setup").style.display = "none";
-    document.getElementById("timesup-play").style.display = "none";
-    document.getElementById("timesup-intermission").style.display = "block";
-    document.getElementById("timesup-inter-title").textContent = "Partida retomada";
-    document.getElementById("timesup-inter-desc").textContent =
-      `Ronda ${this.round}. Le toca al equipo ${this.activeTeam === "blue" ? "AZUL" : "ROJO"}. Quedan ${this.currentDeck.length} cartas en el mazo.`;
-    this.interButton("Empezar turno");
+    this.syncTeams();
+    if (this.reloj) this.reloj.parar();
+    this.pile = [];
+    this.phase = "review";
+    if (this.currentDeck.length === 0 && this.round < 3) { this.round++; this.currentDeck = App.shuffle([...this.fullDeck]); }
+    this.showReview("Partida retomada",
+      `Ronda ${this.round}. Le toca al ${this.NAMES[this.activeTeam].toLowerCase()}. Quedan ${this.currentDeck.length} cartas en el mazo.`,
+      "Empezar turno", () => this.nextTurn());
   },
 
   nextTurn() {
     window.sound.playClick();
+    if (this.currentDeck.length === 0) return this.roundOver();
     this.startTurn();
   }
 };
