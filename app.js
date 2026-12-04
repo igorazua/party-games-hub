@@ -1459,8 +1459,35 @@ const Wavelength = {
   peeked: false,           // el psíquico ya ha mirado la diana esta ronda
   moved: false,            // el equipo ya ha movido la aguja
   winner: null,
+  feed: [],                // registro de lo que va pasando (como un chat pequeño)
+  ronda: 0,
 
   get WIN() { return Ajustes.get("wavelength", "win"); },
+
+  quien(t) { return t === "coop" ? "el grupo" : `el ${this.TEAM_NAMES[t].toLowerCase()}`; },
+
+  // Apunta una línea en el registro
+  log(txt, tipo, extra) {
+    if (!Array.isArray(this.feed)) this.feed = [];
+    this.feed.push(Object.assign({ t: Date.now(), txt, tipo: tipo || "" }, extra || {}));
+    if (this.feed.length > 40) this.feed = this.feed.slice(-40);
+    this.renderFeed();
+  },
+
+  renderFeed() {
+    if (!Array.isArray(this.feed)) this.feed = [];
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const hora = t => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const html = this.feed.slice(-14).map(e =>
+      `<li class="wf${e.tipo ? " wf-" + e.tipo : ""}"><span class="wf-txt">${esc(e.txt)}</span><time class="wf-t">${hora(e.t)}</time></li>`).join("");
+    ["setup", "play", "result"].forEach(k => {
+      const ol = document.getElementById(`wave-feed-${k}`);
+      if (!ol) return;
+      ol.innerHTML = html;
+      ol.parentElement.hidden = !this.feed.length;
+      ol.scrollTop = ol.scrollHeight;
+    });
+  },
 
   show(id) {
     ["start", "play", "result"].forEach(p => {
@@ -1495,7 +1522,7 @@ const Wavelength = {
   alCambiarJugadores() { this.syncTeams(); if (this.phase === "start") this.renderStart(); },
 
   alCambiarAjustes(key, value) {
-    if (key === "mode") { this.mode = value; this.resetScore(true); App.comprobarMinimo("wavelength"); }
+    if (key === "mode") { this.mode = value; this.resetScore(true); this.log(value === "teams" ? "Ahora jugáis en dos equipos. Marcador a cero." : "Ahora jugáis en un solo equipo. Marcador a cero."); App.comprobarMinimo("wavelength"); }
     if (key === "win") this.renderAll();
     if (key === "timer" && this.phase === "play") this.prepararReloj();
   },
@@ -1510,6 +1537,7 @@ const Wavelength = {
     }
     this.teams[from] = this.teams[from].filter(n => n !== name);
     this.teams[to].push(name);
+    this.log(`${name} pasa al ${this.TEAM_NAMES[to].toLowerCase()}`);
     this.renderStart();
     App.persist();
   },
@@ -1530,14 +1558,26 @@ const Wavelength = {
     this.winner = null;
     this.syncTeams();
     Saved.clear("wavelength");
+    if (!silent) this.log("Marcador a cero");
     this.renderStart();
   },
 
   // Marcador con + y −: sirve para corregir a mano. Nunca baja de 0 y no declara ganador.
   ajustar(t, d) {
     window.sound.playTick();
+    const antes = t === "coop" ? this.score : this.teamScores[t];
     if (t === "coop") this.score = Math.max(0, this.score + d);
     else this.teamScores[t] = Math.max(0, this.teamScores[t] + d);
+    const ahora = t === "coop" ? this.score : this.teamScores[t];
+    if (ahora !== antes) {
+      // Varios toques seguidos al mismo marcador se juntan en una sola línea
+      const last = this.feed[this.feed.length - 1];
+      const junta = last && last.manual === t && Date.now() - last.t < 20000;
+      const total = (junta ? last.d : 0) + (ahora - antes);
+      if (junta) this.feed.pop();
+      if (total) this.log(`Marcador cambiado a mano: ${total > 0 ? "+" : "−"}${Math.abs(total)} para ${this.quien(t)} (ahora ${ahora})`, "mano", { manual: t, d: total });
+      else this.renderFeed();
+    }
     this.renderAll();
     App.persist();
   },
@@ -1559,6 +1599,7 @@ const Wavelength = {
       const el = document.getElementById(`wave-marcador-${k}`);
       if (el) el.innerHTML = this.marcadorHTML();
     });
+    this.renderFeed();
     const goal = document.getElementById("wave-goal");
     if (goal) goal.textContent = this.mode === "teams" ? `Gana el primer equipo que llegue a ${this.WIN} puntos.` : "Sumad todos los puntos que podáis.";
   },
@@ -1601,7 +1642,44 @@ const Wavelength = {
       this.psychicName = App.friends[this.psychicIndex % App.friends.length];
       this.psychicIndex++;
     }
+    this.ronda = (this.ronda || 0) + 1;
+    const eq = this.mode === "teams" ? ` (${this.TEAM_NAMES[this.activeTeam].toLowerCase()})` : "";
+    this.log(`Ronda ${this.ronda}: psíquico ${this.psychicName}${eq} · ${this.currentSpectrum.left} ↔ ${this.currentSpectrum.right}`, "ronda");
     this.showPlay();
+  },
+
+  // Carta nueva de extremos (la diana no se mueve)
+  nuevasPistas() {
+    window.sound.playClick();
+    const viejo = this.currentSpectrum;
+    let s = viejo;
+    for (let i = 0; i < 6 && (!s || (viejo && s.left === viejo.left && s.right === viejo.right)); i++) {
+      s = Memo.pick("wavelength", GAMES_DATA.wavelength.spectra, x => x.left + "|" + x.right);
+    }
+    this.currentSpectrum = s;
+    document.getElementById("wave-play-left").textContent = s.left;
+    document.getElementById("wave-play-right").textContent = s.right;
+    const ends = document.querySelector("#wavelength-play .dial-ends");
+    if (ends) { ends.classList.remove("cambia"); void ends.offsetWidth; ends.classList.add("cambia"); }
+    this.log(`Pistas nuevas: ${s.left} ↔ ${s.right}`, "pistas");
+    App.persist();
+  },
+
+  // Diana nueva: se tapa y el psíquico tiene que volver a mirar
+  girarRuleta() {
+    window.sound.playSecret();
+    const viejo = this.targetPos;
+    let p = viejo;
+    for (let i = 0; i < 10 && Math.abs(p - viejo) < 15; i++) p = Math.floor(Math.random() * 76) + 12;
+    this.targetPos = p;
+    this.peeked = false;
+    this.curtainOpen = false;
+    const box = document.querySelector("#wavelength-play .wave-dial-box");
+    if (box) { box.classList.remove("girando"); void box.offsetWidth; box.classList.add("girando"); }
+    this.prepararReloj();
+    this.drawPlay();
+    this.log("Se giró la ruleta: hay diana nueva y está tapada", "ruleta");
+    App.persist();
   },
 
   // La ronda siempre se abre con la cortinilla cerrada (también al retomar)
@@ -1626,7 +1704,7 @@ const Wavelength = {
     const box = document.getElementById("wave-reloj");
     box.hidden = !secs;
     if (!secs) { if (this.reloj) this.reloj.parar(); return; }
-    if (!this.reloj) this.reloj = new Reloj({ el: box, onEnd: () => Dialogo.nota({ titulo: "Se acabó el tiempo", texto: "Fijad la aguja ya", sello: "!" }) });
+    if (!this.reloj) this.reloj = new Reloj({ el: box, onEnd: () => { this.log("Se acabó el tiempo"); Dialogo.nota({ titulo: "Se acabó el tiempo", texto: "Fijad la aguja ya", sello: "!" }); } });
     this.reloj.iniciar(secs, true);
   },
 
@@ -1635,6 +1713,7 @@ const Wavelength = {
     if (open === this.curtainOpen) return;
     window.sound[open ? "playSecret" : "playClick"]();
     this.curtainOpen = open;
+    if (open && !this.peeked) this.log(`${this.psychicName || "El psíquico"} ha mirado la diana`, "mira");
     if (open) this.peeked = true;
     // Al tapar la diana por primera vez empieza el debate (y el reloj, si lo hay)
     if (!open && this.peeked && this.reloj && !this.reloj.corriendo && this.reloj.restante() === this.reloj.total) this.reloj.reanudar();
@@ -1730,10 +1809,13 @@ const Wavelength = {
         extra.textContent = `¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!`;
         Liga.award("wavelength", this.teams[this.winner], 2, `Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a}-${b}`);
       }
+      this.log(pts ? `${this.TEAM_NAMES[me]} gana ${pts} ${pts === 1 ? "punto" : "puntos"} (va con ${this.teamScores[me]})` : `${this.TEAM_NAMES[me]} no suma esta ronda`, pts ? "puntos" : "");
+      if (this.winner) this.log(`¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!`, "gana");
       this.activeTeam = other;
       nextBtn.textContent = this.winner ? "Nueva partida" : `Siguiente: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`;
     } else {
       this.score += pts;
+      this.log(pts ? `El grupo suma ${pts} ${pts === 1 ? "punto" : "puntos"} (total ${this.score})` : "El grupo no suma esta ronda", pts ? "puntos" : "");
       extra.style.display = "none";
       nextBtn.textContent = "Siguiente ronda";
     }
@@ -1761,7 +1843,7 @@ const Wavelength = {
     this.newRound();
   },
 
-  fresh() { this.resetScore(true); },
+  fresh() { this.feed = []; this.ronda = 0; this.resetScore(true); },
 
   // ---- Partida a medias ----
   snapshot() {
@@ -1770,12 +1852,14 @@ const Wavelength = {
     if (this.winner) return null;
     const s = {};
     ["mode", "score", "teamScores", "teams", "activeTeam", "teamTurn", "psychicIndex", "phase",
-     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "peeked", "moved"].forEach(k => s[k] = this[k]);
+     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "peeked", "moved", "ronda"].forEach(k => s[k] = this[k]);
+    s.feed = (this.feed || []).slice(-30);
     return s;
   },
 
   restore(s) {
     Object.assign(this, s);
+    if (!Array.isArray(this.feed)) this.feed = [];
     this.winner = null;
     this.syncTeams();
     // Fases antiguas (psíquico, equipo, robo) y la nueva vuelven al tablero con la diana tapada

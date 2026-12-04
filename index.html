@@ -443,6 +443,7 @@
           <p id="wave-goal" class="wave-goal"></p>
           <button id="wave-start-btn" class="btn btn-primary" onclick="Wavelength.newRound()">Empezar ronda</button>
           <button class="btn btn-secondary" onclick="Wavelength.resetScore()">Poner el marcador a cero</button>
+          <div class="wave-feed" hidden><p class="wave-feed-h">Lo que va pasando</p><ol id="wave-feed-setup" class="wave-feed-list" aria-live="polite"></ol></div>
         </div>
       </div>
 
@@ -469,9 +470,14 @@
         <div class="wave-side">
           <button id="wave-curtain-btn" class="btn btn-accent wave-curtain-btn" onclick="Wavelength.toggleCurtain()">Ver la diana · solo el psíquico</button>
           <p id="wave-curtain-help" class="wave-help">El psíquico la abre y la cierra tantas veces como quiera. Con la diana tapada, todos pueden mirar.</p>
+          <div class="wave-tools">
+            <button type="button" class="btn btn-secondary" onclick="Wavelength.nuevasPistas()">Nuevas pistas</button>
+            <button type="button" class="btn btn-secondary" onclick="Wavelength.girarRuleta()">Girar ruleta</button>
+          </div>
           <div id="wave-reloj" hidden></div>
           <div id="wave-marcador-play" class="marcador"></div>
           <button class="btn btn-primary" onclick="Wavelength.lockGuess()">Fijar la aguja y destapar</button>
+          <div class="wave-feed" hidden><p class="wave-feed-h">Lo que va pasando</p><ol id="wave-feed-play" class="wave-feed-list" aria-live="polite"></ol></div>
         </div>
       </div>
 
@@ -494,6 +500,7 @@
           <p id="wave-res-extra" class="wave-res-extra" style="display:none;"></p>
           <button id="wave-next-btn" class="btn btn-primary" onclick="Wavelength.nextRound()">Siguiente ronda</button>
           <button class="btn btn-secondary" onclick="Wavelength.toSetup()">Ver equipos y marcador</button>
+          <div class="wave-feed" hidden><p class="wave-feed-h">Lo que va pasando</p><ol id="wave-feed-result" class="wave-feed-list" aria-live="polite"></ol></div>
         </div>
       </div>
     </section>

@@ -1754,7 +1754,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .game-stage .card { padding: 30px 34px; }
   .aside-block { display: block; }
   .game-hero img { aspect-ratio: 4 / 3; }
-  .desktop-hide { display: none !important; }
   .stage-card { padding: 36px 40px; }
   .stage-title { font-size: 2.2rem; }
   .dossier { min-height: 360px; }
@@ -2502,3 +2501,49 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .hub-friends.con-nombres .avatars { display: none; }
 }
 #view-hub .hub-tile-liga.vacio { display: none; }
+
+/* ---- Lote 7: el juego a pantalla completa en el ordenador (sin lateral) ---- */
+@media (min-width: 1000px) {
+  .game-layout { display: block; }
+  .game-aside { display: none !important; }
+}
+
+/* Botones apilados: siempre con aire entre ellos */
+.wave-setup-side, .wave-side, .tu-setup-side, .tu-side { display: flex; flex-direction: column; gap: 12px; }
+.wave-setup-side > *, .wave-side > *, .tu-setup-side > *, .tu-side > * { margin-top: 0 !important; margin-bottom: 0; }
+.wave-side > [hidden], .wave-setup-side > [hidden] { display: none !important; }
+
+/* Wavelength: cambiar pistas y girar la ruleta */
+.wave-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wave-tools .btn { min-height: 46px; padding: 8px 10px; font-size: 0.95rem; }
+.dial-ends.cambia span { animation: wf-cambia 0.45s ease; }
+@keyframes wf-cambia { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.wave-dial-box.girando .wave-curtain span { animation: wf-gira 0.7s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes wf-gira { 0% { transform: rotate(-3deg) scale(1); } 40% { transform: rotate(14deg) scale(1.12); } 100% { transform: rotate(-3deg) scale(1); } }
+
+/* Registro de la partida, como un chat pequeño */
+.wave-feed[hidden] { display: none !important; }
+.wave-feed { text-align: left; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); padding: 10px 12px; }
+.wave-feed-h { margin: 0 0 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.wave-feed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
+.wf { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; padding: 6px 10px; border-radius: 10px 10px 10px 3px; background: rgba(28, 25, 23, 0.06); font-size: 0.86rem; line-height: 1.35; }
+.wf-txt { min-width: 0; }
+.wf-t { flex: none; font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wf-ronda { background: #e3e8f0; font-weight: 700; }
+.wf-puntos, .wf-gana { background: var(--orange-soft); font-weight: 700; }
+.wf-gana { border: 2px solid var(--ink); }
+.wf-mano { font-style: italic; }
+.wf:last-child { animation: wf-entra 0.3s ease; }
+@keyframes wf-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wf:last-child, .dial-ends.cambia span, .wave-dial-box.girando .wave-curtain span { animation: none; } }
+
+/* Ordenador: el abanico y los extremos, grandes */
+@media (min-width: 1000px) {
+  .wave-play:not([style*="none"]) { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
+  .wave-play .wave-board { width: min(100%, max(620px, calc((100dvh - 450px) * 1.78))); margin: 0 auto; }
+  .wave-play .dial-ends { margin-top: 14px; gap: 18px; }
+  .wave-play .dial-ends span { font-family: var(--font-display); font-size: clamp(1.4rem, 2.1vw, 2.3rem); font-weight: 800; line-height: 1.1; padding: 14px 18px; border-radius: 16px; }
+  .wave-play .wave-turn .tag { font-size: 1rem; padding: 6px 12px; }
+  .wave-play .wave-step { font-size: 1.05rem; }
+  .wave-feed-list { max-height: 210px; }
+}

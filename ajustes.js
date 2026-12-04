@@ -78,6 +78,7 @@
       "La pista debe ser una sola idea, no una lista. Nada de números ni de «un poco más a la izquierda».",
       "Pensad en ejemplos conocidos por todo el grupo: series, comidas, amigos comunes.",
       "El psíquico puede abrir y cerrar la cortinilla tantas veces como quiera mientras piensa la pista.",
+      "¿No se os ocurre nada? «Nuevas pistas» cambia los extremos y «Girar ruleta» mueve la diana (y la vuelve a tapar).",
       "Debatid en voz alta: el psíquico no puede hablar, pero su cara a veces lo dice todo."
     ],
     timesup: [
