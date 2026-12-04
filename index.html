@@ -740,92 +740,66 @@
 
     <!-- VISTA 8: ACERTIJOS Y DILEMAS TED-ED -->
     <section id="view-riddles" class="view">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span id="riddle-tag" class="badge" style="background:#2b4c7e; color:#fff;">TED-ED</span>
-          <span id="riddle-difficulty" class="badge" style="background:rgba(255, 138, 0, 0.2); color:#a8401a;">Dificultad</span>
+      <div class="card stage-card deck-card">
+        <div class="deck-head">
+          <span id="riddle-tag" class="tag">TED-ED</span>
+          <span id="riddle-difficulty" class="tag tag-soft">Dificultad</span>
         </div>
-
-        <h2 id="riddle-title" style="font-size:1.35rem; font-weight:800; margin-bottom:4px; color:var(--text-main);">Título del Acertijo</h2>
+        <h2 id="riddle-title" class="stage-title">Título del acertijo</h2>
         <p id="riddle-seen" class="seen-line"></p>
 
-        <!-- Premisa / Historia -->
-        <div style="background:rgba(15, 23, 42, 0.12); border-radius:14px; padding:16px; margin-bottom:16px; line-height:1.55; font-size:0.92rem;" id="riddle-premise">
-          Cargando dilema...
-        </div>
+        <div id="riddle-premise" class="deck-text">Cargando…</div>
 
-        <!-- Pistas Progresivas -->
-        <div style="margin-bottom:16px;">
-          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; margin-bottom:8px;">💡 Pistas Progresivas para Debatir:</div>
-          <div id="riddle-hints-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
+        <h3 class="deck-sub">Pistas para debatir</h3>
+        <div id="riddle-hints-list" class="hint-list"></div>
 
-        <!-- Botón de Solución -->
-        <button id="riddle-btn-reveal" class="btn btn-secondary" style="border-color:#2b4c7e; margin-bottom:12px;" onclick="Riddles.toggleSolution()">
-          🔓 Revelar Solución y Razonamiento Lógico
-        </button>
-
-        <div id="riddle-solution-box" style="display:none; background:rgba(10, 132, 232, 0.12); border:1px solid #2b4c7e; border-radius:14px; padding:16px; margin-bottom:16px; font-size:0.9rem; line-height:1.55;">
-          <div style="font-weight:800; color:#2b4c7e; font-size:1.05rem; margin-bottom:8px;">Solución Explicada:</div>
+        <button id="riddle-btn-reveal" class="btn btn-secondary" onclick="Riddles.toggleSolution()">Ver la solución</button>
+        <div id="riddle-solution-box" class="deck-solution" style="display:none;">
+          <h3 class="deck-sub">La solución</h3>
           <div id="riddle-solution-content"></div>
         </div>
 
-        <button class="btn btn-primary" onclick="Riddles.nextRiddle()">
-          Siguiente Acertijo ➔
-        </button>
+        <nav class="deck-nav" aria-label="Acertijos">
+          <button id="riddle-prev" class="btn btn-secondary" onclick="Riddles.prevRiddle()">← Anterior</button>
+          <span id="riddle-pos" class="deck-pos" aria-live="polite">1 / 40</span>
+          <button class="btn btn-primary" onclick="Riddles.nextRiddle()">Siguiente →</button>
+        </nav>
       </div>
     </section>
 
     <!-- VISTA 9: BLACK STORIES -->
     <section id="view-blackstories" class="view">
-      <div class="card">
-        <div style="background:rgba(255, 138, 0, 0.15); border:1px solid rgba(255, 138, 0, 0.4); border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:8px; margin-bottom:14px;">
-          <span style="font-size:1.3rem;">👁️</span>
-          <div style="font-size:0.78rem; color:#b91c1c; font-weight:600;">
-            <strong>SOLO EL NARRADOR MIRA ESTA PANTALLA.</strong> Los demás amigos hacen preguntas de Sí o No.
-          </div>
-        </div>
+      <div class="card stage-card deck-card">
+        <p class="narrator-note"><strong>Solo el narrador mira la pantalla.</strong> Los demás preguntan y solo se responde sí, no o no importa.</p>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <h2 id="bs-title" style="font-size:1.3rem; font-weight:800;">El Enigma</h2>
-          <span id="bs-difficulty" class="badge" style="background:#e0592a; color:#1c1917;">Misterio</span>
+        <div class="deck-head">
+          <span id="bs-difficulty" class="tag">Misterio</span>
         </div>
+        <h2 id="bs-title" class="stage-title">El enigma</h2>
         <p id="bs-seen" class="seen-line"></p>
 
-        <!-- Historia para leer a los amigos -->
-        <div style="background:rgba(15, 23, 42, 0.16); border-radius:14px; padding:16px; margin-bottom:16px;">
-          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase; margin-bottom:4px;">📖 Lee en voz alta al grupo:</div>
-          <div id="bs-premise" style="font-size:1.1rem; font-weight:700; line-height:1.45; color:var(--text-main);"></div>
+        <p class="deck-sub">Lee en voz alta</p>
+        <div id="bs-premise" class="deck-text deck-text--read"></div>
+
+        <div class="answer-row" role="group" aria-label="Respuestas del narrador">
+          <button class="btn answer-yes" onclick="BlackStories.answerYes()">Sí</button>
+          <button class="btn answer-no" onclick="BlackStories.answerNo()">No</button>
+          <button class="btn btn-secondary" onclick="BlackStories.answerIrrelevant()">No importa</button>
         </div>
 
-        <!-- Botones de Respuesta Rápida con Sonidos -->
-        <div style="background:rgba(15, 23, 42, 0.05); border-radius:14px; padding:12px; margin-bottom:16px;">
-          <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; text-align:center;">Respuestas del Narrador (con sonido):</div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:6px;">
-            <button class="btn btn-success" style="padding:10px 6px; font-size:0.85rem;" onclick="BlackStories.answerYes()">✓ SÍ</button>
-            <button class="btn btn-secondary" style="padding:10px 6px; font-size:0.85rem; border-color:var(--accent-red); color:#b91c1c;" onclick="BlackStories.answerNo()">✗ NO</button>
-            <button class="btn btn-secondary" style="padding:10px 4px; font-size:0.75rem;" onclick="BlackStories.answerIrrelevant()">🤷 NO IMPORTA</button>
-          </div>
+        <button id="bs-btn-reveal" class="btn btn-secondary" onclick="BlackStories.toggleSolution()">Leer la solución en secreto</button>
+        <div id="bs-solution-box" class="deck-solution deck-solution--dark" style="display:none;">
+          <h3 class="deck-sub">Lo que pasó en realidad</h3>
+          <div id="bs-solution-content"></div>
+          <h3 class="deck-sub">Pistas por si se atascan</h3>
+          <div id="bs-hints-list"></div>
         </div>
 
-        <!-- Solución Secreta Oculta -->
-        <div style="margin-bottom:16px;">
-          <button id="bs-btn-reveal" class="btn btn-secondary" style="border-color:#e0592a; margin-bottom:10px;" onclick="BlackStories.toggleSolution()">
-            👁️ Tocar para leer la solución secreta
-          </button>
-
-          <div id="bs-solution-box" style="display:none; background:rgba(255, 138, 0, 0.12); border:1px solid #e0592a; border-radius:14px; padding:16px; font-size:0.9rem; line-height:1.5;">
-            <div style="font-weight:800; color:#b91c1c; font-size:1rem; margin-bottom:6px;">🕵️ Lo que ocurrió en realidad:</div>
-            <div id="bs-solution-content" style="margin-bottom:12px;"></div>
-            
-            <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; margin-bottom:4px;">💡 Pistas clave por si se atascan:</div>
-            <div id="bs-hints-list" style="font-size:0.82rem; color:#44403c;"></div>
-          </div>
-        </div>
-
-        <button class="btn btn-primary" onclick="BlackStories.nextStory()">
-          ¡Misterio Resuelto! Siguiente Historia ➔
-        </button>
+        <nav class="deck-nav" aria-label="Historias">
+          <button id="bs-prev" class="btn btn-secondary" onclick="BlackStories.prevStory()">← Anterior</button>
+          <span id="bs-pos" class="deck-pos" aria-live="polite">1 / 43</span>
+          <button class="btn btn-primary" onclick="BlackStories.nextStory()">Siguiente →</button>
+        </nav>
       </div>
     </section>
 

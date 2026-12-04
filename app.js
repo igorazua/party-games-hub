@@ -22,6 +22,7 @@ const App = {
     }
     this.updateFriendsSummary();
     this.renderFriendsTags();
+    this.buildShells();
 
     // Event listeners de cabecera
     document.getElementById("btn-back-menu").addEventListener("click", () => this.back());
@@ -287,13 +288,9 @@ const App = {
     if (enabled) window.sound.playClick();
   },
 
-  openRules() {
-    window.sound.playClick();
-    const titleEl = document.getElementById("modal-rules-title");
-    const bodyEl = document.getElementById("modal-rules-body");
-    const modal = document.getElementById("modal-rules");
-
-    const rules = {
+  // Reglas de cada juego: en el modal de ayuda y en la columna lateral del escritorio
+  rulesData() {
+    return {
       spyfall: {
         title: "Reglas: El Espía",
         body: `<p><strong>Objetivo:</strong> Los inocentes deben descubrir quién es el espía. El espía debe descubrir la ubicación secreta o pasar desapercibido.</p>
@@ -422,6 +419,44 @@ const App = {
                </ul>`
       }
     };
+  },
+
+  // Armazón común: cada juego en su zona principal y, al lado, su ilustración y sus reglas.
+  // En móvil la columna solo enseña la ilustración mientras se prepara la partida.
+  buildShells() {
+    const rules = this.rulesData();
+    document.querySelectorAll("section.view").forEach(view => {
+      const id = view.id.replace("view-", "");
+      if (["hub", "home", "gastos"].includes(id) || view.querySelector(".game-layout")) return;
+      const layout = document.createElement("div");
+      layout.className = "game-layout";
+      const stage = document.createElement("div");
+      stage.className = "game-stage";
+      while (view.firstChild) stage.appendChild(view.firstChild);
+      const aside = document.createElement("aside");
+      aside.className = "game-aside";
+      const cover = document.querySelector(`.game-item.${id} .game-cover`);
+      if (cover) {
+        aside.innerHTML = `<figure class="game-hero"><img src="${cover.getAttribute("src")}" alt="" width="800" height="600" loading="lazy"></figure>`;
+      }
+      if (rules[id]) {
+        const block = document.createElement("div");
+        block.className = "aside-block aside-rules";
+        block.innerHTML = `<h3 class="aside-title">Cómo se juega</h3>${rules[id].body}`;
+        aside.appendChild(block);
+      }
+      layout.append(aside, stage);
+      view.appendChild(layout);
+    });
+  },
+
+  openRules() {
+    window.sound.playClick();
+    const titleEl = document.getElementById("modal-rules-title");
+    const bodyEl = document.getElementById("modal-rules-body");
+    const modal = document.getElementById("modal-rules");
+
+    const rules = this.rulesData();
 
     const current = rules[this.currentGame] || {
       title: "Modo Avión",
@@ -653,6 +688,47 @@ const Memo = {
     const it = this.order(key, pool, idOf)[0];
     this.mark(key, idOf(it));
     return it;
+  }
+};
+
+// Mazo con orden fijo guardado en el móvil: «4 / 40», atrás y adelante, y lo ya visto
+// queda detrás de la posición actual. Si el juego gana cartas nuevas, se añaden al final.
+const Deck = {
+  open(key, pool, idOf, legacyCurrentKey) {
+    const ids = pool.map(idOf);
+    const valid = new Set(ids);
+    let order = App.readJSON(key + "_order", null);
+    let pos = App.readJSON(key + "_pos", 0);
+    if (Array.isArray(order) && order.length) {
+      order = order.filter(id => valid.has(id));
+      const have = new Set(order);
+      order = order.concat(App.shuffle(ids.filter(id => !have.has(id))));
+    } else {
+      // Primera vez con este sistema: lo visto delante, luego la carta abierta, luego lo nuevo
+      const seen = Memo.get(key);
+      let cur = null;
+      try { cur = legacyCurrentKey ? localStorage.getItem(legacyCurrentKey) : null; } catch (e) {}
+      const old = App.shuffle(ids.filter(id => seen.has(id) && id !== cur));
+      const fresh = App.shuffle(ids.filter(id => !seen.has(id) && id !== cur));
+      if (fresh.length === 0 && !valid.has(cur)) { order = App.shuffle([...ids]); pos = 0; }
+      else {
+        order = valid.has(cur) ? [...old, cur, ...fresh] : [...old, ...fresh];
+        pos = old.length;
+      }
+    }
+    pos = Math.max(0, Math.min(order.length - 1, parseInt(pos, 10) || 0));
+    return { order, pos };
+  },
+  save(key, order, pos) {
+    App.writeJSON(key + "_order", order);
+    App.writeJSON(key + "_pos", pos);
+  },
+  // Empezar de cero: se olvida lo visto y se baraja todo
+  reset(key, pool, idOf) {
+    Memo.forget(key, pool, idOf);
+    const order = App.shuffle(pool.map(idOf));
+    this.save(key, order, 0);
+    return { order, pos: 0 };
   }
 };
 
@@ -2297,38 +2373,41 @@ const Smart10 = {
    8. CONTROLADOR: ACERTIJOS Y TED-ED RIDDLES
    ===================================================================== */
 const Riddles = {
+  KEY: "riddles",
+  pool: [],
   deck: [],
   currentIndex: 0,
   revealedHints: {},
   solutionShown: false,
 
-  // Se sigue por el último acertijo abierto; primero salen los que no se han visto en este móvil
+  idOf: r => r.title,
+
   init() {
-    const pool = [...(window.GAMES_DATA?.riddles || [])];
-    this.deck = Memo.order("riddles", pool, r => r.title);
-    let cur = null;
-    try { cur = localStorage.getItem("riddles_current"); } catch (e) {}
-    const at = this.deck.findIndex(r => r.title === cur);
-    if (at > 0) this.deck.unshift(this.deck.splice(at, 1)[0]);
-    this.currentIndex = 0;
+    this.pool = [...(window.GAMES_DATA?.riddles || [])];
+    const byId = new Map(this.pool.map(r => [this.idOf(r), r]));
+    const { order, pos } = Deck.open(this.KEY, this.pool, this.idOf, "riddles_current");
+    this.deck = order.map(id => byId.get(id));
+    this.currentIndex = pos;
     this.renderCurrentRiddle();
   },
 
   renderSeen() {
     const el = document.getElementById("riddle-seen");
     if (!el) return;
-    const pool = window.GAMES_DATA?.riddles || [];
-    const n = Memo.count("riddles", pool, r => r.title);
-    el.innerHTML = `Vistos ${n} de ${pool.length} en este móvil` +
+    const n = Memo.count(this.KEY, this.pool, this.idOf);
+    el.innerHTML = `Vistos ${n} de ${this.pool.length} en este móvil` +
       (n > 1 ? ` · <button type="button" class="link-btn" onclick="Riddles.resetSeen()">empezar de cero</button>` : "");
   },
 
-  resetSeen() {
+  async resetSeen() {
     window.sound.playClick();
-    const pool = window.GAMES_DATA?.riddles || [];
-    Memo.forget("riddles", pool, r => r.title);
-    Memo.mark("riddles", this.deck[this.currentIndex].title);
-    this.renderSeen();
+    const ok = await Dialogo.confirmar({ titulo: "¿Empezar de cero?", texto: "Se barajan los acertijos y se olvida cuáles habéis visto en este móvil.", si: "Barajar" });
+    if (!ok) return;
+    const { order } = Deck.reset(this.KEY, this.pool, this.idOf);
+    const byId = new Map(this.pool.map(r => [this.idOf(r), r]));
+    this.deck = order.map(id => byId.get(id));
+    this.currentIndex = 0;
+    this.renderCurrentRiddle();
   },
 
   renderCurrentRiddle() {
@@ -2337,85 +2416,72 @@ const Riddles = {
     this.revealedHints = {};
     this.solutionShown = false;
 
-    const tagEl = document.getElementById("riddle-tag");
-    const diffEl = document.getElementById("riddle-difficulty");
-    const titleEl = document.getElementById("riddle-title");
-    const premEl = document.getElementById("riddle-premise");
-    const solBox = document.getElementById("riddle-solution-box");
-    const solContent = document.getElementById("riddle-solution-content");
-    const btnRev = document.getElementById("riddle-btn-reveal");
-    const hintsList = document.getElementById("riddle-hints-list");
-
-    if (tagEl) tagEl.textContent = r.tag || "TED-ED";
-    if (diffEl) diffEl.textContent = r.difficulty || "Lógica";
-    if (titleEl) titleEl.textContent = r.title;
-    if (premEl) premEl.innerHTML = r.premise;
-    Memo.mark("riddles", r.title);
+    document.getElementById("riddle-tag").textContent = r.tag || "TED-ED";
+    document.getElementById("riddle-difficulty").textContent = r.difficulty || "Lógica";
+    document.getElementById("riddle-title").textContent = r.title;
+    document.getElementById("riddle-premise").innerHTML = r.premise;
+    Memo.mark(this.KEY, r.title);
+    Deck.save(this.KEY, this.deck.map(this.idOf), this.currentIndex);
     try { localStorage.setItem("riddles_current", r.title); } catch (e) {}
     this.renderSeen();
+    document.getElementById("riddle-pos").textContent = `${this.currentIndex + 1} / ${this.deck.length}`;
+    document.getElementById("riddle-prev").disabled = this.currentIndex === 0;
 
-    if (solBox) solBox.style.display = "none";
-    if (solContent) solContent.innerHTML = r.solution;
-    if (btnRev) btnRev.textContent = "🔓 Revelar Solución y Razonamiento Lógico";
+    document.getElementById("riddle-solution-box").style.display = "none";
+    document.getElementById("riddle-solution-content").innerHTML = r.solution;
+    document.getElementById("riddle-btn-reveal").textContent = "Ver la solución";
 
-    if (hintsList) {
-      hintsList.innerHTML = "";
-      (r.hints || []).forEach((hintText, idx) => {
-        const hintDiv = document.createElement("div");
-        hintDiv.id = `riddle-hint-${idx}`;
-        hintDiv.style.cssText = "background:rgba(15, 23, 42, 0.06); border-radius:10px; padding:10px 14px; font-size:0.88rem; display:flex; justify-content:space-between; align-items:center; cursor:pointer; transition:all 0.2s;";
-        hintDiv.onclick = () => this.revealHint(idx, hintText);
-        hintDiv.innerHTML = `
-          <span style="color:var(--text-muted); font-weight:600;">Pista ${idx + 1}</span>
-          <span style="color:var(--accent-cyan); font-weight:700; font-size:0.82rem;">Ver pista 💡</span>
-        `;
-        hintsList.appendChild(hintDiv);
-      });
-    }
+    const list = document.getElementById("riddle-hints-list");
+    list.innerHTML = "";
+    (r.hints || []).forEach((hintText, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "hint-item";
+      b.id = `riddle-hint-${idx}`;
+      b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-cta">Ver</span>`;
+      b.onclick = () => this.revealHint(idx, hintText);
+      list.appendChild(b);
+    });
   },
 
   revealHint(idx, hintText) {
     if (this.revealedHints[idx]) return;
-    window.sound.playClick();
+    window.sound.playSecret();
     this.revealedHints[idx] = true;
-    const hintDiv = document.getElementById(`riddle-hint-${idx}`);
-    if (hintDiv) {
-      hintDiv.style.background = "rgba(10, 132, 232, 0.2)";
-      hintDiv.style.border = "1px solid #2b4c7e";
-      hintDiv.style.cursor = "default";
-      hintDiv.onclick = null;
-      hintDiv.innerHTML = `
-        <div>
-          <div style="font-size:0.75rem; color:#2b4c7e; font-weight:700; margin-bottom:2px;">💡 Pista ${idx + 1}:</div>
-          <div style="color:var(--text-main); line-height:1.45; font-size:0.88rem;">${hintText}</div>
-        </div>
-      `;
-    }
+    const b = document.getElementById(`riddle-hint-${idx}`);
+    if (!b) return;
+    b.classList.add("is-open");
+    b.disabled = true;
+    b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-text">${hintText}</span>`;
   },
 
   toggleSolution() {
-    window.sound.playClick();
-    const solBox = document.getElementById("riddle-solution-box");
+    const box = document.getElementById("riddle-solution-box");
     const btn = document.getElementById("riddle-btn-reveal");
     this.solutionShown = !this.solutionShown;
-    if (this.solutionShown) {
-      if (solBox) solBox.style.display = "block";
-      if (btn) btn.textContent = "🔒 Ocultar Solución";
-      window.sound.playFanfare();
-    } else {
-      if (solBox) solBox.style.display = "none";
-      if (btn) btn.textContent = "🔓 Revelar Solución y Razonamiento Lógico";
-    }
+    box.style.display = this.solutionShown ? "block" : "none";
+    btn.textContent = this.solutionShown ? "Ocultar la solución" : "Ver la solución";
+    if (this.solutionShown) { window.sound.playCorrect(); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    else window.sound.playClick();
   },
 
-  nextRiddle() {
-    window.sound.playClick();
-    this.currentIndex++;
-    if (this.currentIndex >= this.deck.length) {
-      this.deck = Memo.order("riddles", window.GAMES_DATA?.riddles || [], r => r.title);
-      this.currentIndex = 0;
-    }
+  go(i) {
+    this.currentIndex = i;
     this.renderCurrentRiddle();
+    document.getElementById("riddle-title").scrollIntoView({ behavior: "smooth", block: "center" });
+  },
+
+  prevRiddle() {
+    if (this.currentIndex === 0) return;
+    window.sound.playClick();
+    this.go(this.currentIndex - 1);
+  },
+
+  async nextRiddle() {
+    window.sound.playClick();
+    if (this.currentIndex + 1 < this.deck.length) return this.go(this.currentIndex + 1);
+    const ok = await Dialogo.confirmar({ sello: { texto: "Completo", tono: "ok" }, titulo: `Habéis visto los ${this.deck.length}`, texto: "¿Barajamos y empezamos otra vez?", si: "Barajar", no: "Ahora no" });
+    if (ok) { Deck.reset(this.KEY, this.pool, this.idOf); this.init(); }
   }
 };
 
@@ -2423,37 +2489,37 @@ const Riddles = {
    9. CONTROLADOR: BLACK STORIES (MISTERIOS DE PENSAMIENTO LATERAL)
    ===================================================================== */
 const BlackStories = {
+  KEY: "blackstories",
+  pool: [],
   deck: [],
   currentIndex: 0,
   solutionShown: false,
 
-  // Se sigue por la última historia abierta; primero salen las que no se han visto en este móvil
+  idOf: s => s.title,
+
   init() {
-    const pool = [...(window.GAMES_DATA?.blackstories || [])];
-    this.deck = Memo.order("blackstories", pool, s => s.title);
-    let cur = null;
-    try { cur = localStorage.getItem("bs_current"); } catch (e) {}
-    const at = this.deck.findIndex(s => s.title === cur);
-    if (at > 0) this.deck.unshift(this.deck.splice(at, 1)[0]);
-    this.currentIndex = 0;
+    this.pool = [...(window.GAMES_DATA?.blackstories || [])];
+    const byId = new Map(this.pool.map(x => [this.idOf(x), x]));
+    const { order, pos } = Deck.open(this.KEY, this.pool, this.idOf, "bs_current");
+    this.deck = order.map(id => byId.get(id));
+    this.currentIndex = pos;
     this.renderCurrentStory();
   },
 
   renderSeen() {
     const el = document.getElementById("bs-seen");
     if (!el) return;
-    const pool = window.GAMES_DATA?.blackstories || [];
-    const n = Memo.count("blackstories", pool, s => s.title);
-    el.innerHTML = `Vistas ${n} de ${pool.length} en este móvil` +
+    const n = Memo.count(this.KEY, this.pool, this.idOf);
+    el.innerHTML = `Vistas ${n} de ${this.pool.length} en este móvil` +
       (n > 1 ? ` · <button type="button" class="link-btn" onclick="BlackStories.resetSeen()">empezar de cero</button>` : "");
   },
 
-  resetSeen() {
+  async resetSeen() {
     window.sound.playClick();
-    const pool = window.GAMES_DATA?.blackstories || [];
-    Memo.forget("blackstories", pool, s => s.title);
-    Memo.mark("blackstories", this.deck[this.currentIndex].title);
-    this.renderSeen();
+    const ok = await Dialogo.confirmar({ titulo: "¿Empezar de cero?", texto: "Se barajan las historias y se olvida cuáles habéis visto en este móvil.", si: "Barajar" });
+    if (!ok) return;
+    Deck.reset(this.KEY, this.pool, this.idOf);
+    this.init();
   },
 
   renderCurrentStory() {
@@ -2461,79 +2527,82 @@ const BlackStories = {
     const s = this.deck[this.currentIndex];
     this.solutionShown = false;
 
-    const titleEl = document.getElementById("bs-title");
-    const diffEl = document.getElementById("bs-difficulty");
-    const premEl = document.getElementById("bs-premise");
-    const solBox = document.getElementById("bs-solution-box");
-    const solContent = document.getElementById("bs-solution-content");
-    const btnRev = document.getElementById("bs-btn-reveal");
-    const hintsList = document.getElementById("bs-hints-list");
-
-    if (titleEl) titleEl.textContent = s.title;
-    Memo.mark("blackstories", s.title);
+    document.getElementById("bs-title").textContent = s.title;
+    Memo.mark(this.KEY, s.title);
+    Deck.save(this.KEY, this.deck.map(this.idOf), this.currentIndex);
     try { localStorage.setItem("bs_current", s.title); } catch (e) {}
     this.renderSeen();
-    if (diffEl) diffEl.textContent = s.difficulty || "Misterio";
-    if (premEl) premEl.textContent = `"${s.premise}"`;
+    document.getElementById("bs-pos").textContent = `${this.currentIndex + 1} / ${this.deck.length}`;
+    document.getElementById("bs-prev").disabled = this.currentIndex === 0;
+    document.getElementById("bs-difficulty").textContent = s.difficulty || "Misterio";
+    document.getElementById("bs-premise").textContent = `«${s.premise}»`;
 
-    if (solBox) solBox.style.display = "none";
-    if (solContent) solContent.innerHTML = s.solution;
-    if (btnRev) btnRev.textContent = "👁️ Tocar para leer la solución secreta";
+    document.getElementById("bs-solution-box").style.display = "none";
+    document.getElementById("bs-solution-content").innerHTML = s.solution;
+    document.getElementById("bs-btn-reveal").textContent = "Leer la solución en secreto";
 
-    if (hintsList) {
-      hintsList.innerHTML = "";
-      if (s.hints && s.hints.length) {
-        const ul = document.createElement("ul");
-        ul.style.paddingLeft = "18px";
-        ul.style.margin = "4px 0 0 0";
-        ul.style.lineHeight = "1.5";
-        s.hints.forEach(h => {
-          const li = document.createElement("li");
-          li.textContent = h;
-          ul.appendChild(li);
-        });
-        hintsList.appendChild(ul);
-      }
+    const hints = document.getElementById("bs-hints-list");
+    hints.innerHTML = "";
+    if (s.hints && s.hints.length) {
+      const ul = document.createElement("ul");
+      ul.className = "bs-hints";
+      s.hints.forEach(h => { const li = document.createElement("li"); li.textContent = h; ul.appendChild(li); });
+      hints.appendChild(ul);
     }
   },
 
   toggleSolution() {
     window.sound.playClick();
-    const solBox = document.getElementById("bs-solution-box");
+    const box = document.getElementById("bs-solution-box");
     const btn = document.getElementById("bs-btn-reveal");
     this.solutionShown = !this.solutionShown;
-    if (this.solutionShown) {
-      if (solBox) solBox.style.display = "block";
-      if (btn) btn.textContent = "🔒 Ocultar Solución";
-    } else {
-      if (solBox) solBox.style.display = "none";
-      if (btn) btn.textContent = "👁️ Tocar para leer la solución secreta";
-    }
+    box.style.display = this.solutionShown ? "block" : "none";
+    btn.textContent = this.solutionShown ? "Ocultar la solución" : "Leer la solución en secreto";
+    if (this.solutionShown) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  },
+
+  flash(cls) {
+    const card = document.querySelector("#view-blackstories .deck-card");
+    if (!card) return;
+    card.classList.remove("flash-yes", "flash-no", "flash-meh");
+    void card.offsetWidth;
+    card.classList.add(cls);
   },
 
   answerYes() {
     window.sound.playCorrect();
     if (navigator.vibrate) navigator.vibrate(60);
+    this.flash("flash-yes");
   },
 
   answerNo() {
     window.sound.playBuzzer();
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    this.flash("flash-no");
   },
 
   answerIrrelevant() {
-    window.sound.playClick();
+    window.sound.playTick();
     if (navigator.vibrate) navigator.vibrate(40);
+    this.flash("flash-meh");
   },
 
-  nextStory() {
-    window.sound.playFanfare();
-    this.currentIndex++;
-    if (this.currentIndex >= this.deck.length) {
-      this.deck = Memo.order("blackstories", window.GAMES_DATA?.blackstories || [], s => s.title);
-      this.currentIndex = 0;
-    }
+  go(i) {
+    this.currentIndex = i;
     this.renderCurrentStory();
+    document.getElementById("bs-title").scrollIntoView({ behavior: "smooth", block: "center" });
+  },
+
+  prevStory() {
+    if (this.currentIndex === 0) return;
+    window.sound.playClick();
+    this.go(this.currentIndex - 1);
+  },
+
+  async nextStory() {
+    if (this.currentIndex + 1 < this.deck.length) { window.sound.playClick(); return this.go(this.currentIndex + 1); }
+    const ok = await Dialogo.confirmar({ sello: { texto: "Completo", tono: "ok" }, titulo: `Habéis resuelto las ${this.deck.length}`, texto: "¿Barajamos y empezamos otra vez?", si: "Barajar", no: "Ahora no" });
+    if (ok) { Deck.reset(this.KEY, this.pool, this.idOf); this.init(); }
   }
 };
 

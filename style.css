@@ -1644,7 +1644,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
    ========================================================= */
 .game-layout { display: flex; flex-direction: column; gap: 14px; }
 .game-stage { min-width: 0; }
-.game-aside { display: flex; flex-direction: column; gap: 14px; }
+.game-aside { display: none; flex-direction: column; gap: 14px; }
 .game-hero {
   margin: 0; overflow: hidden; background: var(--paper);
   border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-card);
@@ -1658,8 +1658,18 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .how-steps { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 0.92rem; line-height: 1.45; color: var(--print-soft); }
 .how-steps li::marker { font-family: var(--font-display); font-weight: 800; color: var(--orange-ink); }
 
-/* Móvil: la ilustración solo al preparar la partida; luego todo el espacio para el juego */
-.view[data-phase]:not([data-phase="setup"]) .game-aside { display: none; }
+/* Móvil: la ilustración solo mientras se prepara la partida; luego todo el espacio para el juego */
+.view:has(.game-stage > [id$="-setup"]:not([style*="none"])) .game-aside { display: flex; }
+.aside-rules p, .aside-rules li { font-size: 0.92rem; line-height: 1.5; color: var(--print-soft); }
+.aside-rules p + ul, .aside-rules ul + p, .aside-rules p + p { margin-top: 8px; }
+.aside-rules ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.aside-rules strong { color: var(--ink); }
+
+/* Tableta: algo más de ancho para jugar cómodo */
+@media (min-width: 720px) and (max-width: 999px) {
+  #app-container:has(.view.active .game-layout) { max-width: 720px; }
+  .game-stage .card { padding: 26px 28px; }
+}
 
 .stage-card { padding: 22px 20px; }
 .stage-kicker {
@@ -1739,7 +1749,8 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   #app-container:has(.view.active .game-layout) { max-width: 1180px; padding-left: 28px; padding-right: 28px; }
   #app-container:has(.view.active .game-layout) header.app-header { margin-left: -28px; margin-right: -28px; padding-left: 28px; padding-right: 28px; }
   .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
-  .game-aside, .view[data-phase]:not([data-phase="setup"]) .game-aside { display: flex; order: 2; position: sticky; top: 16px; }
+  .game-aside { display: flex; order: 2; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+  .game-stage .card { padding: 30px 34px; }
   .aside-block { display: block; }
   .game-hero img { aspect-ratio: 4 / 3; }
   .desktop-hide { display: none !important; }
@@ -1750,3 +1761,69 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   #view-spyfall .timer-digits { font-size: 6rem; }
   .verdict-stamp .stamp { font-size: 2.1rem; }
 }
+
+/* ---------- Mazos de cartas: Acertijos y Black Stories ---------- */
+.deck-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tag {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper);
+}
+.tag-soft { background: var(--orange-soft); color: var(--orange-ink); border: 1.5px solid var(--orange-ink); }
+.deck-text {
+  background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 12px;
+  padding: 16px 18px; margin: 12px 0 18px; font-size: 1rem; line-height: 1.6;
+}
+.deck-text--read { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; line-height: 1.45; }
+.deck-sub {
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--orange-ink); margin: 14px 0 8px;
+}
+.hint-list { display: grid; gap: 8px; margin-bottom: 18px; }
+.hint-item {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%;
+  font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--paper); border: 2px dashed var(--ink); border-radius: 10px; padding: 12px 14px;
+  transition: transform 0.1s;
+}
+.hint-item:active { transform: scale(0.99); }
+.hint-item:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.hint-n { font-weight: 700; flex-shrink: 0; }
+.hint-cta { font-weight: 700; color: var(--orange-ink); }
+.hint-item.is-open { border-style: solid; background: var(--blue-soft); cursor: default; flex-direction: column; gap: 4px; }
+.hint-item.is-open .hint-n { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.hint-text { line-height: 1.5; }
+.deck-solution {
+  margin: 12px 0 4px; padding: 4px 18px 16px; border: 2px solid var(--ink); border-radius: 12px;
+  background: var(--paper); line-height: 1.6; animation: flipIn 0.3s cubic-bezier(.2, .8, .2, 1);
+}
+.deck-solution--dark { background: var(--ink); color: var(--paper); }
+.deck-solution--dark .deck-sub { color: var(--orange); }
+.bs-hints { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.deck-nav {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  margin-top: 20px; padding-top: 16px; border-top: 2px solid var(--ink);
+}
+.deck-nav .btn { width: auto; padding: 12px 16px; }
+.deck-nav .btn:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.deck-pos { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.narrator-note {
+  font-size: 0.88rem; line-height: 1.45; padding: 10px 14px; margin-bottom: 14px;
+  border: 2px solid var(--orange-ink); border-radius: 10px; color: var(--orange-ink); background: var(--orange-soft);
+}
+.answer-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 4px 0 16px; }
+.answer-row .btn { padding: 14px 6px; font-size: 1rem; }
+.answer-yes { background: var(--accent-emerald); color: var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.answer-no { background: var(--orange); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.deck-card.flash-yes { animation: flashYes 0.45s ease-out; }
+.deck-card.flash-no { animation: flashNo 0.45s ease-out; }
+.deck-card.flash-meh { animation: flashMeh 0.35s ease-out; }
+@keyframes flashYes { 0% { box-shadow: 0 0 0 6px var(--accent-emerald); } 100% { box-shadow: var(--shadow-card); } }
+@keyframes flashNo { 0% { transform: none; box-shadow: 0 0 0 6px var(--orange); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } 100% { transform: none; box-shadow: var(--shadow-card); } }
+@keyframes flashMeh { 0% { box-shadow: 0 0 0 6px var(--line); } 100% { box-shadow: var(--shadow-card); } }
+@media (min-width: 1000px) {
+  .deck-text { font-size: 1.08rem; padding: 20px 24px; }
+  .deck-text--read { font-size: 1.45rem; }
+  .hint-list { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .deck-card[class*="flash-"], .deck-solution { animation: none; } }
