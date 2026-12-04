@@ -532,7 +532,15 @@
           </div>
           <div id="wave-reloj" hidden></div>
           <div id="wave-marcador-play" class="marcador"></div>
-          <button class="btn btn-primary" onclick="Wavelength.lockGuess()">Fijar la aguja y destapar</button>
+          <button id="wave-lock-btn" class="btn btn-primary" onclick="Wavelength.lockGuess()">Fijar la aguja y destapar</button>
+          <div id="wave-apuesta" class="wave-apuesta" hidden>
+            <p id="wave-apuesta-q" class="wave-apuesta-q">¿La diana está a la izquierda o a la derecha de la aguja?</p>
+            <div class="wave-apuesta-btns">
+              <button type="button" class="btn btn-secondary" onclick="Wavelength.apostar('izq')"><span>A la izquierda</span><small id="wave-apuesta-izq"></small></button>
+              <button type="button" class="btn btn-secondary" onclick="Wavelength.apostar('der')"><span>A la derecha</span><small id="wave-apuesta-der"></small></button>
+            </div>
+            <button type="button" class="link-btn" onclick="Wavelength.apostar(null)">No apostar y destapar</button>
+          </div>
           <div class="wave-feed" hidden><p class="wave-feed-h">Lo que va pasando</p><ol id="wave-feed-play" class="wave-feed-list" aria-live="polite"></ol></div>
         </div>
       </div>
@@ -790,7 +798,7 @@
     <!-- VISTA 9: BLACK STORIES -->
     <section id="view-blackstories" class="view">
       <div class="card stage-card deck-card">
-        <p class="narrator-note"><strong>Solo el narrador mira la pantalla.</strong> Los demás preguntan y solo se responde sí, no o no importa.</p>
+        <p id="bs-narra" class="narrator-note"><strong>Solo quien narra lee la solución.</strong> Los demás preguntan y solo se responde sí, no o no importa.</p>
 
         <div class="deck-head">
           <span id="bs-difficulty" class="tag">Misterio</span>
@@ -810,10 +818,21 @@
 
         <button id="bs-btn-reveal" class="btn btn-secondary" onclick="BlackStories.toggleSolution()">Leer la solución en secreto</button>
         <div id="bs-solution-box" class="deck-solution deck-solution--dark" style="display:none;">
-          <h3 class="deck-sub">Lo que pasó en realidad</h3>
-          <div id="bs-solution-content"></div>
-          <h3 class="deck-sub">Pistas por si se atascan</h3>
-          <div id="bs-hints-list"></div>
+          <div id="bs-sol-puerta" class="bs-puerta">
+            <p id="bs-puerta-t" class="bs-puerta-t">Solo quien narra puede mirar</p>
+            <p class="bs-puerta-s">Los demás, apartad la vista de la pantalla.</p>
+            <div class="bs-puerta-btns">
+              <button type="button" id="bs-puerta-si" class="btn btn-primary" onclick="BlackStories.verSolucion()">Soy quien narra: enseñar</button>
+              <button type="button" class="btn btn-secondary" onclick="BlackStories.toggleSolution(false)">Cancelar</button>
+            </div>
+          </div>
+          <div id="bs-sol-texto" hidden>
+            <h3 class="deck-sub">Lo que pasó en realidad</h3>
+            <div id="bs-solution-content"></div>
+            <h3 class="deck-sub">Pistas por si se atascan</h3>
+            <div id="bs-hints-list"></div>
+            <button type="button" class="btn btn-secondary bs-tapar" onclick="BlackStories.toggleSolution(false)">Tapar la solución</button>
+          </div>
         </div>
 
         <nav class="deck-nav" aria-label="Historias">

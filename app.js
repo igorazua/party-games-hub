@@ -633,6 +633,7 @@ const App = {
                  <li>El Psíquico dice una única pista para guiar al equipo (ej: <em>"Una hamburguesa gourmet trufada"</em>).</li>
                  <li>El equipo debate abiertamente y coloca el selector donde cree que cae la pista.</li>
                  <li>¡Se revela el resultado y se suman de 2 a 4 puntos según la precisión!</li>
+                 <li><strong>Por equipos:</strong> antes de destapar, el equipo rival apuesta si la diana está a la izquierda o a la derecha de la aguja. Si acierta, gana 1 punto (salvo que la aguja haya caído en el centro de la diana).</li>
                </ul>`
       },
       timesup: {
@@ -694,7 +695,7 @@ const App = {
         title: "Reglas: Black Stories",
         body: `<p><strong>Objetivo:</strong> Reconstruir un misterio macabro mediante pensamiento lateral.</p>
                <ul>
-                 <li><strong>El Narrador</strong> sostiene el móvil y es el único que lee la solución secreta.</li>
+                 <li><strong>El narrador</strong> sostiene el móvil y es el único que lee la solución secreta. La app va rotando quién narra; se cambia con «Cambiar».</li>
                  <li>El narrador lee la historia breve en voz alta a sus amigos.</li>
                  <li>Los amigos hacen preguntas para averiguar qué pasó.</li>
                  <li><strong>Regla de oro:</strong> El narrador SOLO puede responder <strong>SÍ</strong>, <strong>NO</strong> o <strong>NO IMPORTA / IRRELEVANTE</strong>.</li>
@@ -2164,6 +2165,9 @@ const Wavelength = {
   peeked: false,           // el psíquico ya ha mirado la diana esta ronda
   moved: false,            // el equipo ya ha movido la aguja
   winner: null,
+  apostando: false,        // por equipos: la aguja está fijada y el equipo rival apuesta izquierda o derecha
+  apuesta: null,           // "izq" | "der" | null (sin apuesta)
+  rivalPt: 0,              // punto ganado por el equipo rival con su apuesta
   feed: [],                // registro de lo que va pasando (como un chat pequeño)
   ronda: 0,
 
@@ -2339,6 +2343,9 @@ const Wavelength = {
     this.guessPos = 50;
     this.peeked = false;
     this.moved = false;
+    this.apostando = false;
+    this.apuesta = null;
+    this.rivalPt = 0;
     if (this.mode === "teams") {
       const team = this.teams[this.activeTeam];
       this.psychicName = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
@@ -2425,14 +2432,35 @@ const Wavelength = {
     this.drawPlay();
   },
 
+  rival() { return this.activeTeam === "a" ? "b" : "a"; },
+
   drawPlay() {
-    const open = this.curtainOpen;
+    const open = this.curtainOpen && !this.apostando;
+    const ap = !!this.apostando;
+    // Mientras apuesta el rival, la aguja queda fija y solo se ven sus botones
+    const toggle = (id, show) => { const e = document.getElementById(id); if (e) e.hidden = !show; };
+    toggle("wave-apuesta", ap);
+    toggle("wave-lock-btn", !ap);
+    toggle("wave-curtain-btn", !ap);
+    toggle("wave-curtain-help", !ap);
+    const tools = document.querySelector("#wavelength-play .wave-tools");
+    if (tools) tools.hidden = ap;
+    const slider = document.getElementById("wave-slider");
+    if (slider) slider.disabled = ap;
+    if (ap) {
+      const rv = this.TEAM_NAMES[this.rival()].toLowerCase();
+      document.getElementById("wave-apuesta-q").textContent = `Apuesta del ${rv}: ¿la diana está a la izquierda o a la derecha de la aguja?`;
+      document.getElementById("wave-apuesta-izq").textContent = this.currentSpectrum ? `hacia «${this.currentSpectrum.left}»` : "";
+      document.getElementById("wave-apuesta-der").textContent = this.currentSpectrum ? `hacia «${this.currentSpectrum.right}»` : "";
+    }
     document.getElementById("wave-curtain").classList.toggle("open", open);
     const btn = document.getElementById("wave-curtain-btn");
     btn.textContent = open ? "Tapar la diana" : "Ver la diana · solo el psíquico";
     btn.classList.toggle("is-open", open);
     btn.setAttribute("aria-pressed", String(open));
-    document.getElementById("wave-step").textContent = open
+    document.getElementById("wave-step").textContent = ap
+      ? `4 · Apuesta el ${this.TEAM_NAMES[this.rival()].toLowerCase()}: 1 punto si acierta el lado`
+      : open
       ? "Solo el psíquico mira. Pensad la pista y tapadla."
       : !this.peeked ? "1 · El psíquico abre la cortinilla y mira la diana"
       : !this.moved ? "2 · Pista dicha: el equipo mueve la aguja"
@@ -2448,6 +2476,11 @@ const Wavelength = {
   showPsychic() { this.showPlay(); },
 
   updateGuess(val) {
+    if (this.apostando) {   // la aguja ya está fijada
+      const sl = document.getElementById("wave-slider");
+      if (sl) sl.value = this.guessPos;
+      return;
+    }
     this.guessPos = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
     if (!this.moved) { this.moved = true; }
     if (this.curtainOpen) this.toggleCurtain(false);   // si alguien mueve la aguja, la diana se tapa
@@ -2487,8 +2520,34 @@ const Wavelength = {
 
   lockGuess() {
     if (this.reloj) this.reloj.parar();
+    // Por equipos, antes de destapar apuesta el equipo rival (regla del juego original)
+    if (this.mode === "teams" && !this.apostando) {
+      window.sound.playClick();
+      this.curtainOpen = false;
+      this.apostando = true;
+      this.apuesta = null;
+      this.log(`Aguja fijada. Apuesta el ${this.TEAM_NAMES[this.rival()].toLowerCase()}`, "apuesta");
+      this.drawPlay();
+      App.persist();
+      return;
+    }
     this.lastPts = this.pointsFor(this.guessPos, this.targetPos);
     this.finishRound();
+  },
+
+  // El equipo rival apuesta si la diana queda a la izquierda o a la derecha de la aguja
+  apostar(lado) {
+    if (!this.apostando) return;
+    this.apuesta = lado === "izq" || lado === "der" ? lado : null;
+    this.apostando = false;
+    this.lastPts = this.pointsFor(this.guessPos, this.targetPos);
+    this.finishRound();
+  },
+
+  // 1 punto si acierta el lado; nada si el equipo de turno clavó la diana (4 puntos). Sin DOM, para probarlo.
+  puntoApuesta(apuesta, guess, target, pts) {
+    if (!apuesta || pts >= 4 || guess === target) return 0;
+    return (apuesta === "izq" && target < guess) || (apuesta === "der" && target > guess) ? 1 : 0;
   },
   revealResult() { this.lockGuess(); },
 
@@ -2507,14 +2566,21 @@ const Wavelength = {
     if (this.mode === "teams") {
       const me = this.activeTeam, other = me === "a" ? "b" : "a";
       this.teamScores[me] += pts;
+      this.rivalPt = this.puntoApuesta(this.apuesta, this.guessPos, this.targetPos, pts);
+      this.teamScores[other] += this.rivalPt;
       const a = this.teamScores.a, b = this.teamScores.b;
       this.winner = (a >= this.WIN || b >= this.WIN) && a !== b ? (a > b ? "a" : "b") : null;
-      extra.style.display = this.winner ? "block" : "none";
-      if (this.winner) {
-        extra.textContent = `¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!`;
-        Liga.award("wavelength", this.teams[this.winner], 2, `Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a}-${b}`);
-      }
+      const rv = this.TEAM_NAMES[other].toLowerCase();
+      const ladoTxt = { izq: "a la izquierda", der: "a la derecha" }[this.apuesta];
+      const apuestaTxt = !this.apuesta ? `El ${rv} no apostó.`
+        : pts >= 4 ? `El ${rv} apostó ${ladoTxt}, pero la diana estaba clavada: no suma.`
+        : this.rivalPt ? `El ${rv} apostó ${ladoTxt} y acierta: +1.`
+        : `El ${rv} apostó ${ladoTxt} y falla.`;
+      extra.style.display = "block";
+      extra.textContent = this.winner ? `${apuestaTxt} ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!` : apuestaTxt;
+      if (this.winner) Liga.award("wavelength", this.teams[this.winner], 2, `Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a}-${b}`);
       this.log(pts ? `${this.TEAM_NAMES[me]} gana ${pts} ${pts === 1 ? "punto" : "puntos"} (va con ${this.teamScores[me]})` : `${this.TEAM_NAMES[me]} no suma esta ronda`, pts ? "puntos" : "");
+      if (this.apuesta) this.log(this.rivalPt ? `${this.TEAM_NAMES[other]} acierta la apuesta: +1 (va con ${this.teamScores[other]})` : `${this.TEAM_NAMES[other]} no suma con su apuesta`, this.rivalPt ? "puntos" : "");
       if (this.winner) this.log(`¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a} a ${b}!`, "gana");
       this.activeTeam = other;
       nextBtn.textContent = this.winner ? "Nueva partida" : `Siguiente: ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`;
@@ -2557,7 +2623,7 @@ const Wavelength = {
     if (this.winner) return null;
     const s = {};
     ["mode", "score", "teamScores", "teams", "activeTeam", "teamTurn", "psychicIndex", "phase",
-     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "peeked", "moved", "ronda"].forEach(k => s[k] = this[k]);
+     "currentSpectrum", "psychicName", "targetPos", "guessPos", "lastPts", "peeked", "moved", "ronda", "apostando"].forEach(k => s[k] = this[k]);
     s.feed = (this.feed || []).slice(-30);
     return s;
   },
@@ -2566,6 +2632,8 @@ const Wavelength = {
     Object.assign(this, s);
     if (!Array.isArray(this.feed)) this.feed = [];
     this.winner = null;
+    this.apostando = !!s.apostando && this.mode === "teams";
+    this.apuesta = null;
     this.syncTeams();
     // Fases antiguas (psíquico, equipo, robo) y la nueva vuelven al tablero con la diana tapada
     if (["play", "psychic", "team", "steal"].includes(s.phase) && this.currentSpectrum) return this.showPlay();
@@ -3844,6 +3912,7 @@ const Smart10 = {
   currentCard: null,
   revealedSlots: {}, // { [slotIdx]: { guessedCorrectly: bool, auto: bool } }
   selectedSlotForGuess: null, // tapa abierta pendiente de respuesta
+  dicho: false, // pregunta abierta: el jugador ya ha dicho su respuesta en voz alta (hasta entonces no se destapa)
   justRevealed: null, // tapa recién destapada (para animarla una sola vez)
   playerStatus: {}, // { [nombre]: { pot: 0, status: 'active' | 'passed' | 'eliminated' } }
   turnOrder: [],
@@ -4073,8 +4142,15 @@ const Smart10 = {
             <span class="s10-label">${label}</span>
             <button type="button" class="s10-close" onclick="Smart10.cancelSelection()">Cerrar</button>
           </div>`;
-        if (isOpen) {
-          // Pregunta abierta: se ve la respuesta y el grupo decide si acertó
+        if (isOpen && !this.dicho) {
+          // Pregunta abierta: primero se dice en voz alta; la respuesta sigue tapada
+          slot.innerHTML = head + `
+          <p class="s10-ask"><strong>${activePlayer}</strong>, di en voz alta qué crees que pone debajo.</p>
+          <div class="s10-choices">
+            <button type="button" class="s10-yes" onclick="Smart10.yaDicho()">Ya lo he dicho: destapar</button>
+          </div>`;
+        } else if (isOpen) {
+          // Ya lo ha dicho: se ve la respuesta y el grupo decide si acertó
           slot.innerHTML = head + `
           <div class="s10-reveal"><small>Debajo de la tapa pone</small><strong>${answerText}</strong>${detail}</div>
           <p class="s10-ask">¿Acertó <strong>${activePlayer}</strong> lo que dijo en voz alta?</p>
@@ -4111,12 +4187,22 @@ const Smart10 = {
   selectSlot(idx) {
     window.sound.playClick();
     this.selectedSlotForGuess = idx;
+    this.dicho = false;
+    this.renderSlots();
+  },
+
+  // Pregunta abierta: ya lo ha dicho en voz alta, ahora sí se destapa
+  yaDicho() {
+    if (this.selectedSlotForGuess === null) return;
+    window.sound.playClick();
+    this.dicho = true;
     this.renderSlots();
   },
 
   cancelSelection() {
     window.sound.playClick();
     this.selectedSlotForGuess = null;
+    this.dicho = false;
     this.renderSlots();
   },
 
@@ -4129,6 +4215,7 @@ const Smart10 = {
     if (this.revealedSlots[slotIdx]) return; // evita el doble toque
     const activePlayer = this.turnOrder[this.currentTurnIdx];
     this.selectedSlotForGuess = null;
+    this.dicho = false;
     this.justRevealed = slotIdx;
 
     if (isSuccess) {
@@ -4193,7 +4280,7 @@ const Smart10 = {
   computeGains() {
     return this.turnOrder.map(p => {
       const st = this.playerStatus[p];
-      if (st.status === 'eliminated') return { player: p, pts: 0, kind: 'eliminated', why: 'eliminado por fallar 💥' };
+      if (st.status === 'eliminated') return { player: p, pts: 0, kind: 'eliminated', why: 'eliminado por fallar' };
       if (st.pot > 0) return { player: p, pts: st.pot, kind: st.status, why: st.status === 'passed' ? 'pasó y los guardó' : 'seguía en juego al acabar la tarjeta' };
       if (st.status === 'passed') return { player: p, pts: 0, kind: 'passed', why: 'pasó sin arriesgar' };
       return { player: p, pts: 0, kind: 'active', why: 'no le volvió el turno' };
@@ -4259,6 +4346,7 @@ const Smart10 = {
   restore(s) {
     Object.assign(this, s);
     this.selectedSlotForGuess = null;
+    this.dicho = false;
     this.justRevealed = null;
     if (s.phase === 'card' && this.currentCard) {
       this.showCard();
@@ -4465,8 +4553,35 @@ const BlackStories = {
   deck: [],
   currentIndex: 0,
   solutionShown: false,
+  solState: "cerrada",     // cerrada | puerta (que solo mire quien narra) | abierta
+  narrIdx: 0,              // turno de narrador dentro de la lista de jugadores
 
   idOf: s => s.title,
+
+  esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
+
+  // Quien narra esta historia: rota por la lista de jugadores (sin nombres, «quien narra»)
+  narrador() {
+    const l = (window.App && App.friends) || [];
+    return l.length ? l[this.narrIdx % l.length] : "";
+  },
+
+  renderNarra() {
+    const el = document.getElementById("bs-narra");
+    if (!el) return;
+    const n = this.narrador();
+    el.innerHTML = n
+      ? `Narra <strong>${this.esc(n)}</strong>: solo quien narra lee la solución. Los demás preguntan y solo se responde sí, no o no importa. <button type="button" class="link-btn" onclick="BlackStories.cambiarNarrador()">Cambiar</button>`
+      : `<strong>Solo quien narra lee la solución.</strong> Los demás preguntan y solo se responde sí, no o no importa.`;
+  },
+
+  cambiarNarrador() {
+    window.sound.playClick();
+    this.narrIdx++;
+    try { localStorage.setItem("bs_narrador", String(this.narrIdx)); } catch (e) {}
+    this.toggleSolution(false);
+    this.renderNarra();
+  },
 
   init() {
     this.pool = [...(window.GAMES_DATA?.blackstories || [])];
@@ -4474,6 +4589,7 @@ const BlackStories = {
     const { order, pos } = Deck.open(this.KEY, this.pool, this.idOf, "bs_current");
     this.deck = order.map(id => byId.get(id));
     this.currentIndex = pos;
+    try { this.narrIdx = Math.max(0, parseInt(localStorage.getItem("bs_narrador"), 10) || 0); } catch (e) { this.narrIdx = 0; }
     this.renderCurrentStory();
   },
 
@@ -4510,28 +4626,47 @@ const BlackStories = {
     document.getElementById("bs-difficulty").textContent = s.difficulty || "Misterio";
     document.getElementById("bs-premise").textContent = `«${s.premise}»`;
 
-    document.getElementById("bs-solution-box").style.display = "none";
-    document.getElementById("bs-solution-content").innerHTML = s.solution;
-    document.getElementById("bs-btn-reveal").textContent = "Leer la solución en secreto";
-
-    const hints = document.getElementById("bs-hints-list");
-    hints.innerHTML = "";
-    if (s.hints && s.hints.length) {
-      const ul = document.createElement("ul");
-      ul.className = "bs-hints";
-      s.hints.forEach(h => { const li = document.createElement("li"); li.textContent = h; ul.appendChild(li); });
-      hints.appendChild(ul);
-    }
+    // La solución no entra en la página hasta que quien narra pasa la puerta
+    this.solState = "cerrada";
+    this.pintarSolucion();
+    this.renderNarra();
   },
 
-  toggleSolution() {
+  // Botón «Leer la solución»: cerrada → puerta; puerta o abierta → se tapa. Con false, siempre tapa.
+  toggleSolution(force) {
     window.sound.playClick();
-    const box = document.getElementById("bs-solution-box");
-    const btn = document.getElementById("bs-btn-reveal");
-    this.solutionShown = !this.solutionShown;
-    box.style.display = this.solutionShown ? "block" : "none";
-    btn.textContent = this.solutionShown ? "Ocultar la solución" : "Leer la solución en secreto";
-    if (this.solutionShown) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const abrir = typeof force === "boolean" ? force : this.solState === "cerrada";
+    this.solState = abrir ? "puerta" : "cerrada";
+    this.pintarSolucion();
+    if (abrir) { const box = document.getElementById("bs-solution-box"); if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  },
+
+  // Quien narra confirma que es él quien mira
+  verSolucion() {
+    if (this.solState !== "puerta") return;
+    window.sound.playSecret ? window.sound.playSecret() : window.sound.playClick();
+    this.solState = "abierta";
+    this.pintarSolucion();
+  },
+
+  pintarSolucion() {
+    const s = this.deck[this.currentIndex];
+    const st = this.solState;
+    this.solutionShown = st === "abierta";
+    const n = this.narrador();
+    document.getElementById("bs-solution-box").style.display = st === "cerrada" ? "none" : "block";
+    document.getElementById("bs-sol-puerta").hidden = st !== "puerta";
+    document.getElementById("bs-sol-texto").hidden = st !== "abierta";
+    document.getElementById("bs-puerta-t").textContent = n ? `Solo ${n} puede mirar` : "Solo quien narra puede mirar";
+    document.getElementById("bs-puerta-si").textContent = n ? `Soy ${n}: enseñar` : "Soy quien narra: enseñar";
+    document.getElementById("bs-btn-reveal").textContent = st === "cerrada" ? "Leer la solución en secreto" : "Tapar la solución";
+    const content = document.getElementById("bs-solution-content");
+    const hints = document.getElementById("bs-hints-list");
+    if (st !== "abierta" || !s) { content.innerHTML = ""; hints.innerHTML = ""; return; }
+    content.innerHTML = s.solution;
+    hints.innerHTML = s.hints && s.hints.length
+      ? `<ul class="bs-hints">${s.hints.map(h => `<li>${this.esc(h)}</li>`).join("")}</ul>`
+      : "";
   },
 
   flash(cls) {
@@ -4561,6 +4696,11 @@ const BlackStories = {
   },
 
   go(i) {
+    // Historia nueva hacia delante: narra el siguiente de la lista
+    if (i > this.currentIndex) {
+      this.narrIdx++;
+      try { localStorage.setItem("bs_narrador", String(this.narrIdx)); } catch (e) {}
+    }
     this.currentIndex = i;
     this.renderCurrentStory();
     document.getElementById("bs-title").scrollIntoView({ behavior: "smooth", block: "center" });
