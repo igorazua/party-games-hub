@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v23';
+const CACHE_NAME = 'party-games-hub-v24';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -16,6 +16,20 @@ const ASSETS_TO_CACHE = [
   './assets/brand/icon-192.png',
   './assets/brand/icon-512.png',
   './assets/brand/apple-touch-icon.png',
+  // Ilustraciones de las fichas de la portada
+  './assets/juegos/spyfall.webp',
+  './assets/juegos/undercover.webp',
+  './assets/juegos/wavelength.webp',
+  './assets/juegos/timesup.webp',
+  './assets/juegos/justone.webp',
+  './assets/juegos/mostlikely.webp',
+  './assets/juegos/smart10.webp',
+  './assets/juegos/riddles.webp',
+  './assets/juegos/blackstories.webp',
+  './assets/juegos/cuatro.webp',
+  './assets/juegos/tres.webp',
+  './assets/juegos/whenidream.webp',
+  './assets/juegos/logic.webp',
   './tablero.js',
   './app.js',
   './manifest.json',

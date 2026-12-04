@@ -1404,3 +1404,84 @@ body[data-game] .card::before { background: var(--orange); height: 3px; opacity:
 .hub-resume p { margin: 0; font-size: 0.9rem; line-height: 1.35; }
 .hub-resume .btn { width: auto; min-height: 44px; padding: 8px 16px; flex: none; }
 .resume-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+/* =========================================================
+   PORTADA EN GRABADO: fichas con ilustración
+   Papel crema y tinta negra, solo en la portada (body sin data-game).
+   Las ilustraciones llevan este mismo papel horneado (assets/juegos/*.webp),
+   así el borde de la imagen se funde con la ficha.
+   Los juegos siguen en azul y naranja por ahora.
+   ========================================================= */
+:root {
+  --paper: #fbf0db;
+  --paper-deep: #f1e4c7;
+  --print: #1c1917;
+  --print-soft: #44403c;
+}
+body:not([data-game]) { background-color: var(--paper-deep); }
+body:not([data-game]) header.app-header {
+  background: rgba(241, 228, 199, 0.94);
+  border-bottom: 2px solid var(--print);
+}
+
+/* Fichas */
+#view-hub .game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#view-hub .game-item {
+  flex-direction: column; align-items: stretch; gap: 0; padding: 0;
+  background: var(--paper);
+  border: 2px solid var(--print);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--print);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+#view-hub .game-item::after,
+#view-hub .game-icon-box { display: none; }
+#view-hub .game-item:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--print); border-color: var(--print); }
+#view-hub .game-cover {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+  border-bottom: 2px solid var(--print);
+}
+#view-hub .game-info { padding: 10px 12px 12px; }
+#view-hub .game-title {
+  font-family: var(--font-display); font-weight: 400; font-size: 1.12rem; line-height: 1.1;
+  letter-spacing: 0; color: var(--print); flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
+}
+#view-hub .game-desc { color: var(--print-soft); font-size: 0.84rem; }
+#view-hub .game-badges { gap: 5px; }
+#view-hub .badge {
+  background: transparent; color: var(--print);
+  border: 1.5px solid var(--print); padding: 3px 8px;
+}
+#view-hub .badge.hot { background: var(--orange); font-size: 0.6rem; padding: 2px 7px; }
+
+/* Móvil: dos columnas, título y jugadores; la descripción a partir de 560 px */
+@media (max-width: 559px) {
+  #view-hub .game-desc { display: none; }
+  #view-hub .game-badges .badge:nth-child(n + 2) { display: none; }
+  #view-hub .game-title .badge.hot { display: none; }
+}
+@media (min-width: 720px) {
+  #view-hub .game-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  #view-hub .game-item { padding: 0; }
+  #view-hub .game-title { font-size: 1.3rem; }
+}
+@media (hover: hover) {
+  #view-hub .game-item:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--print); border-color: var(--print); }
+}
+
+/* Resto de la portada con el mismo papel y tinta */
+#view-hub .card {
+  background: var(--paper); border: 2px solid var(--print);
+  box-shadow: 3px 3px 0 var(--print); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#view-hub .card::before { content: none; }
+#view-hub .hub-chip {
+  background: var(--paper); color: var(--print);
+  border: 2px solid var(--print); box-shadow: none;
+}
+#view-hub .hub-chip.on { background: var(--print); color: var(--paper); box-shadow: none; }
+#view-hub .btn-primary { background: var(--print); color: var(--paper); box-shadow: none; }
+#view-hub .btn-secondary { background: transparent; color: var(--print); border: 2px solid var(--print); box-shadow: none; }
+#view-hub .hub-filter-hint, #view-hub .hub-foot { color: var(--print-soft); }
+#view-hub .hub-foot a { color: var(--print); }
