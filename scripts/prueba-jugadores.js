@@ -184,7 +184,18 @@ App.addFriendName("Nuevo");
 ok(App.roster.includes("Nuevo") && App.friends.includes("Nuevo"), "añadir a alguien en plena partida lo mete también en la partida");
 App.removeFriend(App.roster.indexOf("Luis"));
 ok(!App.roster.includes("Luis") && !App.friends.includes("Luis"), "quitar del grupo no deja huérfanos");
+App.currentGame = "justone";
+App.alCambiarJugadores();
+ok(App.seleccion("justone").includes("Nuevo") && !App.seleccion("justone").includes("Luis"), "los cambios en plena partida se guardan en su selección");
 App.salirPartida();
+App.usarSeleccion("justone");
+ok(App.friends.includes("Nuevo") && !App.friends.includes("Luis"), "retomar usa los jugadores como quedaron");
+App.salirPartida();
+App.currentGame = null;
+// Quitar del grupo a quien jugaba: no vuelve como invitado
+App.guardarSel("spyfall", ["Igor", "Anita", "Nuevo"]);
+App.removeFriend(App.roster.indexOf("Nuevo"));
+ok(!Jugadores.quienConstruir("spyfall").items.some(i => i.n === "Nuevo") && !Jugadores.quienConstruir("justone").items.some(i => i.n === "Nuevo"), "quitar del grupo lo borra también de las selecciones recordadas");
 
 // ---------- 6. Sin grupo: nombres directamente ----------
 nuevoMundo();

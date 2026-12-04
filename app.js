@@ -339,10 +339,24 @@ const App = {
     }
   },
 
+  // Quita un nombre de la última selección de cada juego (si no, volvería como «Invitado»)
+  olvidarEnSelecciones(nombre) {
+    try {
+      const claves = [];
+      for (let i = 0; i < localStorage.length; i++) claves.push(localStorage.key(i));
+      claves.forEach(k => {
+        if (!k || !k.startsWith("party_hub_sel_")) return;
+        const l = this.readJSON(k, null);
+        if (Array.isArray(l) && l.includes(nombre)) this.writeJSON(k, l.filter(n => n !== nombre));
+      });
+    } catch (e) {}
+  },
+
   // Quita a alguien del grupo (idx es su posición en el grupo); si estaba jugando, también de la partida
   removeFriend(idx) {
     if (this.roster.length > 2) {
       const [nombre] = this.roster.splice(idx, 1);
+      this.olvidarEnSelecciones(nombre);
       if (this.enPartida) {
         if (this.friends.length > 2) this.friends = this.friends.filter(f => f !== nombre);
       } else this.friends = this.roster.slice();
@@ -427,6 +441,8 @@ const App = {
 
   // Avisa al juego abierto de que la lista de jugadores ha cambiado
   alCambiarJugadores() {
+    // Los jugadores de la partida se guardan al cambiar, para que retomarla use los mismos
+    if (this.enPartida && this.currentGame) this.guardarSel(this.currentGame, this.friends);
     const G = this.currentGame && this.game(this.currentGame);
     if (G && G.alCambiarJugadores) { try { G.alCambiarJugadores(); } catch (e) {} }
     this.persist();
@@ -823,11 +839,12 @@ const App = {
     if (!silent) window.sound.playClick();
     const mm = document.getElementById("modal-minimo");
     if (mm) mm.classList.remove("active");
-    if (window.Jugadores) Jugadores.cerrarQuien();
+
     // Volver desde dentro de la app: deshacer la entrada del juego en el historial
     if (!fromHistory && history.state && history.state.game) { this._skipPop = true; history.back(); }
     this.persist();
     VerRoles.cerrar(true);
+    if (window.Jugadores) Jugadores.cerrarQuien(); // después de guardar: una partida sin empezar no se guarda
     this.stopTimers();
     this.currentGame = null;
     this.salirPartida();
