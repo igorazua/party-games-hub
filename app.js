@@ -506,10 +506,10 @@ const App = {
         title: "Reglas: Just One (Solo Uno)",
         body: `<p><strong>Objetivo:</strong> Cooperativo: conseguir el máximo aciertos posible de 13 cartas.</p>
                <ul>
-                 <li>Un jugador cierra los ojos (el que adivina).</li>
-                 <li>Los otros amigos ven la palabra secreta y escriben <strong>una única palabra de pista</strong> en secreto.</li>
-                 <li>¡Regla de oro! Si dos amigos escriben la misma palabra (o raíz), se anulan y se borran.</li>
-                 <li>El adivinador abre los ojos y con las pistas supervivientes tiene un solo intento.</li>
+                 <li>Uno adivina y no mira la pantalla.</li>
+                 <li>El móvil pasa de mano: cada uno ve la palabra y escribe <strong>una sola palabra de pista</strong>, sin ver las de los demás.</li>
+                 <li>Las pistas iguales (también en plural o con otra tilde) se anulan solas. Entre todos podéis anular otras que no valgan.</li>
+                 <li>El que adivina ve solo las pistas que quedan y tiene un intento. Pasar pierde la carta; fallar pierde esa y la siguiente.</li>
                </ul>`
       },
       mostlikely: {
@@ -2281,26 +2281,44 @@ const TimesUp = {
 // 5. JUST ONE (SOLO UNO)
 // ==========================================
 const JustOne = {
+  // Todo en un móvil que pasa de mano. Fases:
+  // inicio → puerta (adivina X, que no mire) → por cada pista: pasar (puerta) y escribir (secreto)
+  // → revisar (todos menos el que adivina) → dar (puerta) → adivinar → solucion
   score: 0,
-  targetWord: "",
   guesserIndex: 0,
   played: 0,
+  fase: "inicio",
+  ronda: null, // { palabra, adivina, dan: [nombres], pistas: {nombre: texto}, turno, anuladas: {nombre: motivo}, resultado }
 
   get RONDAS() { return Number(Ajustes.get("justone", "rondas")) || 0; },
+  esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); },
+  // Para comparar pistas: sin mayúsculas, acentos, signos ni plural
+  raiz(s) {
+    let t = String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zñ0-9]/g, "");
+    if (t.length > 4 && t.endsWith("es")) t = t.slice(0, -2);
+    else if (t.length > 3 && t.endsWith("s")) t = t.slice(0, -1);
+    return t;
+  },
 
   alCambiarAjustes(key) {
-    if (key === "rondas") this.updateScoreDisplay();
-    if (key === "timer" && document.getElementById("justone-validate").style.display === "block")
-      Reloj.opcional(this, "justone", document.getElementById("justone-reloj"), "Lo que no esté escrito ya no cuenta");
+    if (key === "rondas") this.pintar();
+    if (key === "timer" && this.fase === "adivinar") this.relojAdivinar();
   },
+  alCambiarJugadores() { if (this.fase === "inicio") this.pintar(); },
 
   init() {
     if (this.reloj) this.reloj.parar();
-    document.getElementById("justone-start").style.display = "block";
-    document.getElementById("justone-secret").style.display = "none";
-    document.getElementById("justone-validate").style.display = "none";
-    document.getElementById("justone-reveal").style.display = "none";
-    this.updateScoreDisplay();
+    this.fase = "inicio";
+    this.ronda = null;
+    this.pintar();
+  },
+
+  ir(fase) {
+    this.fase = fase;
+    if (this.reloj && fase !== "adivinar") this.reloj.parar();
+    window.sound.playClick();
+    this.pintar();
+    App.persist();
   },
 
   resetScore() {
@@ -2309,126 +2327,98 @@ const JustOne = {
     this.guesserIndex = 0;
     this.played = 0;
     Saved.clear("justone");
-    this.updateScoreDisplay();
+    this.pintar();
   },
 
-  updateScoreDisplay() {
-    const r = this.RONDAS;
-    document.getElementById("justone-score").textContent = r ? `${this.score} / ${r}` : String(this.score);
-    document.getElementById("justone-score-label").textContent = r
-      ? `Puntos · carta ${Math.min(this.played + 1, r)} de ${r}` : `Puntos · ${this.played} ${this.played === 1 ? "carta jugada" : "cartas jugadas"}`;
-  },
+  siguienteAdivina() { const f = App.friends; return f.length ? f[this.guesserIndex % f.length] : ""; },
 
   newRound() {
-    window.sound.playClick();
-    this.targetWord = Memo.pick("justone", GAMES_DATA.justone.words, w => w);
-    const guesser = App.friends[this.guesserIndex % App.friends.length];
+    const f = App.friends;
+    if (f.length < 3) return Dialogo.aviso({ titulo: "Faltan jugadores", texto: "Just One se juega con 3 o más: uno adivina y al menos dos dan pistas.", arte: false });
+    const i = this.guesserIndex % f.length;
+    const adivina = f[i];
+    // Las pistas se dan en el orden de la mesa, empezando por quien está a la izquierda del que adivina
+    const dan = [...f.slice(i + 1), ...f.slice(0, i)];
     this.guesserIndex++;
-
-    document.getElementById("justone-start").style.display = "none";
-    document.getElementById("justone-secret").style.display = "block";
-
-    document.getElementById("justone-guesser-name").textContent = `${guesser} cierra los ojos o se aleja`;
-    document.getElementById("justone-target-word").textContent = this.targetWord;
+    this.ronda = { palabra: Memo.pick("justone", GAMES_DATA.justone.words, w => w), adivina, dan, pistas: {}, turno: 0, anuladas: {}, resultado: null };
+    this.ir("puerta");
   },
 
-  openClueValidator() {
-    window.sound.playClick();
-    document.getElementById("justone-secret").style.display = "none";
-    document.getElementById("justone-validate").style.display = "block";
-
-    const container = document.getElementById("justone-inputs-container");
-    container.innerHTML = "";
-    // Generar inputs para los demás amigos
-    const guesser = App.friends[(this.guesserIndex - 1) % App.friends.length];
-    const clueGivers = App.friends.filter(p => p !== guesser);
-
-    clueGivers.forEach(friend => {
-      const row = document.createElement("div");
-      row.className = "clue-wrap";
-      row.innerHTML = `
-        <label class="clue-row"><span class="clue-name">${friend}</span>
-        <input type="text" class="justone-clue-input" placeholder="Una sola palabra" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
-      `;
-      container.appendChild(row);
-    });
-    // Intro pasa a la siguiente pista; en la última, valida
-    const inputs = [...container.querySelectorAll("input")];
-    inputs.forEach((inp, i) => inp.addEventListener("keydown", e => {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
-      if (inputs[i + 1]) inputs[i + 1].focus(); else this.processClues();
-    }));
-    if (inputs[0] && window.matchMedia("(hover: hover)").matches) inputs[0].focus();
-    Reloj.opcional(this, "justone", document.getElementById("justone-reloj"), "Lo que no esté escrito ya no cuenta");
+  // --- Pistas, una persona cada vez ---
+  empezarPistas() { this.ronda.turno = 0; this.ir("pasar"); },
+  verPalabra() { window.sound.playSecret(); if (navigator.vibrate) navigator.vibrate(40); this.ir("escribir"); },
+  guardarPista(e) {
+    if (e) e.preventDefault();
+    const r = this.ronda;
+    const input = document.getElementById("jo-pista");
+    const v = (input ? input.value : "").trim().replace(/\s+/g, " ");
+    const quien = r.dan[r.turno];
+    if (!v) return Dialogo.aviso({ titulo: "Falta tu pista", texto: "Escribe una palabra. Si no se te ocurre ninguna, toca «No se me ocurre».", arte: false });
+    if (v.includes(" ")) return Dialogo.aviso({ titulo: "Solo una palabra", texto: "La pista tiene que ser una sola palabra, sin espacios.", arte: false });
+    if (this.raiz(v) === this.raiz(r.palabra)) return Dialogo.aviso({ titulo: "Esa es la palabra", texto: "No vale poner la palabra secreta. Busca otra.", arte: false });
+    r.pistas[quien] = v;
+    this.siguientePista();
   },
-
-  processClues() {
-    window.sound.playClick();
-    const inputs = document.querySelectorAll(".justone-clue-input");
-    const rawClues = [];
-    inputs.forEach(inp => {
-      const v = inp.value.trim();
-      if (v) rawClues.push(v);
+  sinPista() { const r = this.ronda; r.pistas[r.dan[r.turno]] = ""; this.siguientePista(); },
+  siguientePista() {
+    const r = this.ronda;
+    r.turno++;
+    if (r.turno < r.dan.length) return this.ir("pasar");
+    this.marcarRepetidas();
+    this.ir("revisar");
+  },
+  marcarRepetidas() {
+    const r = this.ronda, cuenta = {};
+    r.anuladas = {};
+    r.dan.forEach(n => { const p = r.pistas[n]; if (p) cuenta[this.raiz(p)] = (cuenta[this.raiz(p)] || 0) + 1; });
+    r.dan.forEach(n => {
+      const p = r.pistas[n];
+      if (!p) r.anuladas[n] = "sin pista";
+      else if (cuenta[this.raiz(p)] > 1) r.anuladas[n] = "repetida";
     });
+  },
+  // En la revisión, los que dan pistas pueden anular a mano (misma familia, traducción…) o recuperar
+  alternar(i) {
+    const r = this.ronda, n = r.dan[i];
+    if (!r.pistas[n]) return;
+    if (r.anuladas[n]) delete r.anuladas[n]; else r.anuladas[n] = "anulada a mano";
+    window.sound.playTick();
+    this.pintar();
+    App.persist();
+  },
+  validas() { const r = this.ronda; return r.dan.filter(n => r.pistas[n] && !r.anuladas[n]).map(n => r.pistas[n]); },
 
-    if (rawClues.length === 0) {
-      Dialogo.aviso({ titulo: "Falta una pista", texto: "Escribe al menos una pista antes de seguir.", arte: false });
-      return;
-    }
+  // --- Adivinar ---
+  verPistas() { this.ir("adivinar"); this.relojAdivinar(); },
+  relojAdivinar() {
+    this._relojFin = () => Dialogo.nota({ titulo: "Se acabó el tiempo", texto: "Di tu respuesta ya o pasa", sello: "!" });
+    Reloj.opcional(this, "justone", document.getElementById("jo-reloj"), "Di tu respuesta ya o pasa");
+  },
+  resolver(res) {
+    const r = this.ronda;
     if (this.reloj) this.reloj.parar();
-
-    // Normalizar para detectar duplicados (minúsculas y sin acentos)
-    const normalize = str => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const counts = {};
-    rawClues.forEach(clue => {
-      const norm = normalize(clue);
-      counts[norm] = (counts[norm] || 0) + 1;
-    });
-
-    const validClues = [];
-    const cancelledClues = [];
-
-    rawClues.forEach(clue => {
-      const norm = normalize(clue);
-      if (counts[norm] > 1) {
-        if (!cancelledClues.includes(clue.toUpperCase())) cancelledClues.push(clue.toUpperCase());
-      } else {
-        validClues.push(clue.toUpperCase());
-      }
-    });
-
-    document.getElementById("justone-validate").style.display = "none";
-    document.getElementById("justone-reveal").style.display = "block";
-
-    const validContainer = document.getElementById("justone-valid-clues");
-    validContainer.innerHTML = validClues.length > 0 
-      ? validClues.map(c => `<span class="clue-chip">${c}</span>`).join('')
-      : `<span class="clue-none">Todas las pistas coincidían: no queda ninguna.</span>`;
-
-    const cancelEl = document.getElementById("justone-cancelled-clues");
-    cancelEl.innerHTML = cancelledClues.length > 0
-      ? `Anuladas por repetirse: <s>${cancelledClues.join(", ")}</s>`
-      : "Ninguna pista repetida.";
-  },
-
-  async endRound(success) {
-    if (success) {
-      window.sound.playCorrect();
-      this.score++;
-      this.updateScoreDisplay();
-      await Dialogo.aviso({ sello: { texto: "Punto", tono: "ok" }, titulo: "¡Acertado!", texto: `La palabra era «${this.targetWord}».`, boton: "Siguiente palabra" });
-    } else {
+    r.resultado = res;
+    const total = this.RONDAS;
+    if (res === "acierto") { this.score++; this.played++; window.sound.playCorrect(); }
+    else if (res === "pasa") { this.played++; window.sound.playClick(); }
+    else {
+      // Regla del juego: un fallo pierde esta carta y la siguiente del mazo
+      this.played += total ? Math.min(2, total - this.played) : 1;
       window.sound.playBuzzer();
-      await Dialogo.aviso({ sello: { texto: "Fallo", tono: "bad" }, titulo: "Esta vez no", texto: `La palabra era «${this.targetWord}».`, boton: "Siguiente palabra" });
     }
-    this.played++;
-    const r = this.RONDAS;
-    if (r && this.played >= r) return this.finPartida(r);
+    this.fase = "solucion";
+    this.pintar();
+    App.persist();
+  },
+  siguiente() {
+    const total = this.RONDAS;
+    if (total && this.played >= total) return this.finPartida(total);
     this.init();
+    window.sound.playClick();
+    App.persist();
   },
 
-  // Fin de las cartas de la partida: nota según la tabla del juego original (sobre 13)
+  // Fin de las cartas: nota según la tabla del juego original
   async finPartida(r) {
     const s = this.score, p = s / r;
     const nota = p >= 1 ? "¡Perfecto! ¿Lo intentáis otra vez?"
@@ -2446,13 +2436,208 @@ const JustOne = {
     this.init();
   },
 
-  // Se guarda el marcador y a quién le toca; la palabra secreta no
-  snapshot() {
-    if (!this.score && !this.guesserIndex) return null;
-    return { score: this.score, guesserIndex: this.guesserIndex, played: this.played };
+  // ---------- Pintar ----------
+  pintar() {
+    const main = document.getElementById("jo-main");
+    if (!main) return;
+    const view = document.getElementById("view-justone");
+    view.dataset.fase = this.fase;
+    // Lo secreto solo existe en la pantalla mientras toca verlo
+    main.innerHTML = this["html_" + this.fase] ? this["html_" + this.fase]() : "";
+    this.pintarMesa();
+    main.classList.remove("jo-entra"); void main.offsetWidth; main.classList.add("jo-entra");
+    const foco = main.querySelector("[data-foco]");
+    if (foco && (this.fase === "escribir" || window.matchMedia("(hover: hover)").matches)) foco.focus();
   },
-  restore(s) { this.played = 0; Object.assign(this, s); this.init(); },
-  fresh() { this.score = 0; this.guesserIndex = 0; this.played = 0; }
+
+  pintarMesa() {
+    const total = this.RONDAS;
+    document.getElementById("jo-score").textContent = total ? `${this.score} / ${total}` : String(this.score);
+    document.getElementById("jo-carta").textContent = total
+      ? `Carta ${Math.min(this.played + (this.fase === "solucion" ? 0 : 1), total)} de ${total}`
+      : `${this.played} ${this.played === 1 ? "carta jugada" : "cartas jugadas"}`;
+    const barra = document.getElementById("jo-barra");
+    barra.style.width = total ? `${Math.min(100, this.played / total * 100)}%` : "0";
+    const r = this.ronda;
+    const lista = document.getElementById("jo-jugadores");
+    const nombres = r ? [r.adivina, ...r.dan] : (() => {
+      const f = App.friends, i = f.length ? this.guesserIndex % f.length : 0;
+      return [...f.slice(i), ...f.slice(0, i)];
+    })();
+    lista.innerHTML = nombres.map((n, k) => {
+      let estado = "", cls = "";
+      if (k === 0) { estado = r ? "Adivina" : "Adivina la próxima"; cls = "adivina"; }
+      else if (r) {
+        const j = r.dan.indexOf(n);
+        if (j < r.turno || ["revisar", "dar", "adivinar", "solucion"].includes(this.fase)) { estado = "Pista lista"; cls = "lista"; }
+        else if (j === r.turno && (this.fase === "pasar" || this.fase === "escribir")) { estado = "Escribiendo"; cls = "ahora"; }
+        else estado = "Espera";
+      }
+      return `<li class="jo-j ${cls}"><span class="jo-ini" aria-hidden="true">${this.esc((n[0] || "?").toUpperCase())}</span>
+        <span class="jo-n">${this.esc(n)}</span>${estado ? `<span class="jo-e">${estado}</span>` : ""}</li>`;
+    }).join("");
+  },
+
+  puerta({ kicker, titulo, texto, boton, accion, aviso }) {
+    return `<div class="jo-puerta">
+      ${aviso ? `<span class="jo-aviso"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>${aviso}</span>` : ""}
+      <p class="stage-kicker">${kicker}</p>
+      <h2 class="jo-gran">${titulo}</h2>
+      ${texto ? `<p class="jo-texto">${texto}</p>` : ""}
+      <button class="btn btn-primary jo-btn" data-foco onclick="${accion}">${boton}</button>
+    </div>`;
+  },
+
+  html_inicio() {
+    const prox = this.siguienteAdivina();
+    return `<div class="jo-intro">
+      <p class="stage-kicker">Just One · cooperativo</p>
+      <h2 class="jo-gran">Todos ayudáis, pero sin repetir</h2>
+      <ol class="jo-pasos">
+        <li><strong>Uno adivina</strong> y no mira la pantalla.</li>
+        <li><strong>El móvil pasa de mano:</strong> cada uno ve la palabra y escribe una pista de una sola palabra, sin ver las de los demás.</li>
+        <li><strong>Las pistas repetidas se anulan solas.</strong> Las demás se le enseñan al que adivina, que tiene un intento.</li>
+      </ol>
+      <div class="jo-acciones">
+        <button class="btn btn-primary jo-btn" data-foco onclick="JustOne.newRound()">${prox ? `Nueva carta · adivina ${this.esc(prox)}` : "Nueva carta"}</button>
+        ${this.played || this.score ? `<button class="btn btn-secondary" onclick="JustOne.resetScore()">Empezar de cero</button>` : ""}
+      </div>
+    </div>`;
+  },
+
+  html_puerta() {
+    const r = this.ronda;
+    return this.puerta({
+      aviso: `${this.esc(r.adivina)} no mira`, kicker: "Nueva carta",
+      titulo: `Adivina ${this.esc(r.adivina)}`,
+      texto: `${this.esc(r.adivina)}, date la vuelta o tápate los ojos hasta que te avisen. Los demás vais a escribir las pistas de uno en uno.`,
+      boton: `${this.esc(r.adivina)} ya no mira`, accion: "JustOne.empezarPistas()"
+    });
+  },
+
+  html_pasar() {
+    const r = this.ronda, n = r.dan[r.turno];
+    return this.puerta({
+      aviso: `${this.esc(r.adivina)} no mira`, kicker: `Pista ${r.turno + 1} de ${r.dan.length}`,
+      titulo: `Móvil para ${this.esc(n)}`,
+      texto: r.turno ? "Pásale el móvil sin enseñar la pantalla. Las pistas anteriores están tapadas." : "Pásale el móvil. Solo tú verás la palabra.",
+      boton: `Soy ${this.esc(n)}: ver la palabra`, accion: "JustOne.verPalabra()"
+    });
+  },
+
+  html_escribir() {
+    const r = this.ronda, n = r.dan[r.turno];
+    return `<form class="jo-escribir" onsubmit="JustOne.guardarPista(event)" autocomplete="off">
+      <p class="stage-kicker">${this.esc(n)} · pista ${r.turno + 1} de ${r.dan.length}</p>
+      <div class="jo-palabra"><span class="jo-palabra-l">La palabra es</span><strong>${this.esc(r.palabra)}</strong></div>
+      <label class="jo-campo"><span>Tu pista, una sola palabra</span>
+        <input id="jo-pista" type="text" maxlength="24" data-foco autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Escribe aquí"></label>
+      <p class="jo-nota">Si alguien escribe lo mismo, se anulan las dos. Busca algo que solo se le ocurra a ti.</p>
+      <div class="jo-acciones">
+        <button type="submit" class="btn btn-primary jo-btn">Guardar y tapar</button>
+        <button type="button" class="btn btn-secondary" onclick="JustOne.sinPista()">No se me ocurre</button>
+      </div>
+    </form>`;
+  },
+
+  html_revisar() {
+    const r = this.ronda;
+    const n = this.validas().length;
+    return `<div class="jo-revisar">
+      <span class="jo-aviso"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>${this.esc(r.adivina)} sigue sin mirar</span>
+      <p class="stage-kicker">Revisad las pistas entre todos</p>
+      <h2 class="jo-gran jo-gran--s">La palabra era <em>${this.esc(r.palabra)}</em></h2>
+      <p class="jo-texto">Las repetidas ya están tachadas. Tocad una pista para anularla si no vale (misma familia, traducción, mal escrita a propósito) o para recuperarla.</p>
+      <ul class="jo-pistas jo-pistas--revisar">
+        ${r.dan.map((q, i) => {
+          const p = r.pistas[q], mot = r.anuladas[q];
+          return `<li><button type="button" class="jo-pista ${mot ? "anulada" : ""}" ${p ? "" : "disabled"} onclick="JustOne.alternar(${i})" aria-pressed="${!!mot}">
+            <span class="jo-pista-t">${p ? this.esc(p) : "—"}</span>
+            <span class="jo-pista-q">${this.esc(q)}${mot ? ` · ${mot}` : ""}</span></button></li>`;
+        }).join("")}
+      </ul>
+      <div class="jo-acciones">
+        <button class="btn btn-primary jo-btn" data-foco onclick="JustOne.ir('dar')">Tapar y dárselo a ${this.esc(r.adivina)}</button>
+      </div>
+      <p class="jo-nota">${n ? `${this.esc(r.adivina)} verá ${n} pista${n === 1 ? "" : "s"}.` : `No queda ninguna pista: ${this.esc(r.adivina)} tendrá que pasar o arriesgar a ciegas.`}</p>
+    </div>`;
+  },
+
+  // Al retomar la revisión: primero la puerta, que la pantalla enseña la palabra
+  html_volver() {
+    const r = this.ronda;
+    return this.puerta({
+      aviso: `${this.esc(r.adivina)} no mira`, kicker: "Partida retomada",
+      titulo: "Revisad las pistas", texto: `Ibais a revisar las pistas. ${this.esc(r.adivina)}, no mires la pantalla.`,
+      boton: `${this.esc(r.adivina)} no mira`, accion: "JustOne.ir('revisar')"
+    });
+  },
+
+  html_dar() {
+    const r = this.ronda;
+    return this.puerta({
+      kicker: "Ya puede mirar", titulo: `Dadle el móvil a ${this.esc(r.adivina)}`,
+      texto: "Verá solo las pistas que valen. Tiene un intento: si no lo tiene claro, mejor pasar.",
+      boton: `Soy ${this.esc(r.adivina)}: ver mis pistas`, accion: "JustOne.verPistas()"
+    });
+  },
+
+  html_adivinar() {
+    const r = this.ronda, v = this.validas(), anul = r.dan.length - v.length;
+    return `<div class="jo-adivinar">
+      <p class="stage-kicker">${this.esc(r.adivina)}, tus pistas</p>
+      <ul class="jo-pistas jo-pistas--grandes">
+        ${v.length ? v.map((p, i) => `<li class="jo-carta" style="--i:${i}">${this.esc(p)}</li>`).join("") : `<li class="jo-vacio">No ha sobrevivido ninguna pista</li>`}
+      </ul>
+      <p class="jo-nota">${anul ? `${anul} pista${anul === 1 ? "" : "s"} anulada${anul === 1 ? "" : "s"}: las verás al final.` : "No se ha anulado ninguna pista."}</p>
+      <div id="jo-reloj" hidden></div>
+      <p class="jo-texto">Di tu respuesta en voz alta. Los demás marcan:</p>
+      <div class="jo-resolver">
+        <button class="btn answer-no" onclick="JustOne.resolver('fallo')">Falló</button>
+        <button class="btn btn-secondary" onclick="JustOne.resolver('pasa')">Pasa</button>
+        <button class="btn answer-yes" onclick="JustOne.resolver('acierto')">¡Acertó!</button>
+      </div>
+      <p class="jo-nota">Pasar pierde solo esta carta. Fallar pierde esta y la siguiente.</p>
+    </div>`;
+  },
+
+  html_solucion() {
+    const r = this.ronda, res = r.resultado;
+    const sello = res === "acierto" ? ["Punto", "ok"] : res === "pasa" ? ["Pasa", "ink"] : ["Fallo", "bad"];
+    const total = this.RONDAS, fin = total && this.played >= total;
+    const extra = res === "fallo" && total ? " Se pierde también la siguiente carta." : "";
+    return `<div class="jo-solucion">
+      <span class="stamp stamp--${sello[1]} jo-sello">${sello[0]}</span>
+      <p class="stage-kicker">La palabra era</p>
+      <h2 class="jo-gran jo-gran--palabra">${this.esc(r.palabra)}</h2>
+      <p class="jo-texto">${res === "acierto" ? `¡${this.esc(r.adivina)} lo ha clavado!` : res === "pasa" ? `${this.esc(r.adivina)} ha pasado.` : `${this.esc(r.adivina)} no lo ha acertado.`}${extra}</p>
+      <ul class="jo-pistas jo-pistas--final">
+        ${r.dan.map(q => { const p = r.pistas[q], mot = r.anuladas[q];
+          return `<li class="${mot ? "anulada" : ""}"><span class="jo-pista-t">${p ? this.esc(p) : "—"}</span><span class="jo-pista-q">${this.esc(q)}${mot ? ` · ${mot}` : ""}</span></li>`; }).join("")}
+      </ul>
+      <div class="jo-acciones">
+        <button class="btn btn-primary jo-btn" data-foco onclick="JustOne.siguiente()">${fin ? "Ver el resultado final" : `Siguiente carta · adivina ${this.esc(this.siguienteAdivina())}`}</button>
+      </div>
+    </div>`;
+  },
+
+  // Partida a medias: se guarda todo y al volver se cae siempre en una puerta, nunca en un secreto
+  snapshot() {
+    if (!this.score && !this.played && !this.ronda) return null;
+    return { score: this.score, guesserIndex: this.guesserIndex, played: this.played, fase: this.fase, ronda: this.ronda };
+  },
+  restore(s) {
+    this.score = s.score || 0; this.guesserIndex = s.guesserIndex || 0; this.played = s.played || 0;
+    this.ronda = s.ronda || null;
+    let f = s.fase || "inicio";
+    if (!this.ronda) f = "inicio";
+    else if (f === "escribir") f = "pasar";
+    else if (f === "adivinar") f = "dar";
+    else if (f === "revisar") f = "volver";
+    this.fase = f;
+    this.pintar();
+  },
+  fresh() { this.score = 0; this.guesserIndex = 0; this.played = 0; this.ronda = null; this.fase = "inicio"; }
 };
 
 // ==========================================

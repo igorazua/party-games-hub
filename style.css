@@ -2547,3 +2547,142 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .wave-play .wave-step { font-size: 1.05rem; }
   .wave-feed-list { max-height: 210px; }
 }
+
+/* ---- Barra de desplazamiento propia: tinta sobre papel, en toda la app ---- */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: var(--paper-deep); border-left: 2px solid var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper-deep); border-radius: 10px; min-height: 48px; }
+::-webkit-scrollbar-thumb:hover { background: var(--orange-ink); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: var(--paper-deep); }
+/* Cajas con scroll dentro: barra fina y sin borde */
+.modal-content ::-webkit-scrollbar, .wave-feed-list::-webkit-scrollbar, .jo-jugadores::-webkit-scrollbar { width: 8px; height: 8px; }
+.modal-content ::-webkit-scrollbar-track, .wave-feed-list::-webkit-scrollbar-track, .jo-jugadores::-webkit-scrollbar-track { background: transparent; border: 0; }
+.modal-content ::-webkit-scrollbar-thumb, .wave-feed-list::-webkit-scrollbar-thumb, .jo-jugadores::-webkit-scrollbar-thumb { border: 0; border-radius: 8px; background: rgba(28, 25, 23, 0.45); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper-deep); } }
+
+/* =========================================================
+   Just One: móvil que pasa de mano. Una fase por pantalla.
+   Móvil: marcador y jugadores en una tira arriba. Ordenador: mesa a la izquierda y la acción en grande.
+   ========================================================= */
+#view-justone .stage-card.jo > * + * { margin-top: 0; }
+#view-justone .card.jo { display: grid; gap: 16px; padding: 16px; }
+.jo-mesa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding-bottom: 14px; border-bottom: 2px dashed var(--line); }
+.jo-marcador { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: baseline; }
+.jo-marcador-l { grid-column: 1 / -1; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.jo-marcador strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.jo-marcador-c { font-size: 0.78rem; color: var(--print-soft); white-space: nowrap; }
+.jo-progreso { grid-column: 1 / -1; height: 6px; margin-top: 6px; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--paper); }
+.jo-progreso span { display: block; height: 100%; width: 0; background: var(--orange); transition: width 0.4s ease; }
+.jo-jugadores { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; }
+.jo-j { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 0.82rem; }
+.jo-ini { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-deep); border: 1.5px solid var(--ink); font-weight: 800; font-size: 0.75rem; }
+.jo-n { font-weight: 700; }
+.jo-e { display: none; }
+.jo-j.adivina { background: var(--blue); color: var(--paper); }
+.jo-j.adivina .jo-ini { background: var(--paper); color: var(--ink); }
+.jo-j.ahora { background: var(--orange); }
+.jo-j.lista .jo-ini { background: var(--accent-emerald); color: var(--paper); }
+
+.jo-main { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.jo-main.jo-entra > * { animation: joEntra 0.28s ease-out both; }
+@keyframes joEntra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.jo-main > * { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.jo-main .stage-kicker { margin: 0; }
+.jo-gran { margin: 0; font-family: var(--font-display); font-size: clamp(1.7rem, 7vw, 2.3rem); font-weight: 800; line-height: 1.08; text-wrap: balance; }
+.jo-gran--s { font-size: clamp(1.3rem, 5vw, 1.7rem); }
+.jo-gran em { font-style: normal; color: var(--orange-ink); }
+.jo-gran--palabra { font-size: clamp(2.2rem, 10vw, 3.4rem); letter-spacing: 0.01em; }
+.jo-texto { margin: 0; max-width: 44ch; color: var(--print-soft); line-height: 1.45; }
+.jo-nota { margin: 0; max-width: 46ch; font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
+.jo-acciones { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; }
+.jo-btn { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.jo-aviso { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.jo-aviso .ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+/* Puertas: todo el peso en «quién tiene el móvil» */
+.jo-puerta { padding: 18px 0; min-height: 300px; justify-content: center; }
+
+/* Inicio */
+.jo-pasos { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 520px; text-align: left; }
+.jo-pasos li { counter-increment: p; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; line-height: 1.4; color: var(--print-soft); }
+.jo-pasos li::before { content: counter(p); width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; font-family: var(--font-display); font-weight: 800; color: var(--ink); background: var(--paper); }
+.jo-pasos strong { color: var(--ink); }
+
+/* Escribir la pista (secreto) */
+.jo-escribir { width: 100%; }
+.jo-palabra { width: 100%; max-width: 460px; display: grid; gap: 4px; padding: 20px 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--paper-deep); box-shadow: 4px 4px 0 var(--ink); }
+.jo-palabra-l { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.jo-palabra strong { font-family: var(--font-display); font-size: clamp(2rem, 9vw, 3rem); line-height: 1.05; color: var(--blue); text-transform: uppercase; overflow-wrap: anywhere; }
+.jo-campo { width: 100%; max-width: 460px; display: grid; gap: 6px; text-align: left; font-weight: 700; font-size: 0.9rem; }
+.jo-campo input { width: 100%; min-height: 56px; font-size: 1.25rem; font-weight: 700; text-align: center; }
+
+/* Pistas */
+.jo-pistas { list-style: none; margin: 0; padding: 0; width: 100%; }
+.jo-pistas--revisar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-width: 640px; }
+.jo-pista { width: 100%; min-height: 64px; display: grid; gap: 2px; place-content: center; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; font: inherit; color: var(--ink); transition: transform .12s ease, box-shadow .12s ease; }
+.jo-pista:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.jo-pista:disabled { cursor: default; opacity: 0.6; }
+.jo-pista-t { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.jo-pista-q { font-size: 0.75rem; color: var(--text-muted); }
+.jo-pista.anulada { background: var(--paper-deep); box-shadow: none; border-style: dashed; }
+.jo-pista.anulada .jo-pista-t, .jo-pistas--final .anulada .jo-pista-t { text-decoration: line-through 3px var(--orange-ink); color: var(--text-muted); }
+
+/* Lo que ve el que adivina: cartas grandes */
+.jo-pistas--grandes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 760px; }
+.jo-carta { min-width: 120px; padding: 18px 20px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); font-family: var(--font-display); font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; text-transform: uppercase; animation: joCarta 0.4s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i) * 90ms); }
+.jo-carta:nth-child(odd) { transform: rotate(-1.5deg); } .jo-carta:nth-child(even) { transform: rotate(1.2deg); }
+@keyframes joCarta { from { opacity: 0; translate: 0 16px; scale: 0.9; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.jo-vacio { font-weight: 700; color: var(--orange-ink); }
+.jo-resolver { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; width: 100%; max-width: 520px; }
+.jo-resolver .btn { min-height: 56px; font-size: 1.05rem; }
+.jo-main #jo-reloj { width: 100%; max-width: 420px; margin: 0; }
+
+/* Solución */
+.jo-sello { font-size: 1.6rem; }
+.jo-pistas--final { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 640px; }
+.jo-pistas--final li { display: grid; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); }
+.jo-pistas--final .anulada { border-style: dashed; background: var(--paper-deep); }
+
+@media (prefers-reduced-motion: reduce) { .jo-main.jo-entra > *, .jo-carta { animation: none; } }
+
+/* Ordenador: la pantalla es la mesa */
+@media (min-width: 1000px) {
+  #view-justone .card.jo { grid-template-columns: 280px minmax(0, 1fr); gap: 0; padding: 0; min-height: calc(100dvh - 300px); overflow: hidden; }
+  .jo-mesa { grid-template-columns: 1fr; align-content: start; gap: 22px; padding: 28px 24px; border-bottom: 0; border-right: 2px solid var(--ink); background: var(--paper-deep); }
+  .jo-marcador strong { font-size: 3.2rem; }
+  .jo-marcador-c { font-size: 0.9rem; }
+  .jo-jugadores { flex-direction: column; overflow: visible; gap: 8px; }
+  .jo-j { border-radius: 12px; padding: 8px 12px 8px 8px; font-size: 1rem; }
+  .jo-ini { width: 34px; height: 34px; font-size: 0.95rem; }
+  .jo-e { display: block; margin-left: auto; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+  .jo-main { padding: 40px 56px; }
+  .jo-main > * { gap: 20px; }
+  .jo-gran { font-size: clamp(2.4rem, 3.4vw, 3.6rem); }
+  .jo-gran--s { font-size: 2rem; }
+  .jo-gran--palabra { font-size: clamp(3.4rem, 5vw, 5.2rem); }
+  .jo-texto { font-size: 1.15rem; }
+  .jo-nota { font-size: 0.95rem; }
+  .jo-acciones { flex-direction: row; justify-content: center; max-width: 640px; }
+  .jo-acciones .btn { width: auto; flex: 1 1 0; }
+  .jo-btn { min-height: 60px; font-size: 1.15rem; }
+  .jo-intro .jo-pasos { max-width: 640px; gap: 14px; }
+  .jo-pasos li { font-size: 1.1rem; grid-template-columns: 38px 1fr; }
+  .jo-pasos li::before { width: 38px; height: 38px; }
+  .jo-palabra { max-width: 620px; padding: 30px 24px; }
+  .jo-palabra strong { font-size: clamp(3rem, 4.6vw, 4.6rem); }
+  .jo-campo { max-width: 620px; font-size: 1rem; }
+  .jo-campo input { min-height: 68px; font-size: 1.6rem; }
+  .jo-pistas--revisar { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); max-width: 820px; gap: 14px; }
+  .jo-pista { min-height: 84px; }
+  .jo-pista-t { font-size: 1.5rem; }
+  .jo-pistas--grandes { gap: 20px; max-width: 1000px; }
+  .jo-carta { font-size: clamp(2rem, 2.8vw, 3rem); padding: 26px 32px; min-width: 180px; }
+  .jo-resolver { max-width: 680px; }
+  .jo-resolver .btn { min-height: 64px; font-size: 1.2rem; }
+  .jo-pistas--final { max-width: 820px; }
+  .jo-pistas--final li { padding: 10px 16px; }
+  .jo-pistas--final .jo-pista-t { font-size: 1.3rem; }
+  .jo-puerta { min-height: 420px; }
+  .jo-aviso { font-size: 0.95rem; padding: 8px 18px; }
+}

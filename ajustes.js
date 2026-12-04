@@ -36,7 +36,7 @@
     ],
     justone: [
       { key: "rondas", label: "Cartas por partida", options: [opt(10, "10"), opt(13, "13 · la clásica"), opt(0, "Sin límite")], def: 13 },
-      TIMER("Reloj para escribir las pistas", [[60, "1 min"], [90, "1 min 30"], [120, "2 min"]])
+      TIMER("Reloj para adivinar", [[30, "30 s"], [60, "1 min"], [90, "1 min 30"]])
     ],
     mostlikely: [
       { key: "cuenta", label: "Cuenta atrás antes de señalar", options: [opt(3, "3 s"), opt(5, "5 s")], def: 3 }
@@ -89,6 +89,7 @@
     ],
     justone: [
       "Escribe pistas originales: si coinciden dos, se anulan las dos.",
+      "Pasa el móvil sin enseñar la pantalla: las pistas de los demás quedan tapadas.",
       "Evita las pistas obvias que pondría todo el mundo; mejor algo que solo el adivinador entendería.",
       "Nada de traducciones, faltas de ortografía a propósito ni palabras de la misma familia."
     ],
