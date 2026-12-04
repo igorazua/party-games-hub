@@ -1983,3 +1983,31 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .logic-q { font-family: var(--font-display); }
 .logic-result-actions { display: grid; gap: 10px; margin-top: 16px; }
 @media (min-width: 1000px) { .logic-q { font-size: 1.6rem; } }
+
+/* ---------- Tableros en grabado: 4 en raya y 3 en raya ---------- */
+.tab-title { font-family: var(--font-display); font-weight: 800; }
+.tab-player { background: var(--paper); border: 2px solid var(--line); border-radius: 12px; }
+.tab-player.turn { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: none; }
+.tab-points { font-family: var(--font-display); }
+.tab-dot, .c4-disc { border: 2px solid var(--ink); box-shadow: none; }
+.tab-dot.p1, .c4-disc.p1 { background: var(--blue); }
+.tab-dot.p2, .c4-disc.p2 { background: var(--orange); }
+.tab-status { font-family: var(--font-display); }
+.c4-board { background: var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--orange); }
+.c4-cell { background: var(--paper-deep); box-shadow: inset 0 3px 0 rgba(28, 25, 23, 0.35); }
+.c4-col:not(:disabled):active { background: rgba(251, 240, 219, 0.15); }
+@keyframes winglow { from { box-shadow: 0 0 0 3px var(--paper); } to { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--accent-emerald); } }
+.t3-cell { background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); font-family: var(--font-display); }
+.t3-cell:not(:disabled):active { background: var(--paper-deep); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.t3-cell.win { background: color-mix(in srgb, var(--accent-emerald) 15%, var(--paper)); border-color: var(--accent-emerald); box-shadow: 3px 3px 0 var(--accent-emerald); }
+.t3-mark.p2 { color: var(--orange-ink); }
+@media (min-width: 1000px) {
+  .c4-board { width: min(100%, 600px, calc((100dvh - 240px) * 7 / 6)); }
+  .t3-board { width: min(100%, 480px, calc(100dvh - 280px)); }
+}
+
+/* Ilustración de ganadores en las pantallas de resultado */
+.result-art { display: block; width: min(100%, 360px); height: auto; margin: 4px auto 6px; mix-blend-mode: multiply; animation: mlIn 0.4s ease-out; }
+.s10-card > .result-art { margin-top: 14px; }
+@media (min-width: 1000px) { .result-art { width: min(100%, 440px); } }
+@media (prefers-reduced-motion: reduce) { .result-art { animation: none; } }

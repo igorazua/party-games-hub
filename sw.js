@@ -1,10 +1,11 @@
-const CACHE_NAME = 'party-games-hub-v33';
+const CACHE_NAME = 'party-games-hub-v34';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
   './sound.js',
   './dialogo.js',
+  './assets/ilustraciones/ganadores.webp',
   './data.js',
   './logic.js',
   './gastos.js',

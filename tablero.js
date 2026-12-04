@@ -94,7 +94,7 @@ const Cuatro = {
   },
 
   names() {
-    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : { 1: "Rojo", 2: "Amarillo" };
+    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : { 1: "Azul", 2: "Naranja" };
   },
 
   start() {
