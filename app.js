@@ -1014,6 +1014,8 @@ const Undercover = {
 
   init() {
     this.phase = "setup";
+    const names = App.friends || [];
+    document.getElementById("undercover-players").textContent = `Jugáis ${names.length}: ${names.join(", ")}.`;
     document.getElementById("undercover-setup").style.display = "block";
     document.getElementById("undercover-reveal").style.display = "none";
     document.getElementById("undercover-play").style.display = "none";
@@ -1022,7 +1024,7 @@ const Undercover = {
 
   startReveal() {
     window.sound.playClick();
-    const includeMrWhite = document.getElementById("undercover-mrwhite").value === "yes";
+    const includeMrWhite = (document.querySelector('input[name="undercover-mrwhite"]:checked') || {}).value !== "no";
     this.pair = Memo.pick("undercover", GAMES_DATA.undercover.pairs, pr => pr.civ + "|" + pr.und);
 
     // Decidir al azar si la palabra A o B es de los civiles
@@ -1048,6 +1050,9 @@ const Undercover = {
       }
     });
 
+    // Orden de palabras: Mr. White nunca empieza (como en el juego original)
+    this.order = App.shuffle([...this.players]);
+    while (this.order.length > 1 && this.roles[this.order[0]].type === "mrwhite") this.order.push(this.order.shift());
     this.currentIndex = 0;
     this.showPlayerReveal();
   },
@@ -1059,10 +1064,10 @@ const Undercover = {
     document.getElementById("undercover-reveal").style.display = "block";
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("undercover-player-turn").textContent = `Pasa el móvil a ${playerName}`;
+    document.getElementById("undercover-player-turn").textContent = `Turno de ${playerName}`;
 
     const cardBox = document.getElementById("undercover-card-box");
-    cardBox.className = "secret-card-container";
+    cardBox.className = "secret-card-container dossier";
     document.getElementById("undercover-hidden-state").style.display = "block";
     document.getElementById("undercover-shown-state").style.display = "none";
     document.getElementById("undercover-next-btn").style.display = "none";
@@ -1086,25 +1091,23 @@ const Undercover = {
       shownState.style.display = "block";
 
       if (data.type === "mrwhite") {
-        cardBox.className = "secret-card-container spy-revealed";
+        cardBox.className = "secret-card-container dossier spy-revealed";
         content.innerHTML = `
-          <div class="big-emoji">👤</div>
-          <h2 style="color:var(--accent-red); font-size:1.5rem; font-weight:800; margin-bottom:6px;">¡ERES MR. WHITE!</h2>
-          <p style="font-size:0.9rem; color:#b91c1c;">No tienes ninguna palabra.<br>Escucha con atención a los demás y hazte pasar por un civil.</p>
+          <span class="stamp stamp--bad dossier-stamp">Mr. White</span>
+          <span class="dossier-text">No tienes palabra. Escucha a los demás y hazte pasar por civil. Si te pillan, podrás adivinar la palabra.</span>
         `;
       } else {
-        cardBox.className = "secret-card-container revealed";
+        cardBox.className = "secret-card-container dossier revealed";
         content.innerHTML = `
-          <div class="big-emoji">💬</div>
-          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Tu palabra secreta:</div>
-          <h2 style="color:var(--accent-pink); font-size:2rem; font-weight:800; margin:10px 0;">${data.word}</h2>
-          <p style="font-size:0.8rem; color:var(--text-muted);">Di una palabra relacionada cuando sea tu turno.</p>
+          <span class="dossier-label">Tu palabra</span>
+          <span class="dossier-place">${data.word}</span>
+          <span class="dossier-text">Cuando te toque, di otra palabra que tenga que ver, sin delatarla.</span>
         `;
       }
       nextBtn.style.display = "block";
     } else {
       window.sound.playClick();
-      cardBox.className = "secret-card-container";
+      cardBox.className = "secret-card-container dossier";
       hiddenState.style.display = "block";
       shownState.style.display = "none";
     }
@@ -1128,7 +1131,8 @@ const Undercover = {
 
     // Orden de turno
     const orderEl = document.getElementById("undercover-turn-order");
-    orderEl.textContent = this.players.join(" ➔ ");
+    const order = (this.order || this.players).filter(p => this.activePlayers.includes(p));
+    orderEl.innerHTML = order.map(p => `<li>${p}</li>`).join("");
 
     this.renderEliminationButtons();
   },
@@ -1138,12 +1142,17 @@ const Undercover = {
     list.innerHTML = "";
     this.activePlayers.forEach(p => {
       const btn = document.createElement("button");
-      btn.className = "btn btn-secondary";
-      btn.style.justifyContent = "space-between";
-      btn.innerHTML = `<span>👤 ${p}</span> <span style="font-size:0.8rem; color:var(--accent-red);">Votar para eliminar ✗</span>`;
-      btn.onclick = () => this.eliminatePlayer(p);
+      btn.className = "vote-btn";
+      btn.innerHTML = `<span class="vote-name">${p}</span><span class="vote-cta">Echar</span>`;
+      btn.onclick = () => this.askEliminate(p);
       list.appendChild(btn);
     });
+  },
+
+  async askEliminate(name) {
+    window.sound.playClick();
+    const ok = await Dialogo.confirmar({ titulo: `¿Echar a ${name}?`, texto: "Hacedlo solo cuando el grupo haya votado.", si: "Echar", peligro: true, arte: false });
+    if (ok) this.eliminatePlayer(name);
   },
 
   async eliminatePlayer(name) {
@@ -1164,21 +1173,32 @@ const Undercover = {
       boton: "Seguir"
     });
 
+    // Mr. White pillado: tiene una oportunidad de adivinar la palabra de los civiles
+    if (roleData.type === "mrwhite") {
+      const civ = Object.values(this.roles).find(r => r.type === "civilian");
+      const guessed = await Dialogo.confirmar({
+        titulo: "Última oportunidad de Mr. White",
+        texto: `Que diga en voz alta la palabra de los civiles. Era «${civ ? civ.word : "?"}». ¿La ha acertado?`,
+        si: "Sí, acertó", no: "No", arte: false
+      });
+      if (guessed) return this.endGame("¡Gana Mr. White!", `Ha adivinado la palabra sin saberla: «${civ.word}».`, "bad");
+    }
+
     // Comprobar condiciones de victoria
     const remainingUndercover = this.activePlayers.some(p => this.roles[p].type === "undercover");
     const remainingMrWhite = this.activePlayers.some(p => this.roles[p].type === "mrwhite");
     const remainingCivilians = this.activePlayers.filter(p => this.roles[p].type === "civilian").length;
 
     if (!remainingUndercover && !remainingMrWhite) {
-      this.endGame("¡LOS CIVILES GANAN!", "Todos los impostores han sido descubiertos y linchados.");
+      this.endGame("¡Ganan los civiles!", "Habéis descubierto a todos los impostores.", "ok");
     } else if (remainingCivilians <= (remainingUndercover ? 1 : 0) + (remainingMrWhite ? 1 : 0)) {
-      this.endGame("¡LOS IMPOSTORES GANAN!", "Los impostores han igualado o superado a los civiles.");
+      this.endGame("¡Ganan los impostores!", "Ya hay tantos impostores como civiles.", "bad");
     } else {
-      this.renderEliminationButtons();
+      this.startPlayPhase();
     }
   },
 
-  endGame(title, desc) {
+  endGame(title, desc, tone) {
     this.phase = "done";
     Saved.clear("undercover");
     window.sound.playFanfare();
@@ -1186,18 +1206,24 @@ const Undercover = {
     document.getElementById("undercover-result").style.display = "block";
 
     document.getElementById("undercover-res-title").textContent = title;
+    const label = { civilian: "Civil", undercover: "Infiltrado", mrwhite: "Mr. White" };
     document.getElementById("undercover-res-body").innerHTML = `
-      <p style="margin-bottom:12px;">${desc}</p>
-      <div style="background:rgba(15, 23, 42, 0.05); padding:12px; border-radius:12px; text-align:left;">
-        ${this.players.map(p => `<div><strong>${p}:</strong> ${this.roles[p].type.toUpperCase()} ${this.roles[p].word ? `("${this.roles[p].word}")` : ''}</div>`).join('')}
-      </div>
-    `;
+      <p class="stage-note">${desc}</p>
+      <ul class="role-list">
+        ${this.players.map(p => `<li class="${this.roles[p].type}${this.activePlayers.includes(p) ? "" : " out"}">
+          <span class="role-name">${p}</span><span class="role-type">${label[this.roles[p].type]}</span>
+          <span class="role-word">${this.roles[p].word || "sin palabra"}</span></li>`).join("")}
+      </ul>`;
+    const stampBox = document.getElementById("undercover-res-stamp");
+    stampBox.replaceChildren();
+    clearTimeout(this._stampTimer);
+    this._stampTimer = setTimeout(() => App.stamp(stampBox, tone === "ok" ? "Civiles" : "Impostores", { tone: tone || "ink" }), 700);
   },
 
   snapshot() {
     if (this.phase !== "reveal" && this.phase !== "play") return null;
     return { phase: this.phase, players: this.players, roles: this.roles, pair: this.pair,
-             activePlayers: this.activePlayers, currentIndex: this.currentIndex };
+             activePlayers: this.activePlayers, currentIndex: this.currentIndex, order: this.order };
   },
 
   restore(s) {
@@ -1601,7 +1627,7 @@ const TimesUp = {
 
   startGame() {
     window.sound.playClick();
-    const deckSize = parseInt(document.getElementById("timesup-deck-size").value) || 30;
+    const deckSize = parseInt((document.querySelector('input[name="timesup-deck-size"]:checked') || {}).value) || 30;
     // Primero palabras que no han salido en este móvil
     this.fullDeck = Memo.order("timesup", GAMES_DATA.timesup.deck, w => w).slice(0, deckSize);
     this.fullDeck.forEach(w => Memo.mark("timesup", w));
@@ -1619,15 +1645,14 @@ const TimesUp = {
     document.getElementById("timesup-play").style.display = "block";
 
     const roundNames = {
-      1: "RONDA 1: DESCRIPCIÓN LIBRE",
-      2: "RONDA 2: UNA SOLA PALABRA",
-      3: "RONDA 3: SOLO MÍMICA"
+      1: "Ronda 1 · Describir",
+      2: "Ronda 2 · Una palabra",
+      3: "Ronda 3 · Mímica"
     };
     document.getElementById("timesup-round-badge").textContent = roundNames[this.round];
     const teamBadge = document.getElementById("timesup-active-team");
-    teamBadge.textContent = this.activeTeam === "blue" ? "EQUIPO AZUL" : "EQUIPO ROJO";
-    teamBadge.style.background = this.activeTeam === "blue" ? "#2b4c7e" : "#dc2626";
-    teamBadge.style.color = "white";
+    teamBadge.textContent = this.activeTeam === "blue" ? "Equipo azul" : "Equipo rojo";
+    teamBadge.className = "tag team-" + this.activeTeam;
 
     this.timerSeconds = 45;
     this.updateTimerDisplay();
@@ -1814,13 +1839,21 @@ const JustOne = {
 
     clueGivers.forEach(friend => {
       const row = document.createElement("div");
-      row.className = "input-row";
+      row.className = "clue-wrap";
       row.innerHTML = `
-        <span style="min-width:70px; font-weight:700; font-size:0.85rem; display:flex; align-items:center;">${friend}:</span>
-        <input type="text" class="justone-clue-input" placeholder="Una sola palabra">
+        <label class="clue-row"><span class="clue-name">${friend}</span>
+        <input type="text" class="justone-clue-input" placeholder="Una sola palabra" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
       `;
       container.appendChild(row);
     });
+    // Intro pasa a la siguiente pista; en la última, valida
+    const inputs = [...container.querySelectorAll("input")];
+    inputs.forEach((inp, i) => inp.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (inputs[i + 1]) inputs[i + 1].focus(); else this.processClues();
+    }));
+    if (inputs[0] && window.matchMedia("(hover: hover)").matches) inputs[0].focus();
   },
 
   processClues() {
@@ -1862,13 +1895,13 @@ const JustOne = {
 
     const validContainer = document.getElementById("justone-valid-clues");
     validContainer.innerHTML = validClues.length > 0 
-      ? validClues.map(c => `<span class="badge" style="background:var(--accent-emerald); font-size:1.1rem; padding:8px 16px;">${c}</span>`).join('')
-      : `<span style="color:var(--accent-red); font-weight:700;">¡Todas las pistas han sido anuladas por coincidir!</span>`;
+      ? validClues.map(c => `<span class="clue-chip">${c}</span>`).join('')
+      : `<span class="clue-none">Todas las pistas coincidían: no queda ninguna.</span>`;
 
     const cancelEl = document.getElementById("justone-cancelled-clues");
     cancelEl.innerHTML = cancelledClues.length > 0
-      ? `Pistas anuladas por repetirse: <strike>${cancelledClues.join(", ")}</strike>`
-      : "¡Ninguna pista anulada!";
+      ? `Anuladas por repetirse: <s>${cancelledClues.join(", ")}</s>`
+      : "Ninguna pista repetida.";
   },
 
   async endRound(success) {
@@ -1899,71 +1932,91 @@ const JustOne = {
 const MostLikely = {
   currentFilter: "all",
   availableDeck: [],
+  history: [],
   countdownInterval: null,
 
   init() {
-    this.setFilter("all");
-    this.nextCard();
+    let f = "all", cur = null;
+    try { f = localStorage.getItem("mostlikely_filter") || "all"; cur = localStorage.getItem("mostlikely_current"); } catch (e) {}
+    this.history = [];
+    this.setFilter(f, true);
+    // Se sigue por la última pregunta que salió
+    const card = cur && GAMES_DATA.mostlikely.find(c => c.text === cur);
+    if (card) this.show(card); else this.nextCard(true);
   },
 
-  setFilter(filter) {
-    window.sound.playClick();
+  setFilter(filter, quiet) {
+    if (!["all", "viaje", "amigos", "fiesta"].includes(filter)) filter = "all";
+    if (!quiet) window.sound.playClick();
     this.currentFilter = filter;
+    try { localStorage.setItem("mostlikely_filter", filter); } catch (e) {}
     ["all", "viaje", "amigos", "fiesta"].forEach(f => {
       const btn = document.getElementById(`filter-${f}`);
-      if (btn) {
-        if (f === filter) {
-          btn.style.background = "var(--primary)";
-          btn.style.color = "white";
-        } else {
-          btn.style.background = "rgba(15, 23, 42, 0.08)";
-          btn.style.color = "#44403c";
-        }
-      }
+      if (btn) { btn.classList.toggle("on", f === filter); btn.setAttribute("aria-pressed", f === filter); }
     });
-
     const all = GAMES_DATA.mostlikely;
     const pool = filter === "all" ? [...all] : all.filter(c => c.cat === filter);
     // Se sacan con pop(): las no vistas van al final
     this.availableDeck = Memo.order("mostlikely", pool, c => c.text).reverse();
+    this.renderSeen();
+    if (!quiet) this.nextCard(true);
   },
 
-  nextCard() {
-    window.sound.playClick();
-    if (this.availableDeck.length === 0) {
-      this.setFilter(this.currentFilter);
-    }
-    const card = this.availableDeck.pop();
+  renderSeen() {
+    const all = GAMES_DATA.mostlikely;
+    const pool = this.currentFilter === "all" ? all : all.filter(c => c.cat === this.currentFilter);
+    document.getElementById("mostlikely-seen").textContent =
+      `Vistas ${Memo.count("mostlikely", pool, c => c.text)} de ${pool.length} en este móvil`;
+  },
+
+  show(card) {
+    this.current = card;
     Memo.mark("mostlikely", card.text);
-    document.getElementById("mostlikely-text").textContent = card.text;
+    try { localStorage.setItem("mostlikely_current", card.text); } catch (e) {}
+    const el = document.getElementById("mostlikely-text");
+    el.textContent = card.text.replace(/^¿?quién es más probable que\s*/i, "").replace(/\?$/, "") + "?";
+    el.classList.remove("ml-in"); void el.offsetWidth; el.classList.add("ml-in");
+    document.getElementById("mostlikely-prev").disabled = this.history.length === 0;
+    this.renderSeen();
+  },
+
+  nextCard(quiet) {
+    if (!quiet) window.sound.playClick();
+    if (this.availableDeck.length === 0) this.setFilter(this.currentFilter, true);
+    if (this.current) this.history.push(this.current);
+    this.show(this.availableDeck.pop());
+  },
+
+  prevCard() {
+    if (!this.history.length) return;
+    window.sound.playClick();
+    if (this.current) this.availableDeck.push(this.current);
+    this.show(this.history.pop());
   },
 
   countdown() {
-    window.sound.playClick();
     const btn = document.getElementById("mostlikely-countdown-btn");
+    const big = document.getElementById("mostlikely-count");
     btn.disabled = true;
     let count = 3;
-    btn.textContent = `⏱️ ¡A la de ${count}...!`;
+    const paint = t => { big.textContent = t; big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop"); };
+    paint(count);
     window.sound.playTick();
-
     if (this.countdownInterval) clearInterval(this.countdownInterval);
     this.countdownInterval = setInterval(() => {
       count--;
       if (count > 0) {
-        btn.textContent = `⏱️ ¡A la de ${count}...!`;
+        paint(count);
         window.sound.playTick();
         if (navigator.vibrate) navigator.vibrate(40);
       } else {
         clearInterval(this.countdownInterval);
-        btn.textContent = "👉 ¡SEÑALAD AHORA! 👈";
+        paint("¡Ya!");
         window.sound.playStamp();
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-        setTimeout(() => {
-          btn.disabled = false;
-          btn.textContent = "⏱️ A la de 3... ¡SEÑALAD!";
-        }, 3000);
+        setTimeout(() => { big.textContent = ""; btn.disabled = false; }, 1600);
       }
-    }, 1000);
+    }, 900);
   }
 };
 

@@ -353,61 +353,54 @@
 
     <!-- VISTA 2: EL IMPOSTOR (UNDERCOVER) -->
     <section id="view-undercover" class="view">
-      <div id="undercover-setup" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 12px;">🎭 Configurar El Impostor</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Los civiles reciben una palabra. El infiltrado recibe una casi idéntica. Mr. White no recibe ninguna.
-        </p>
-        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Incluir a Mr. White (sin palabra):</label>
-        <div class="input-row">
-          <select id="undercover-mrwhite">
-            <option value="yes" selected>Sí (Recomendado para 5-6 jugadores)</option>
-            <option value="no">No (Solo Civiles vs Infiltrado)</option>
-          </select>
-        </div>
-        <button class="btn btn-accent" onclick="Undercover.startReveal()">Repartir Palabras y Pasar</button>
+      <div id="undercover-setup" class="card stage-card">
+        <p class="stage-kicker">El Impostor</p>
+        <h2 class="stage-title">Una palabra para todos, menos para uno</h2>
+        <p class="stage-note">Los civiles comparten palabra. El infiltrado tiene una casi igual y Mr. White no tiene ninguna.</p>
+        <p id="undercover-players" class="stage-note"></p>
+        <fieldset class="choice">
+          <legend>Mr. White</legend>
+          <div class="choice-chips">
+            <label><input type="radio" name="undercover-mrwhite" value="yes" checked><span>Con Mr. White</span></label>
+            <label><input type="radio" name="undercover-mrwhite" value="no"><span>Sin Mr. White</span></label>
+          </div>
+          <p class="choice-hint">Con 5 o más jugadores, Mr. White lo hace más difícil.</p>
+        </fieldset>
+        <button class="btn btn-primary" onclick="Undercover.startReveal()">Repartir las palabras</button>
       </div>
 
-      <div id="undercover-reveal" class="card" style="display:none; text-align:center;">
-        <span style="font-size:0.85rem; color:var(--accent-pink); font-weight:700; text-transform:uppercase;">Palabra Secreta</span>
-        <h3 id="undercover-player-turn" style="font-size:1.4rem; margin: 8px 0 16px;">Pasa el móvil a Igor</h3>
-
-        <div id="undercover-card-box" class="secret-card-container" onclick="Undercover.toggleCard()">
-          <div id="undercover-hidden-state">
-            <div class="big-emoji">🤐</div>
-            <p style="font-weight:700; font-size:1.1rem;">Toca para ver tu palabra</p>
-            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">No dejes que nadie la lea</p>
-          </div>
-          <div id="undercover-shown-state" style="display:none;">
-            <div id="undercover-word-content"></div>
-            <p style="font-size:0.75rem; color:var(--accent-pink); margin-top:12px;">Toca de nuevo para ocultar</p>
-          </div>
-        </div>
-
-        <button id="undercover-next-btn" class="btn btn-secondary" onclick="Undercover.nextPlayer()" style="display:none;">
-          Siguiente Jugador →
+      <div id="undercover-reveal" class="card stage-card" style="display:none;">
+        <p class="stage-kicker">Reparto secreto</p>
+        <h2 id="undercover-player-turn" class="stage-title">Turno de Igor</h2>
+        <p class="stage-note">Que solo mire esta persona.</p>
+        <button type="button" id="undercover-card-box" class="secret-card-container dossier" onclick="Undercover.toggleCard()">
+          <span id="undercover-hidden-state" class="dossier-face">
+            <span class="dossier-seal">Palabra secreta</span>
+            <span class="dossier-cta">Toca para verla</span>
+          </span>
+          <span id="undercover-shown-state" class="dossier-face" style="display:none;">
+            <span id="undercover-word-content" class="dossier-content"></span>
+            <span class="dossier-hint">Toca de nuevo para taparla</span>
+          </span>
         </button>
+        <button id="undercover-next-btn" class="btn btn-secondary" onclick="Undercover.nextPlayer()" style="display:none;">Tapada, siguiente jugador</button>
       </div>
 
-      <div id="undercover-play" class="card" style="display:none;">
-        <h3 style="font-size:1.2rem; margin-bottom:8px;">🗣️ ¡Ronda de Palabras!</h3>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
-          Por turnos, cada jugador dice <strong>una única palabra</strong> descriptiva.
-        </p>
-        <div style="background:rgba(15, 23, 42, 0.05); padding:12px; border-radius:12px; margin-bottom:14px;">
-          <div style="font-size:0.75rem; color:var(--accent-amber); font-weight:700; margin-bottom:4px;">ORDEN DE TURNO:</div>
-          <div id="undercover-turn-order" style="font-size:0.95rem; font-weight:600;"></div>
-        </div>
-        <div style="margin-top:18px;">
-          <h4 style="font-size:0.95rem; margin-bottom:8px;">Eliminar a un sospechoso:</h4>
-          <div id="undercover-elimination-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
+      <div id="undercover-play" class="card stage-card" style="display:none;">
+        <p class="stage-kicker">Ronda de palabras</p>
+        <h2 class="stage-title">Cada uno dice una sola palabra</h2>
+        <p class="stage-note">Por este orden. Luego votad a quién echar.</p>
+        <ol id="undercover-turn-order" class="turn-order"></ol>
+        <h3 class="deck-sub">Votar para echar a</h3>
+        <div id="undercover-elimination-list" class="vote-list"></div>
       </div>
 
-      <div id="undercover-result" class="card" style="display:none; text-align:center;">
-        <h2 id="undercover-res-title" style="font-size:1.5rem; margin-bottom: 12px;">Partida Terminada</h2>
-        <div id="undercover-res-body" style="margin: 16px 0; font-size:0.95rem; line-height:1.6;"></div>
-        <button class="btn btn-primary" onclick="App.openGame('undercover')">Otra Partida</button>
+      <div id="undercover-result" class="card stage-card" style="display:none;">
+        <p class="stage-kicker">Fin de la partida</p>
+        <div id="undercover-res-stamp" class="verdict-stamp"></div>
+        <h2 id="undercover-res-title" class="stage-title">Partida terminada</h2>
+        <div id="undercover-res-body"></div>
+        <button class="btn btn-primary" onclick="App.openGame('undercover')">Otra partida</button>
       </div>
     </section>
 
@@ -529,140 +522,116 @@
 
     <!-- VISTA 4: TIME'S UP! / MONIKERS -->
     <section id="view-timesup" class="view">
-      <div id="timesup-setup" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 12px;">⏱️ Time's Up! / Monikers</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          3 rondas con las mismas cartas: Palabras libres, 1 sola palabra, y Mímica. Dividíos en Equipo Azul y Equipo Rojo.
-        </p>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:14px;">
-          <div style="background:rgba(10, 132, 232, 0.2); border:1px solid #2b4c7e; padding:12px; border-radius:12px; text-align:center;">
-            <span style="font-size:0.75rem; color:#2b4c7e; font-weight:700;">EQUIPO AZUL</span>
-            <div id="timesup-score-blue" style="font-size:1.8rem; font-weight:800; color:#2b4c7e;">0</div>
-          </div>
-          <div style="background:rgba(220, 38, 38, 0.2); border:1px solid #dc2626; padding:12px; border-radius:12px; text-align:center;">
-            <span style="font-size:0.75rem; color:#b91c1c; font-weight:700;">EQUIPO ROJO</span>
-            <div id="timesup-score-red" style="font-size:1.8rem; font-weight:800; color:#b91c1c;">0</div>
-          </div>
+      <div id="timesup-setup" class="card stage-card">
+        <p class="stage-kicker">Time's Up</p>
+        <h2 class="stage-title">Tres rondas con las mismas cartas</h2>
+        <p class="stage-note">Primero describiendo libremente, luego con una sola palabra y al final solo con mímica. Dos equipos: azul y rojo.</p>
+        <div class="team-scores">
+          <div class="team-score blue"><span>Equipo azul</span><strong id="timesup-score-blue">0</strong></div>
+          <div class="team-score red"><span>Equipo rojo</span><strong id="timesup-score-red">0</strong></div>
         </div>
-
-        <div style="margin-bottom:14px;">
-          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Cartas en la partida:</label>
-          <select id="timesup-deck-size">
-            <option value="20">20 cartas (Partida rápida)</option>
-            <option value="30" selected>30 cartas (Recomendado)</option>
-            <option value="40">40 cartas (Larga)</option>
-          </select>
-        </div>
-
-        <button class="btn btn-warning" onclick="TimesUp.startGame()">Empezar Ronda 1</button>
+        <fieldset class="choice">
+          <legend>Cartas en la partida</legend>
+          <div class="choice-chips">
+            <label><input type="radio" name="timesup-deck-size" value="20"><span>20 · rápida</span></label>
+            <label><input type="radio" name="timesup-deck-size" value="30" checked><span>30</span></label>
+            <label><input type="radio" name="timesup-deck-size" value="40"><span>40 · larga</span></label>
+          </div>
+        </fieldset>
+        <button class="btn btn-primary" onclick="TimesUp.startGame()">Empezar la ronda 1</button>
       </div>
 
-      <!-- Pantalla de Turno Activo -->
-      <div id="timesup-play" class="card" style="display:none; text-align:center;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span id="timesup-round-badge" class="badge" style="background:var(--accent-amber); color:black;">RONDA 1: DESCRIPCIÓN</span>
-          <span id="timesup-active-team" class="badge">TURNO AZUL</span>
+      <div id="timesup-play" class="card stage-card tu-play" style="display:none;">
+        <div class="deck-head tu-head">
+          <span id="timesup-round-badge" class="tag tag-soft">Ronda 1</span>
+          <span id="timesup-active-team" class="tag">Equipo azul</span>
         </div>
-
-        <div class="timer-box" style="margin: 10px 0 14px; padding:12px;">
+        <div class="timer-box tu-timer">
           <div id="timesup-timer" class="timer-digits">45</div>
         </div>
-
-        <div style="min-height:120px; background:rgba(15, 23, 42, 0.12); border-radius:16px; display:flex; align-items:center; justify-content:center; padding:16px; margin-bottom:16px;">
-          <h2 id="timesup-word" style="font-size:1.8rem; font-weight:800; color:var(--text-main);">---</h2>
+        <div class="tu-word-card">
+          <h2 id="timesup-word" class="tu-word">---</h2>
         </div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          <button class="btn btn-secondary" style="background:rgba(220, 38, 38, 0.2); border-color:#b91c1c;" onclick="TimesUp.passCard()">Pasar ↩</button>
-          <button class="btn btn-success" onclick="TimesUp.correctCard()">¡Acierto! ✓</button>
+        <div class="tu-actions">
+          <button class="btn answer-no" onclick="TimesUp.passCard()">Pasar</button>
+          <button class="btn answer-yes" onclick="TimesUp.correctCard()">¡Acierto!</button>
         </div>
       </div>
 
-      <!-- Pantalla de Fin de Turno o Ronda -->
-      <div id="timesup-intermission" class="card" style="display:none; text-align:center;">
-        <h3 id="timesup-inter-title" style="font-size:1.3rem; margin-bottom:8px;">¡Tiempo Agotado!</h3>
-        <p id="timesup-inter-desc" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;">Pasa el móvil al siguiente equipo.</p>
+      <div id="timesup-intermission" class="card stage-card" style="display:none; text-align:center;">
+        <h3 id="timesup-inter-title" class="stage-title">¡Tiempo!</h3>
+        <p id="timesup-inter-desc" class="stage-note">Pasa el móvil al siguiente equipo.</p>
         <button id="timesup-inter-btn" class="btn btn-primary" onclick="TimesUp.nextTurn()">Comenzar Siguiente Turno</button>
       </div>
     </section>
 
     <!-- VISTA 5: JUST ONE -->
     <section id="view-justone" class="view">
-      <div id="justone-start" class="card">
-        <h2 style="font-size:1.3rem; margin-bottom: 8px;">🎯 Just One (Solo Uno)</h2>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom: 14px;">
-          Juego cooperativo. Uno adivina y los demás escriben una pista de una palabra. ¡Las pistas repetidas quedan anuladas!
-        </p>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(15, 23, 42, 0.05); padding:12px; border-radius:12px; margin-bottom:16px;">
-          <div>
-            <div style="font-size:0.75rem; color:var(--text-muted);">Puntuación (Meta: 13 cartas)</div>
-            <div id="justone-score" style="font-size:1.5rem; font-weight:800; color:var(--accent-emerald);">0 / 13</div>
-          </div>
-          <button class="btn btn-secondary" style="width:auto; padding:6px 12px; font-size:0.75rem;" onclick="JustOne.resetScore()">Reiniciar</button>
+      <div id="justone-start" class="card stage-card">
+        <p class="stage-kicker">Just One</p>
+        <h2 class="stage-title">Todos ayudáis, pero sin repetir</h2>
+        <p class="stage-note">Uno adivina. Los demás escriben una pista de una sola palabra; las pistas repetidas se anulan.</p>
+        <div class="score-strip">
+          <div><span>Puntos · meta 13</span><strong id="justone-score">0 / 13</strong></div>
+          <button class="btn btn-secondary" onclick="JustOne.resetScore()">Reiniciar</button>
         </div>
-
-        <button class="btn btn-success" onclick="JustOne.newRound()">Comenzar Ronda</button>
+        <button class="btn btn-primary" onclick="JustOne.newRound()">Sacar palabra</button>
       </div>
 
-      <div id="justone-secret" class="card" style="display:none; text-align:center;">
-        <span class="badge" style="background:var(--accent-amber); color:black; margin-bottom:8px;">EL QUE ADIVINA NO DEBE MIRAR</span>
-        <h3 id="justone-guesser-name" style="font-size:1.2rem; margin:6px 0 12px;">Igor cierra los ojos</h3>
-
-        <div style="background:rgba(15, 23, 42, 0.12); padding:20px; border-radius:16px; margin-bottom:16px;">
-          <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Palabra Secreta:</div>
-          <div id="justone-target-word" style="font-size:2rem; font-weight:800; color:var(--accent-emerald); letter-spacing:0.05em; margin:8px 0;">---</div>
+      <div id="justone-secret" class="card stage-card" style="display:none; text-align:center;">
+        <p class="stage-kicker">Sin mirar</p>
+        <h2 id="justone-guesser-name" class="stage-title">Igor cierra los ojos</h2>
+        <div class="dossier dossier--static">
+          <span class="dossier-label">La palabra es</span>
+          <span id="justone-target-word" class="dossier-place">---</span>
         </div>
-
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
-          Podéis decir/escribir vuestras pistas en un papel o usar el validador automático de duplicados aquí abajo:
-        </p>
-
-        <button class="btn btn-primary" onclick="JustOne.openClueValidator()">Validador Digital de Pistas →</button>
+        <p class="stage-note">Escribid cada uno vuestra pista aquí en el móvil, o en papel si lo preferís.</p>
+        <button class="btn btn-primary" onclick="JustOne.openClueValidator()">Escribir las pistas</button>
       </div>
 
-      <div id="justone-validate" class="card" style="display:none;">
-        <h3 style="font-size:1.15rem; margin-bottom:8px;">📝 Introduce las pistas de cada uno:</h3>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">El sistema tachará automáticamente las palabras repetidas o idénticas.</p>
-        <div id="justone-inputs-container" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
-        <button class="btn btn-accent" onclick="JustOne.processClues()">Eliminar Duplicados y Mostrar a quien Adivina</button>
+      <div id="justone-validate" class="card stage-card" style="display:none;">
+        <p class="stage-kicker">Pistas</p>
+        <h2 class="stage-title">Una palabra cada uno</h2>
+        <p class="stage-note">Las que coincidan se tacharán solas.</p>
+        <div id="justone-inputs-container" class="clue-inputs"></div>
+        <button class="btn btn-primary" onclick="JustOne.processClues()">Quitar repetidas y enseñar</button>
       </div>
 
-      <div id="justone-reveal" class="card" style="display:none; text-align:center;">
-        <h3 style="font-size:1.3rem; margin-bottom:8px;">👀 ¡Pistas Válidas para Adivinar!</h3>
-        <div id="justone-valid-clues" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:16px 0;"></div>
-        <div id="justone-cancelled-clues" style="font-size:0.8rem; color:var(--accent-red); margin-bottom:16px;"></div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          <button class="btn btn-secondary" onclick="JustOne.endRound(false)">Falló ✗</button>
-          <button class="btn btn-success" onclick="JustOne.endRound(true)">¡Acertó! ✓</button>
+      <div id="justone-reveal" class="card stage-card" style="display:none; text-align:center;">
+        <p class="stage-kicker">Ya puedes mirar</p>
+        <h2 class="stage-title">Tus pistas</h2>
+        <div id="justone-valid-clues" class="clue-chips"></div>
+        <p id="justone-cancelled-clues" class="clue-cancelled"></p>
+        <div class="tu-actions">
+          <button class="btn answer-no" onclick="JustOne.endRound(false)">Falló</button>
+          <button class="btn answer-yes" onclick="JustOne.endRound(true)">¡Acertó!</button>
         </div>
       </div>
     </section>
 
     <!-- VISTA 6: ¿QUIÉN ES MÁS PROBABLE QUE...? -->
     <section id="view-mostlikely" class="view">
-      <div class="card" style="text-align:center;">
-        <div style="display:flex; justify-content:center; gap:6px; margin-bottom:14px;">
-          <button class="badge" id="filter-all" onclick="MostLikely.setFilter('all')">Todos</button>
-          <button class="badge" id="filter-viaje" onclick="MostLikely.setFilter('viaje')">Viaje</button>
-          <button class="badge" id="filter-amigos" onclick="MostLikely.setFilter('amigos')">Amigos</button>
-          <button class="badge" id="filter-fiesta" onclick="MostLikely.setFilter('fiesta')">Fiesta</button>
+      <div class="card stage-card ml-card">
+        <div class="tab-chips ml-filters" role="group" aria-label="Tipo de preguntas">
+          <button class="tab-chip" id="filter-all" onclick="MostLikely.setFilter('all')">Todas</button>
+          <button class="tab-chip" id="filter-viaje" onclick="MostLikely.setFilter('viaje')">Viaje</button>
+          <button class="tab-chip" id="filter-amigos" onclick="MostLikely.setFilter('amigos')">Amigos</button>
+          <button class="tab-chip" id="filter-fiesta" onclick="MostLikely.setFilter('fiesta')">Fiesta</button>
         </div>
 
-        <div style="min-height:160px; background:rgba(15, 23, 42, 0.12); border-radius:18px; padding:20px; display:flex; align-items:center; justify-content:center; margin-bottom:20px;">
-          <p id="mostlikely-text" style="font-size:1.3rem; font-weight:700; line-height:1.4;">Toca el botón para sacar una pregunta</p>
+        <div class="ml-question">
+          <p class="stage-kicker">¿Quién es más probable que…</p>
+          <p id="mostlikely-text" class="ml-text">Toca el botón para sacar una pregunta</p>
+          <div id="mostlikely-count" class="ml-count" aria-live="assertive"></div>
         </div>
+        <p id="mostlikely-seen" class="seen-line"></p>
 
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          <button id="mostlikely-countdown-btn" class="btn btn-accent" onclick="MostLikely.countdown()">
-            ⏱️ A la de 3... ¡SEÑALAD!
-          </button>
-          <button class="btn btn-primary" onclick="MostLikely.nextCard()">
-            Siguiente Pregunta 🎲
-          </button>
-        </div>
+        <button id="mostlikely-countdown-btn" class="btn btn-accent" onclick="MostLikely.countdown()">A la de tres, ¡señalad!</button>
+        <nav class="deck-nav">
+          <button id="mostlikely-prev" class="btn btn-secondary" onclick="MostLikely.prevCard()">← Anterior</button>
+          <span></span>
+          <button class="btn btn-primary" onclick="MostLikely.nextCard()">Otra pregunta →</button>
+        </nav>
       </div>
     </section>
 
