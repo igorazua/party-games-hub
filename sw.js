@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v46';
+const CACHE_NAME = 'party-games-hub-v47';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -6,6 +6,17 @@ const ASSETS_TO_CACHE = [
   './sound.js',
   './dialogo.js',
   './ajustes.js',
+  './jugadores.js',
+  './assets/avatares/abuela.webp',
+  './assets/avatares/astronauta.webp',
+  './assets/avatares/bigote.webp',
+  './assets/avatares/cactus.webp',
+  './assets/avatares/futbolista.webp',
+  './assets/avatares/lampara.webp',
+  './assets/avatares/mago.webp',
+  './assets/avatares/pirata.webp',
+  './assets/avatares/princesa.webp',
+  './assets/avatares/salchicha.webp',
   './assets/ilustraciones/ganadores.webp',
   './assets/ilustraciones/portada.webp',
   './assets/ilustraciones/podio.webp',
