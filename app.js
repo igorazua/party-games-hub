@@ -1007,6 +1007,7 @@ const Spyfall = {
 
     // Seleccionar ubicación aleatoria
     this.location = Memo.pick("spyfall", GAMES_DATA.spyfall.locations, l => l.name);
+    this.primero = null;
 
     // Asignar jugadores
     this.players = [...App.friends];
@@ -1032,6 +1033,8 @@ const Spyfall = {
       }
     });
 
+    // El móvil se pasa en el orden de la mesa; los papeles ya se han sorteado
+    this.players = [...App.friends].filter(p => this.roles[p]);
     this.currentIndex = 0;
     this.showPlayerReveal();
   },
@@ -1043,7 +1046,7 @@ const Spyfall = {
     document.getElementById("spyfall-reveal").style.display = "block";
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("spyfall-player-turn").textContent = `Turno de ${playerName}`;
+    document.getElementById("spyfall-player-turn").textContent = `Móvil para ${playerName}`;
 
     const cardBox = document.getElementById("spyfall-card-box");
     cardBox.className = "secret-card-container dossier";
@@ -1105,6 +1108,9 @@ const Spyfall = {
 
   startPlayPhase(paused) {
     this.setPhase("play");
+    if (!this.primero || !this.players.includes(this.primero)) this.primero = this.players[Math.floor(Math.random() * this.players.length)];
+    const pri = document.getElementById("spyfall-first");
+    if (pri) pri.innerHTML = `Empieza preguntando <strong>${this.primero}</strong>`;
     document.getElementById("spyfall-reveal").style.display = "none";
     document.getElementById("spyfall-play").style.display = "block";
     if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("spyfall-reloj"), onEnd: () => this.endGame() });
@@ -1169,7 +1175,7 @@ const Spyfall = {
   snapshot() {
     if (this.phase !== "reveal" && this.phase !== "play") return null;
     return { phase: this.phase, players: this.players, roles: this.roles, location: this.location,
-             currentIndex: this.currentIndex, timerSeconds: this.phase === "play" ? this.segundosQuedan() : this.timerSeconds };
+             currentIndex: this.currentIndex, primero: this.primero, timerSeconds: this.phase === "play" ? this.segundosQuedan() : this.timerSeconds };
   },
 
   restore(s) {
@@ -1252,6 +1258,8 @@ const Undercover = {
     // Orden de palabras: Mr. White nunca empieza (como en el juego original)
     this.order = App.shuffle([...this.players]);
     while (this.order.length > 1 && this.roles[this.order[0]].type === "mrwhite") this.order.push(this.order.shift());
+    // El móvil se pasa en el orden de la mesa; los papeles ya se han sorteado
+    this.players = [...App.friends].filter(p => this.roles[p]);
     this.currentIndex = 0;
     this.showPlayerReveal();
   },
@@ -1263,7 +1271,7 @@ const Undercover = {
     document.getElementById("undercover-reveal").style.display = "block";
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("undercover-player-turn").textContent = `Turno de ${playerName}`;
+    document.getElementById("undercover-player-turn").textContent = `Móvil para ${playerName}`;
 
     const cardBox = document.getElementById("undercover-card-box");
     cardBox.className = "secret-card-container dossier";
@@ -1376,9 +1384,15 @@ const Undercover = {
     // Mr. White pillado: tiene una oportunidad de adivinar la palabra de los civiles
     if (roleData.type === "mrwhite") {
       const civ = Object.values(this.roles).find(r => r.type === "civilian");
-      const guessed = await Dialogo.confirmar({
+      // Primero la dice en voz alta; la palabra solo sale en pantalla después
+      await Dialogo.aviso({
         titulo: "Última oportunidad de Mr. White",
-        texto: `Que diga en voz alta la palabra de los civiles. Era «${civ ? civ.word : "?"}». ¿La ha acertado?`,
+        texto: `${name}, di en voz alta cuál crees que es la palabra de los civiles. Nadie le ayuda.`,
+        boton: "Ya la ha dicho", arte: false
+      });
+      const guessed = await Dialogo.confirmar({
+        titulo: `La palabra era «${civ ? civ.word : "?"}»`,
+        texto: "¿Ha dicho esa palabra?",
         si: "Sí, acertó", no: "No", arte: false
       });
       if (guessed) return this.endGame("¡Gana Mr. White!", `Ha adivinado la palabra sin saberla: «${civ.word}».`, "bad",
@@ -1980,6 +1994,7 @@ const TimesUp = {
     document.getElementById("timesup-setup").style.display = which === "setup" ? "block" : "none";
     document.getElementById("timesup-play").style.display = which === "turn" ? "block" : "none";
     document.getElementById("timesup-intermission").style.display = which === "review" ? "block" : "none";
+    document.getElementById("timesup-gate").style.display = which === "gate" ? "block" : "none";
   },
 
   // Equipos con los amigos: se reparten alternando y se pueden cambiar tocando un nombre
@@ -2028,6 +2043,7 @@ const TimesUp = {
     set("tu-marcador-setup", this.marcadorHTML(true));
     set("tu-marcador-review", this.marcadorHTML(true));
     set("tu-scores-play", this.marcadorHTML(false));
+    set("tu-marcador-gate", this.marcadorHTML(false));
   },
   updateScores() { this.renderScores(); },
 
@@ -2062,12 +2078,31 @@ const TimesUp = {
     this.startTurn();
   },
 
+  // Puerta antes de cada turno: el móvil pasa a quien describe y la carta no sale hasta que toca «Empezar»
   startTurn() {
+    this.phase = "gate";
+    const team = this.teams[this.activeTeam];
+    this.describer = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
+    this.showOnly("gate");
+    const color = this.activeTeam === "a" ? "azul" : "naranja";
+    document.getElementById("tu-gate-round").textContent = this.ROUNDS[this.round];
+    const tag = document.getElementById("tu-gate-team");
+    tag.textContent = `Turno del equipo ${color}`;
+    tag.className = "tag team-" + (this.activeTeam === "a" ? "blue" : "orange");
+    document.getElementById("tu-gate-title").textContent = `Pásale el móvil a ${this.describer || "quien describe"}`;
+    const otros = team.filter(n => n !== this.describer);
+    document.getElementById("tu-gate-text").textContent =
+      `${otros.length ? otros.join(", ") + " adivina" + (otros.length > 1 ? "n" : "") : "Su equipo adivina"}. Los demás, sin mirar la pantalla. El reloj empieza al tocar el botón.`;
+    document.getElementById("tu-gate-btn").textContent = `Soy ${this.describer || "yo"}: empezar`;
+    this.renderScores();
+    App.persist();
+  },
+
+  empezarTurno() {
+    window.sound.playClick();
     this.phase = "turn";
     this.pile = [];
     this.hits = [];
-    const team = this.teams[this.activeTeam];
-    this.describer = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
     this.teamTurn[this.activeTeam]++;
     this.showOnly("turn");
     document.getElementById("timesup-round-badge").textContent = this.ROUNDS[this.round];
@@ -2242,7 +2277,7 @@ const TimesUp = {
   advanceRound() { this.roundOver(); },
 
   snapshot() {
-    if (this.phase !== "turn" && this.phase !== "review") return null;
+    if (this.phase !== "turn" && this.phase !== "review" && this.phase !== "gate") return null;
     // A mitad de turno se guarda como si acabara: la carta en juego y las apartadas vuelven al mazo
     const deck = this.phase === "turn" ? [...this.currentDeck, ...this.pile] : this.currentDeck;
     return { v: 2, scores: this.scores, teams: this.teams, teamTurn: this.teamTurn, round: this.round,

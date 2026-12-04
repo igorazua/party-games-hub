@@ -331,6 +331,7 @@
           <!-- Ronda de preguntas -->
           <div id="spyfall-play" class="card stage-card" style="display:none;">
             <p class="stage-kicker">Ronda de preguntas</p>
+            <p id="spyfall-first" class="spy-first"></p>
             <div id="spyfall-reloj"></div>
             <button class="btn btn-secondary desktop-hide" onclick="Spyfall.showLocationsModal()">Ver los lugares</button>
             <p class="spy-tip desktop-hide">Pregunta a alguien por su nombre, por ejemplo: <em>«¿Cómo vas vestido hoy?»</em>. Quien responde pregunta al siguiente, pero no a quien le acaba de preguntar.</p>
@@ -535,6 +536,13 @@
         </div>
       </div>
 
+      <div id="timesup-gate" class="card stage-card tu-gate" style="display:none;">
+        <div class="tu-gate-tags"><span id="tu-gate-round" class="tag tag-soft">Ronda 1</span><span id="tu-gate-team" class="tag team-blue">Turno del equipo azul</span></div>
+        <h2 id="tu-gate-title" class="tu-gate-title">Pásale el móvil</h2>
+        <p id="tu-gate-text" class="tu-gate-text"></p>
+        <button id="tu-gate-btn" class="btn btn-primary tu-gate-btn" onclick="TimesUp.empezarTurno()">Empezar</button>
+        <div id="tu-marcador-gate" class="tu-mini"></div>
+      </div>
       <div id="timesup-play" class="card stage-card tu-play" style="display:none;">
         <div class="tu-main">
           <div class="deck-head tu-head">
