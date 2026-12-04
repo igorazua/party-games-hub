@@ -513,7 +513,8 @@ function renderDreamerAnnouncement() {
             <div class="secondary-actions" style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
                 ${(() => {
             const dreamerIndex = gameState.players.findIndex(p => p.id === round.dreamerId);
-            const canChange = dreamerIndex !== -1 && dreamerIndex < gameState.players.length - 1;
+            const dreamerCount = getDreamCount(round.dreamerId);
+            const canChange = dreamerIndex !== -1 && gameState.players.some((p, i) => i !== dreamerIndex && getDreamCount(p.id) <= dreamerCount);
             return canChange ? `
                         <button class="btn btn-secondary btn-small" onclick="showChangeDreamerModal()" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
                              ${t('buttons.changeDreamer')}
@@ -526,9 +527,21 @@ function renderDreamerAnnouncement() {
                 <button class="btn btn-secondary btn-small" onclick="showTipsModal('dreamer')" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
                     ${t('buttons.tips')}
                 </button>
+                ${gameState.currentRoundNumber === 1 && gameState.history.length === 0 ? `
+                    <button class="btn btn-secondary btn-small" onclick="backFromDreamerAnnouncement()" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; opacity: 0.9;">
+                        ${t('buttons.back')}
+                    </button>
+                ` : ''}
             </div>
         </div>
     `;
+}
+
+function backFromDreamerAnnouncement() {
+    gameState.currentRound = null;
+    gameState.currentRoundNumber = 0;
+    saveGame();
+    navigateTo(gameState.desdeApp ? 'config' : 'names');
 }
 
 function skipDreamerTurn() {
@@ -662,6 +675,7 @@ function renderRoleRevealScreen() {
             ${rolesListHtml(round, false)}
             <div class="btn-group">
                 <button class="btn btn-gold btn-large" onclick="safeNavigate(() => navigateTo('dreamPrep'))">¡COMENZAR RONDA!</button>
+                <button class="btn btn-secondary" onclick="navigateTo('dreamerAnnouncement')">${t('buttons.back')}</button>
                 <button class="btn btn-secondary" onclick="showTipsModal('spirits')">${t('buttons.tips')}</button>
             </div>
         </div>
@@ -702,14 +716,17 @@ function renderDreamPrepScreen() {
                 <button class="btn btn-gold" onclick="safeNavigate(startDreamPhase)">
                     ${t('buttons.startDream')}
                 </button>
+                <button class="btn btn-secondary" onclick="navigateTo('roleReveal')">
+                    ${t('buttons.back')}
+                </button>
+                <button class="btn btn-secondary" onclick="navigateTo('rolesOverview')">
+                    ${t('buttons.viewRoles')}
+                </button>
                 <button class="btn btn-secondary btn-small" onclick="showTipsModal()">
                     ${t('buttons.tips')}
                 </button>
                 <button class="btn btn-secondary btn-small" onclick="showScoreboardModal()">
                     ${t('buttons.scoreboard')}
-                </button>
-                <button class="btn btn-secondary" onclick="navigateTo('rolesOverview')">
-                    ${t('buttons.viewRoles')}
                 </button>
             </div>
         </div>
@@ -1356,6 +1373,9 @@ function renderScoringScreen() {
             <div class="btn-group mt-lg" style="width: 100%;">
                 <button class="btn btn-gold w-100" onclick="safeNavigate(confirmScores)">
                     ${t('buttons.confirmAndContinue')}
+                </button>
+                <button class="btn btn-secondary w-100" onclick="navigateTo('recall')">
+                    ${t('buttons.back')}
                 </button>
             </div>
         </div>

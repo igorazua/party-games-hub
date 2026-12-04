@@ -14,7 +14,7 @@ const window = { addEventListener() {}, matchMedia: () => ({ matches: false }), 
 const location = { hostname: "juegos.ejemplo.com", href: "" };
 const codigo = ["i18n.js", "words.js", "tips.js", "gameState.js", "timer.js", "scoring.js", "sounds.js", "screens.js", "app.js"]
   .map(f => fs.readFileSync(dir + f, "utf8")).join("\n;\n");
-const exp = `return { get gs() { return gameState; }, rolesListHtml, renderRoleRevealScreen, setPlayers, avWid, leerJugadoresDeApp, confirmConfigAndNext, renderConfigScreen, enLaApp, navigateTo: (s) => { gameState.currentScreen = s; } };`;
+const exp = `return { get gs() { return gameState; }, rolesListHtml, renderDreamerAnnouncement, renderRoleRevealScreen, renderDreamPrepScreen, renderScoringScreen, backFromDreamerAnnouncement, calculateRoundScores, setPlayers, avWid, leerJugadoresDeApp, confirmConfigAndNext, renderConfigScreen, enLaApp, navigateTo: (s) => { gameState.currentScreen = s; } };`;
 const W = new Function("localStorage", "document", "window", "location", "console", "setTimeout", "Audio", "fetch",
   codigo.replace(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);/, "") + "\n" + exp)(
   localStorage, document, window, location, { log() {}, warn() {} }, () => 0, function () { return { play() {}, load() {} }; }, () => Promise.reject());
@@ -52,7 +52,17 @@ ok(/wid-av-big/.test(appEl.innerHTML) && /avatares\/princesa\.webp/.test(appEl.i
   const otros = W.gs.players.filter(p => p.id !== r.dreamerId);
   ok(otros.every(p => h.includes(p.name)) && /assets\/roles\/(hada|duende|embaucador)\.webp/.test(h), "una sola pantalla con cada jugador y la ilustración de su papel");
   ok(!/assets\/roles\/sonador\.webp/.test(h), "en el reparto el soñador no sale en la lista");
+  ok(/navigateTo\('dreamerAnnouncement'\)/.test(h), "en ver roles hay botón para volver al anuncio del soñador");
 }
+W.renderDreamPrepScreen();
+ok(/navigateTo\('roleReveal'\)/.test(appEl.innerHTML), "en la preparación del sueño hay botón para volver a ver roles");
+W.calculateRoundScores();
+W.renderScoringScreen();
+ok(/navigateTo\('recall'\)/.test(appEl.innerHTML), "en los puntos de la ronda hay botón para volver a la narración");
+W.renderDreamerAnnouncement();
+ok(/backFromDreamerAnnouncement\(\)/.test(appEl.innerHTML), "en el anuncio del soñador de la ronda 1 se puede volver atrás");
+W.backFromDreamerAnnouncement();
+ok(W.gs.currentScreen === "config" && W.gs.currentRound === null && W.gs.currentRoundNumber === 0, "volver desde ronda 1 limpia la ronda y vuelve a config (desde app)");
 ok(W.enLaApp() === true, "dentro de la app (no en el subdominio propio)");
 
 console.log(fallos ? `\n${fallos} fallos` : "\nTodo bien");
