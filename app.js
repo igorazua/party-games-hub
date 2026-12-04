@@ -196,6 +196,7 @@ const App = {
     document.getElementById("app-subtitle").textContent = subtitle;
     document.getElementById("app-desc").textContent = "";
     document.querySelector("header.app-header").style.removeProperty("--cover");
+    delete document.body.dataset.en;
     document.querySelector(".logo-icon").innerHTML = icon === "brand" || !icon
       ? '<img src="assets/brand/symbol.svg" alt="">'
       : `<svg class="ico" aria-hidden="true"><use href="#i-${icon}"/></svg>`;
@@ -396,6 +397,53 @@ const App = {
     const G = this.currentGame && this.game(this.currentGame);
     if (G && G.alCambiarJugadores) { try { G.alCambiarJugadores(); } catch (e) {} }
     this.persist();
+    if (this.currentGame) this.comprobarMinimo(this.currentGame);
+  },
+
+  // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3 },
+  minimo(id) {
+    if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
+    return this.MINIMOS[id] || 0;
+  },
+  comprobarMinimo(id) {
+    const min = this.minimo(id), n = this.friends.length;
+    let m = document.getElementById("modal-minimo");
+    if (n >= min || id !== this.currentGame) {
+      if (m && m.classList.contains("active")) {
+        m.classList.remove("active");
+        const G = this.game(id);
+        if (G && G.init && id === this.currentGame) G.init();
+      }
+      return true;
+    }
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "modal-minimo";
+      m.className = "modal-overlay";
+      m.innerHTML = `<div class="modal-content minimo-sheet" role="dialog" aria-modal="true" aria-labelledby="minimo-title">
+        <div class="modal-body">
+          <h3 id="minimo-title" class="minimo-t"></h3>
+          <p id="minimo-txt" class="minimo-p"></p>
+          <div id="minimo-num" class="hj-num minimo-num" role="group" aria-label="Número de jugadores">
+            <button type="button" class="icon-btn" aria-label="Uno menos" onclick="App.cambiarNumero(-1)">−</button>
+            <strong id="minimo-n"></strong>
+            <button type="button" class="icon-btn" aria-label="Uno más" onclick="App.cambiarNumero(1)">+</button>
+          </div>
+          <button id="minimo-nombres" type="button" class="btn btn-primary" onclick="Ajustes.open(null)">Añadir jugadores</button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-minimo').classList.remove('active'); App.goToHub()">Elegir otro juego</button>
+        </div>
+      </div>`;
+      document.body.appendChild(m);
+    }
+    const extra = id === "wavelength" ? " por equipos (o jugad en un solo equipo desde Ajustes)" : "";
+    document.getElementById("minimo-title").textContent = `Hacen falta ${min} jugadores`;
+    document.getElementById("minimo-txt").textContent = `${this.TITLES[id] || "Este juego"} se juega con ${min} o más${extra}. Ahora sois ${n}.`;
+    document.getElementById("minimo-num").hidden = this.grupo;
+    document.getElementById("minimo-n").textContent = n;
+    document.getElementById("minimo-nombres").hidden = !this.grupo;
+    m.classList.add("active");
+    return false;
   },
 
   openFriends() {
@@ -644,6 +692,7 @@ const App = {
       const ico = cover.getAttribute("src").replace("assets/juegos/", "assets/juegos/ico/");
       document.querySelector(".logo-icon").innerHTML = `<img class="game-ico" src="${ico}" alt="">`;
     } else if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
+    document.body.dataset.en = gameId;
     const hdr = document.querySelector("header.app-header");
     hdr.style.setProperty("--cover", cover ? `url("${cover.getAttribute("src")}")` : "none");
     const desc = document.querySelector(`.game-item.${gameId} .game-desc`);
@@ -658,6 +707,7 @@ const App = {
     if (saved && resume === true) this.resumeGame(gameId, saved);
     else if (saved) { G.init(); this.askResume(gameId, saved); }
     else G.init();
+    if (!saved) this.comprobarMinimo(gameId);
   },
 
   // Baraja un array en el sitio (Fisher-Yates) y lo devuelve
@@ -671,6 +721,8 @@ const App = {
 
   goToHub(silent, fromHistory) {
     if (!silent) window.sound.playClick();
+    const mm = document.getElementById("modal-minimo");
+    if (mm) mm.classList.remove("active");
     // Volver desde dentro de la app: deshacer la entrada del juego en el historial
     if (!fromHistory && history.state && history.state.game) { this._skipPop = true; history.back(); }
     this.persist();
@@ -950,7 +1002,7 @@ const Spyfall = {
     window.sound.playClick();
     const pick = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
     const timeMin = parseInt(pick("spyfall-time")) || 6;
-    const numSpies = parseInt(pick("spyfall-spies")) || 1;
+    const numSpies = App.friends.length >= 6 ? (parseInt(pick("spyfall-spies")) || 1) : 1;
     this.timerSeconds = timeMin * 60;
 
     // Seleccionar ubicación aleatoria
@@ -1146,7 +1198,7 @@ const Undercover = {
     if (this.reloj) this.reloj.parar();
     const names = App.friends || [];
     const nInf = this.numInfiltrados();
-    const mw = Ajustes.get("undercover", "mrwhite") !== "no";
+    const mw = this.conMrWhite();
     document.getElementById("undercover-players").textContent =
       `Jugáis ${names.length}: ${names.join(", ")}. ${nInf === 2 ? "Dos infiltrados" : "Un infiltrado"}${mw ? " y Mr. White" : ""}.`;
     document.getElementById("undercover-setup").style.display = "block";
@@ -1154,6 +1206,9 @@ const Undercover = {
     document.getElementById("undercover-play").style.display = "none";
     document.getElementById("undercover-result").style.display = "none";
   },
+
+  // Mr. White solo con 5 o más: con menos, los civiles no tendrían margen
+  conMrWhite() { return Ajustes.get("undercover", "mrwhite") !== "no" && (App.friends || []).length >= 5; },
 
   // Dos infiltrados solo si se ha pedido en Ajustes y los civiles siguen siendo mayoría:
   // 6 o más sin Mr. White, 7 o más con él
@@ -1169,7 +1224,7 @@ const Undercover = {
 
   startReveal() {
     window.sound.playClick();
-    const includeMrWhite = Ajustes.get("undercover", "mrwhite") !== "no";
+    const includeMrWhite = this.conMrWhite();
     const nInf = this.numInfiltrados();
     this.pair = Memo.pick("undercover", GAMES_DATA.undercover.pairs, pr => pr.civ + "|" + pr.und);
 
@@ -1440,7 +1495,7 @@ const Wavelength = {
   alCambiarJugadores() { this.syncTeams(); if (this.phase === "start") this.renderStart(); },
 
   alCambiarAjustes(key, value) {
-    if (key === "mode") { this.mode = value; this.resetScore(true); }
+    if (key === "mode") { this.mode = value; this.resetScore(true); App.comprobarMinimo("wavelength"); }
     if (key === "win") this.renderAll();
     if (key === "timer" && this.phase === "play") this.prepararReloj();
   },
@@ -2789,8 +2844,6 @@ const Smart10 = {
 
     const gains = this.computeGains();
     gains.forEach(g => { this.scores[g.player] = (this.scores[g.player] || 0) + g.pts; });
-    const best = Math.max(0, ...gains.map(g => g.pts));
-    if (best > 0) Liga.award("smart10", gains.filter(g => g.pts === best).map(g => g.player), 1, `${best} aciertos en una tarjeta`);
 
     // ¿Alguien llega a la meta?
     let fin = "";

@@ -2443,27 +2443,27 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 /* ---- Cabecera: en el móvil, compacta; en el ordenador, grande y con la ilustración del juego ---- */
 .app-desc { display: none; }
 @media (min-width: 1000px) {
-  body[data-game] header.app-header { position: relative; min-height: 150px; align-items: center; overflow: hidden; isolation: isolate; }
-  body[data-game] header.app-header::after {
+  body[data-en] header.app-header { position: relative; min-height: 150px; align-items: center; overflow: hidden; isolation: isolate; }
+  body[data-en] header.app-header::after {
     content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: 52%;
     background: var(--cover, none) center 40% / cover no-repeat;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%);
     mask-image: linear-gradient(to right, transparent 0, #000 38%);
   }
-  body[data-game] .logo-area { gap: 18px; max-width: 54%; }
-  body[data-game] .logo-icon { width: 72px; height: 72px; }
-  body[data-game] .logo-icon img.game-ico { width: 72px; height: 72px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
-  body[data-game] .logo-text h1 { font-size: 2.3rem; line-height: 1.05; white-space: normal; }
-  body[data-game] .app-desc { display: block; margin: 6px 0 0; font-size: 1rem; line-height: 1.4; color: var(--print-soft); max-width: 46ch; }
-  body[data-game] .header-actions { align-self: flex-start; }
-  body[data-game] .header-actions .icon-btn { width: 46px; height: 46px; }
+  body[data-en] .logo-area { gap: 18px; max-width: 54%; }
+  body[data-en] .logo-icon { width: 72px; height: 72px; }
+  body[data-en] .logo-icon img.game-ico { width: 72px; height: 72px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  body[data-en] .logo-text h1 { font-size: 2.3rem; line-height: 1.05; white-space: normal; }
+  body[data-en] .app-desc { display: block; margin: 6px 0 0; font-size: 1rem; line-height: 1.4; color: var(--print-soft); max-width: 46ch; }
+  body[data-en] .header-actions { align-self: flex-start; }
+  body[data-en] .header-actions .icon-btn { width: 46px; height: 46px; }
   /* La cabecera crece: el escenario y los tableros se ajustan para no obligar a bajar */
-  body[data-game] .game-stage .stage-card { min-height: calc(100dvh - 230px); }
-  body[data-game] .c4-board { width: min(100%, 600px, calc((100dvh - 330px) * 7 / 6)); }
-  body[data-game] .t3-board { width: min(100%, 480px, calc(100dvh - 370px)); }
+  body[data-en] .game-stage .stage-card { min-height: calc(100dvh - 230px); }
+  body[data-en] .c4-board { width: min(100%, 600px, calc((100dvh - 330px) * 7 / 6)); }
+  body[data-en] .t3-board { width: min(100%, 480px, calc(100dvh - 370px)); }
 }
 @media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
-  body[data-game] header.app-header::after { animation: cabeceraEntra 0.6s ease-out both; }
+  body[data-en] header.app-header::after { animation: cabeceraEntra 0.6s ease-out both; }
 }
 @keyframes cabeceraEntra { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
@@ -2472,8 +2472,33 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .deck-pos-btn { min-height: 44px; }
 .tab-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 @media (min-width: 1000px) {
-  body[data-game] .game-stage .stage-card { min-height: calc(100dvh - 400px); }
-  body[data-game] .c4-board { width: min(100%, 600px, calc((100dvh - 430px) * 7 / 6)); }
-  body[data-game] .t3-board { width: min(100%, 480px, calc(100dvh - 470px)); }
+  body[data-en] .game-stage .stage-card { min-height: calc(100dvh - 400px); }
+  body[data-en] .c4-board { width: min(100%, 600px, calc((100dvh - 430px) * 7 / 6)); }
+  body[data-en] .t3-board { width: min(100%, 480px, calc(100dvh - 470px)); }
 }
-@media (min-width: 1000px) { body[data-game] .game-aside { max-height: calc(100dvh - 210px); } }
+@media (min-width: 1000px) { body[data-en] .game-aside { max-height: calc(100dvh - 210px); } }
+
+/* Aviso de jugadores que faltan */
+.minimo-sheet { max-width: 420px; text-align: center; }
+.minimo-sheet .modal-body { display: grid; gap: 12px; justify-items: center; }
+.minimo-t { margin: 4px 0 0; font-family: var(--font-display); font-size: 1.4rem; }
+.minimo-p { margin: 0; color: var(--print-soft); line-height: 1.45; }
+.minimo-num[hidden], #minimo-nombres[hidden] { display: none !important; }
+.minimo-sheet .btn { width: 100%; }
+
+/* Portada en el móvil: los juegos lo antes posible */
+@media (max-width: 719px) {
+  .hub-hero { margin-bottom: 10px; }
+  .hub-hero img, .hub-hero img[src] { aspect-ratio: 3 / 1 !important; object-position: center 45%; }
+  .hub-install { flex-wrap: nowrap; padding: 8px 10px; gap: 10px; margin-bottom: 10px; }
+  .hub-install-art { display: none; }
+  .hub-install p { flex: 1 1 auto; font-size: 0.82rem; line-height: 1.3; }
+  .hub-install-actions { flex: none; gap: 6px; }
+  .hub-install-actions .btn { min-height: 44px; padding: 6px 10px; font-size: 0.82rem; }
+  .hub-friends { flex-wrap: nowrap; padding: 6px 8px 6px 12px; gap: 8px; }
+  .hub-friends .hj-num .icon-btn { width: 38px; height: 38px; }
+  .hub-friends .hj-num strong { font-size: 1.25rem; }
+  .hub-friends .hj-btn { padding: 6px 10px; font-size: 0.85rem; white-space: nowrap; }
+  .hub-friends.con-nombres .avatars { display: none; }
+}
+#view-hub .hub-tile-liga.vacio { display: none; }

@@ -61,6 +61,9 @@
       const el = document.getElementById("hub-liga-lead");
       if (!el) return;
       const e = this.datos().log[0];
+      // Sin nombres y sin historial, la ficha no aporta nada: se esconde para llegar antes a los juegos
+      const tile = el.closest(".hub-tile-liga");
+      if (tile) tile.classList.toggle("vacio", !e && !App.grupo);
       el.textContent = e ? `Última: ${e.who.slice(0, 2).join(" y ")} en ${NOMBRE[e.game] || e.game}`
         : App.grupo ? "Aquí se apunta quién gana cada juego" : "Poned nombres y se apunta quién gana cada juego";
     },

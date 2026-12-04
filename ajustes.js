@@ -20,7 +20,7 @@
     ],
     undercover: [
       { key: "mrwhite", label: "Mr. White", radio: "undercover-mrwhite", options: [opt("yes", "Con Mr. White"), opt("no", "Sin Mr. White")], def: "yes" },
-      { key: "infiltrados", label: "Infiltrados", options: [opt(1, "1"), opt(2, "2")], def: 1, hint: "Con 2 infiltrados hacen falta al menos 6 jugadores, o 7 si también hay Mr. White." },
+      { key: "infiltrados", label: "Infiltrados", options: [opt(1, "1"), opt(2, "2")], def: 1, hint: "Con 2 infiltrados hacen falta al menos 6 jugadores, o 7 si también hay Mr. White. Mr. White entra a partir de 5." },
       TIMER("Reloj para cada ronda de pistas y debate", [[60, "1 min"], [90, "1 min 30"], [120, "2 min"], [180, "3 min"]])
     ],
     wavelength: [
