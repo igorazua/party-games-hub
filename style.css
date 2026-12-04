@@ -3243,3 +3243,37 @@ body[data-game="equipos"] { --game: var(--blue); --game-2: var(--orange); }
   .eq-rueda { transition: none; }
   .eq-ch, .eq-j.nuevo, .eq-orden li.nuevo, .eq-dado.rueda, .eq-moneda.gira.res-cara, .eq-moneda.gira.res-cruz { animation: none; }
 }
+
+/* =========================================================
+   Arreglos 4/12: ventana del jugador, barras de scroll, filtros y Ganadores
+   ========================================================= */
+/* Colores: diez por fila solo si caben; nunca empujan la ventana hacia un lado */
+@media (min-width: 440px) { .pf-colores { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; } }
+.pf-co { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1; }
+.modal-content { overflow-x: hidden; }
+.pf-grid, .pf-colores { min-width: 0; }
+
+/* En el ordenador las hojas salen centradas, como una ventana, no pegadas abajo */
+@media (min-width: 900px) and (hover: hover) {
+  .modal-overlay { align-items: center; padding: 24px; }
+  .modal-content { border-radius: 22px; border-bottom: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); max-height: min(88vh, 900px); padding-bottom: 24px; }
+  .modal-content::before { display: none; }
+  .jug-hoja, .perfil-sheet { max-width: 600px; }
+}
+
+/* Barra de la propia hoja (antes salía la gruesa de la página) */
+.modal-content::-webkit-scrollbar { width: 10px; height: 10px; }
+.modal-content::-webkit-scrollbar-track { background: transparent; border: 0; margin: 18px 0; }
+.modal-content::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 10px; min-height: 40px; }
+.modal-content::-webkit-scrollbar-thumb:hover { background: var(--orange-ink); }
+
+/* Filtros: bajan de línea en vez de cortarse */
+.hub-filters { flex-wrap: wrap; overflow: visible; }
+#view-hub .hub-top { grid-template-columns: 1fr !important; }
+#view-hub .hub-top .hub-filters { grid-column: auto !important; }
+
+/* Ganadores: debajo de todos los juegos */
+.hub-ganadores { margin: 18px 0 8px; }
+.hub-ganadores .hub-tile-liga { width: 100%; }
+@media (min-width: 720px) { .hub-ganadores { max-width: 560px; } }
+

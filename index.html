@@ -97,11 +97,6 @@
       </div>
 
       <div class="hub-top">
-      <button type="button" class="card hub-tile hub-tile-liga" onclick="Liga.open()">
-        <img src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
-        <span class="hub-tile-k">Ganadores</span>
-        <span class="hub-tile-v" id="hub-liga-lead">Quién gana cada juego</span>
-      </button>
       <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
         <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
         <button class="hub-chip" data-filter="grupo" onclick="App.setFilter('grupo')"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> En grupo</button>
@@ -302,6 +297,14 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="hub-ganadores">
+        <button type="button" class="card hub-tile hub-tile-liga" onclick="Liga.open()">
+          <img src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
+          <span class="hub-tile-k">Ganadores</span>
+          <span class="hub-tile-v" id="hub-liga-lead">Quién gana cada juego</span>
+        </button>
       </div>
 
       <div id="hub-install" class="toast-instalar" role="status" hidden>
