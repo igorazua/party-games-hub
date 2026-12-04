@@ -279,6 +279,15 @@
         if (App.addFriendName(inp.value)) { inp.value = ""; this.pintarJugadores(); }
         inp.focus();
       });
+      // Nombre por defecto («Jugador 3»): al tocarlo se vacía; si se deja vacío, se queda como estaba
+      m.addEventListener("focusin", e => {
+        const inp = e.target.closest("[data-renombrar]");
+        if (inp && /^Jugador \d+$/.test(inp.value)) { inp.placeholder = inp.value; inp.value = ""; }
+      });
+      m.addEventListener("focusout", e => {
+        const inp = e.target.closest("[data-renombrar]");
+        if (inp && !inp.value.trim() && inp.placeholder) inp.value = inp.placeholder;
+      });
       m.addEventListener("change", e => {
         const inp = e.target.closest("[data-renombrar]");
         if (!inp) return;

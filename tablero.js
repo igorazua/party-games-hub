@@ -36,7 +36,8 @@ const Tablero = {
     const n = this.nombres(opts, { 1: "", 2: "" });
     const J = window.Jugadores, hex = nm => nm ? J.COLORES[J.perfil(nm, this.lista()).color].hex : null;
     const c1 = hex(n.j[1]), c2 = hex(n.j[2]);
-    return { 1: c1, 2: c2 && c2 !== c1 ? c2 : null };
+    // Solo con los dos elegidos y de colores distintos: si no, los dos de siempre (nunca dos iguales)
+    return c1 && c2 && c1 !== c2 ? { 1: c1, 2: c2 } : { 1: null, 2: null };
   },
   aplicarColores(root, opts) {
     const c = this.colores(opts);

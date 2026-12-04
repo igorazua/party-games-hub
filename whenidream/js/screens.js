@@ -886,11 +886,14 @@ function renderDreamScreen() {
     updatePauseUI();
 }
 
+// Icono de «pasada» (sin emojis ni signos raros): flecha de saltar
+const SKIP_ICO = '<svg class="wid-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l7 6-7 6"/><path d="M12 6l7 6-7 6"/></svg>';
+
 /** Text for the undo button: shows which word it will bring back */
 function undoLabelText(round) {
     const last = round.log[round.log.length - 1];
     if (!last) return t('buttons.undo');
-    const icon = last.result === 'correct' ? '✓' : last.result === 'wrong' ? '✗' : '»';
+    const icon = last.result === 'correct' ? '✓' : last.result === 'wrong' ? '✗' : '(pasada)';
     return `${t('buttons.undo')}: ${icon} ${last.word}`;
 }
 
@@ -1278,7 +1281,7 @@ function renderRecallRows(round) {
             return `
                 <li class="recall2-row edit ${entry.result}">
                     <span class="recall2-word">${word}</span>
-                    <span class="recall2-opts">${opt('correct', '✓')}${opt('skip', '»')}${opt('wrong', '✗')}</span>
+                    <span class="recall2-opts">${opt('correct', '✓')}${opt('skip', SKIP_ICO)}${opt('wrong', '✗')}</span>
                 </li>`;
         }
         if (entry.result === 'correct') {
@@ -1294,7 +1297,7 @@ function renderRecallRows(round) {
             <li class="recall2-row ${entry.result} muted">
                 <span class="recall2-check"></span>
                 <span class="recall2-word">${word}</span>
-                <span class="recall2-badge ${entry.result}">${entry.result === 'wrong' ? '✗' : '»'}</span>
+                <span class="recall2-badge ${entry.result}">${entry.result === 'wrong' ? '✗' : SKIP_ICO}</span>
             </li>`;
     }).join('');
 }
