@@ -17,41 +17,47 @@ const Tablero = {
   esc: s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
 
   // Nombres de los dos jugadores: los amigos elegidos o, si no hay, los colores
+  // Por defecto, los colores; con grupo se puede poner el nombre de cada uno (opcional)
   nombres(opts, fallback) {
-    const fr = (typeof App !== "undefined" && App.friends) || [];
+    const con = typeof App !== "undefined" && App.grupo;
+    const fr = (con && App.friends) || [];
     const ok = n => n && fr.includes(n);
-    let a = ok(opts.p1) ? opts.p1 : fr[0];
-    let b = ok(opts.p2) && opts.p2 !== a ? opts.p2 : fr.find(f => f !== a);
-    // La Liga solo cuenta si habéis elegido vosotros los dos nombres
-    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b && ok(opts.p1) && ok(opts.p2)) };
+    const a = ok(opts.p1) ? opts.p1 : null;
+    const b = ok(opts.p2) && opts.p2 !== a ? opts.p2 : null;
+    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b) };
   },
 
+  // i = -1: sin nombre (el color)
   setJugador(G, storeKey, p, i) {
     const fr = App.friends || [];
-    const name = fr[i];
-    if (!name) return;
+    const name = i < 0 ? null : fr[i];
+    if (i >= 0 && !name) return;
     window.sound.playClick();
-    const n = this.nombres(G.opts, { 1: "", 2: "" });
     const otro = p === 1 ? 2 : 1;
-    if (n[otro] === name) G.opts["p" + otro] = n[p];   // si ya lo tenía el otro, se cambian
-    else G.opts["p" + otro] = n[otro];
+    if (name && G.opts["p" + otro] === name) G.opts["p" + otro] = G.opts["p" + p] || null; // si lo tenía el otro, se cambian
     G.opts["p" + p] = name;
     this.save(storeKey, G.opts);
     G.render();
   },
 
   jugadoresHtml(game, opts, labels) {
-    const fr = (typeof App !== "undefined" && App.friends) || [];
-    if (fr.length < 2) return "";
+    if (typeof App === "undefined" || !App.grupo || App.friends.length < 2) return "";
+    const fr = App.friends;
     const n = this.nombres(opts, { 1: "", 2: "" });
     const fila = p => `
-      <label class="tab-label">${labels[p]}</label>
-      <div class="tab-chips">${fr.map((f, i) =>
-        `<button class="tab-chip ${n[p] === f ? "on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${this.esc(f)}</button>`).join("")}</div>`;
-    return fila(1) + fila(2) + `<p class="tab-intro">Cada partida ganada suma 1 punto en la Liga del viaje.</p>`;
+      <span class="tab-label">${this.esc(labels[p])}</span>
+      <div class="tab-chips">
+        <button class="tab-chip ${n[p] ? "" : "on"}" onclick="${game}.setJugador(${p}, -1)">${this.esc(labels.color[p])}</button>
+        ${fr.map((f, i) => `<button class="tab-chip ${n[p] === f ? "on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${this.esc(f)}</button>`).join("")}
+      </div>`;
+    return `<details class="tab-nombres"${n.amigos ? " open" : ""}>
+      <summary>Poner vuestros nombres (opcional)</summary>
+      ${fila(1)}${fila(2)}
+      <p class="tab-intro">Con los dos nombres puestos, cada partida ganada se apunta en Ganadores.</p>
+    </details>`;
   },
 
-  // Liga: +1 al ganar con nombres de amigos; si se deshace la jugada ganadora, se quita
+  // Ganadores: se apunta al ganar con nombres; si se deshace la jugada ganadora, se quita
   premiar(gameId, G, who, quitar) {
     if (G.opts.mode !== "dos" || !window.Liga) return;
     const n = G.names();
@@ -355,7 +361,7 @@ const Cuatro = {
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Cuatro", "🔴 4 en raya",
         "Dejad caer las fichas por turnos. Gana quien junte cuatro seguidas en horizontal, vertical o diagonal.", this.opts,
-        { 1: "Fichas azules (empieza)", 2: "Fichas naranjas" });
+        { 1: "Fichas azules (empiezan)", 2: "Fichas naranjas", color: { 1: "Azul", 2: "Naranja" } });
       return;
     }
     const last = this.history.at(-1);
@@ -620,7 +626,7 @@ const Tres = {
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Tres", "♾️ 3 en raya infinito",
         "Cada uno tiene solo 3 fichas. Cuando pones la cuarta, desaparece la más antigua. Así nunca hay empate: gana quien haga tres en raya.", this.opts,
-        { 1: "Equis (empieza)", 2: "Círculo" });
+        { 1: "Equis (empieza)", 2: "Círculo", color: { 1: "Equis", 2: "Círculo" } });
       return;
     }
     const vanishing = !this.over && this.queues[this.turn].length === 3 ? this.queues[this.turn][0] : -1;

@@ -25,6 +25,7 @@
         <div class="logo-text">
           <h1 id="app-title">Modo Avión</h1>
           <span id="app-subtitle">Juegos de viaje · sin internet</span>
+          <p id="app-desc" class="app-desc"></p>
         </div>
       </div>
       <div class="header-actions">
@@ -57,27 +58,12 @@
         </div>
       </div>
       <div class="hub-top">
-      <div class="card hub-friends">
-        <div>
-          <span style="font-weight: 800; font-size: 0.95rem;">Tus amigos de viaje</span>
-          <div class="avatars" id="friends-avatars"></div>
-          <p style="font-size: 0.78rem; color: var(--text-muted);" id="friends-summary">5 amigos configurados</p>
-        </div>
-        <button id="btn-open-friends" class="btn btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.85rem;">Editar</button>
-      </div>
-
-      <div class="hub-duo">
-        <button type="button" class="card hub-tile hub-tile-pick" onclick="Elegir.open()">
-          <img src="assets/ilustraciones/elegir.webp" alt="" width="800" height="600" loading="lazy">
-          <span class="hub-tile-k">¿A qué jugamos?</span>
-          <span class="hub-tile-v">Os proponemos juego según cuántos sois y el tiempo que tenéis</span>
-        </button>
-        <button type="button" class="card hub-tile hub-tile-liga" onclick="Liga.open()">
-          <img src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
-          <span class="hub-tile-k">Liga del viaje</span>
-          <span class="hub-tile-v" id="hub-liga-lead">Ganad partidas y sumad puntos</span>
-        </button>
-      </div>
+      <div id="hub-jugadores" class="card hub-friends"></div>
+      <button type="button" class="card hub-tile hub-tile-liga" onclick="Liga.open()">
+        <img src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
+        <span class="hub-tile-k">Ganadores</span>
+        <span class="hub-tile-v" id="hub-liga-lead">Quién gana cada juego</span>
+      </button>
 
       <div class="hub-filters" role="tablist" aria-label="Filtrar juegos">
         <button class="hub-chip on" data-filter="todos" onclick="App.setFilter('todos')">Todos</button>
@@ -364,7 +350,7 @@
               <div id="spyfall-res-spy" class="verdict-stamp"></div>
             </div>
             <div id="spyfall-liga" class="liga-ask">
-              <p class="verdict-label">¿Quién se lleva la ronda? Suma en la Liga del viaje</p>
+              <p class="verdict-label">¿Quién se lleva la ronda? Se apunta en Ganadores</p>
               <div class="liga-ask-btns">
                 <button class="btn btn-secondary" type="button" onclick="Spyfall.ligaResult(false)">Le hemos pillado</button>
                 <button class="btn btn-secondary" type="button" onclick="Spyfall.ligaResult(true)">Gana el espía</button>
@@ -886,72 +872,21 @@
       </div>
     </div>
 
-    <!-- LIGA DEL VIAJE -->
+    <!-- GANADORES -->
     <div id="modal-liga" class="modal-overlay" onclick="if (event.target === this) Liga.close()">
       <div class="modal-content liga-sheet" role="dialog" aria-modal="true" aria-labelledby="liga-title">
         <div class="modal-header">
-          <h3 id="liga-title">Liga del viaje</h3>
+          <h3 id="liga-title">Ganadores</h3>
           <button class="icon-btn" type="button" aria-label="Cerrar" onclick="Liga.close()">✕</button>
         </div>
         <div class="modal-body">
           <img class="liga-art" src="assets/ilustraciones/podio.webp" alt="" width="800" height="600" loading="lazy">
-          <div id="liga-podium" class="liga-podium"></div>
-          <ol id="liga-table" class="liga-table"></ol>
-          <h4 class="liga-h">Últimas partidas</h4>
-          <ul id="liga-log" class="liga-log"></ul>
-          <details class="liga-how">
-            <summary>Cómo se puntúa</summary>
-            <ul>
-              <li><strong>El Espía:</strong> si pilláis al espía, +1 para cada uno de los demás; si gana el espía, +3 para él.</li>
-              <li><strong>El Impostor:</strong> si ganan los civiles, +1 para cada civil; si ganan los impostores, +3 para cada uno (y Mr. White si adivina).</li>
-              <li><strong>Wavelength por equipos y Time's Up:</strong> +2 para cada miembro del equipo que gana.</li>
-              <li><strong>Smart 10:</strong> +1 para quien más puntos saca en cada tarjeta y, si jugáis con meta, +3 para quien gana la partida.</li>
-              <li><strong>Lógica por turnos:</strong> +2 para quien gana la partida.</li>
-              <li><strong>4 en raya y 3 en raya:</strong> +1 por partida ganada cuando jugáis dos amigos con vuestros nombres.</li>
-            </ul>
-          </details>
-          <button class="btn btn-secondary" type="button" onclick="Liga.reset()">Empezar una liga nueva</button>
+          <div id="liga-juegos" class="gan-juegos"></div>
+          <button class="btn btn-secondary" type="button" onclick="Liga.reset()">Borrar el historial</button>
         </div>
       </div>
     </div>
 
-    <!-- ¿A QUÉ JUGAMOS? -->
-    <div id="modal-elegir" class="modal-overlay" onclick="if (event.target === this) Elegir.close()">
-      <div class="modal-content elegir-sheet" role="dialog" aria-modal="true" aria-labelledby="elegir-title">
-        <div class="modal-header">
-          <h3 id="elegir-title">¿A qué jugamos?</h3>
-          <button class="icon-btn" type="button" aria-label="Cerrar" onclick="Elegir.close()">✕</button>
-        </div>
-        <div class="modal-body">
-          <div class="elegir-row">
-            <span class="elegir-k">Somos</span>
-            <div class="elegir-stepper">
-              <button type="button" class="icon-btn" aria-label="Uno menos" onclick="Elegir.mas(-1)">−</button>
-              <span class="elegir-n"><b id="elegir-n">5</b> <span id="elegir-n-label">jugadores</span></span>
-              <button type="button" class="icon-btn" aria-label="Uno más" onclick="Elegir.mas(1)">+</button>
-            </div>
-          </div>
-          <div class="elegir-row">
-            <span class="elegir-k">Tenemos</span>
-            <div class="choice-chips">
-              <button type="button" class="hub-chip" data-campo="tiempo" data-v="corto" onclick="Elegir.set('tiempo','corto')">Diez minutos</button>
-              <button type="button" class="hub-chip" data-campo="tiempo" data-v="medio" onclick="Elegir.set('tiempo','medio')">Media hora</button>
-              <button type="button" class="hub-chip" data-campo="tiempo" data-v="largo" onclick="Elegir.set('tiempo','largo')">Toda la tarde</button>
-            </div>
-          </div>
-          <div class="elegir-row">
-            <span class="elegir-k">Nos apetece</span>
-            <div class="choice-chips">
-              <button type="button" class="hub-chip" data-campo="tono" data-v="risa" onclick="Elegir.set('tono','risa')">Reírnos</button>
-              <button type="button" class="hub-chip" data-campo="tono" data-v="cabeza" onclick="Elegir.set('tono','cabeza')">Pensar</button>
-              <button type="button" class="hub-chip" data-campo="tono" data-v="igual" onclick="Elegir.set('tono','igual')">Lo que sea</button>
-            </div>
-          </div>
-          <div id="elegir-out" class="elegir-out" aria-live="polite"></div>
-          <button class="btn btn-secondary" type="button" onclick="Elegir.otra()">Otras ideas</button>
-        </div>
-      </div>
-    </div>
 
     <div id="modal-resume" class="modal-overlay">
       <div class="modal-content">

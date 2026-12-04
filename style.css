@@ -2381,3 +2381,99 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .s10-final { margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--orange-soft);
   font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; text-align: center; }
 @media (max-width: 420px) { .s10-scores { grid-template-columns: 1fr; } }
+
+
+/* =========================================================
+   Lote 5: grupo opcional, Ganadores y cabecera con ilustración en el ordenador
+   ========================================================= */
+/* ---- Portada: jugadores (con o sin nombres) y Ganadores ---- */
+#view-hub .hub-top { display: grid; gap: 10px; margin-bottom: 12px; }
+#view-hub .hub-top > * { margin: 0; }
+.hub-friends { display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px; flex-wrap: wrap; }
+.hj-k { font-weight: 800; font-size: 0.95rem; }
+.hj-num { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); }
+.hj-num .icon-btn { width: 40px; height: 40px; font-size: 1.3rem; font-weight: 800; box-shadow: none; border-width: 0; }
+.hj-num .icon-btn:disabled { opacity: 0.3; }
+.hj-num strong { min-width: 2ch; text-align: center; font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.hj-btn { width: auto !important; margin-left: auto; min-height: 44px; padding: 8px 14px; }
+.hub-friends.con-nombres .avatars { margin: 0; }
+.hj-names { margin: 0; flex: 1 1 140px; min-width: 0; font-weight: 700; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Ganadores: fila fina en el móvil para no tapar los juegos */
+#view-hub .hub-tile-liga { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; align-items: center; gap: 0 12px; padding: 0; text-align: left; }
+#view-hub .hub-tile-liga img { grid-row: 1 / 3; width: 64px; height: 100%; min-height: 56px; aspect-ratio: auto; object-fit: cover; margin: 0; border-bottom: 0; border-right: 2px solid var(--ink); }
+#view-hub .hub-tile-liga .hub-tile-k { align-self: end; padding: 8px 12px 0 0; font-size: 1rem; }
+#view-hub .hub-tile-liga .hub-tile-v { align-self: start; padding: 0 12px 8px 0; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 720px) {
+  #view-hub .hub-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #view-hub .hub-top .hub-filters { grid-column: 1 / -1; }
+}
+@media (min-width: 1000px) {
+  #view-hub .hub-top { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; align-items: stretch; }
+  #view-hub .hub-top .hub-filters { grid-column: auto; align-self: center; }
+  #view-hub .hub-tile-liga { grid-template-columns: 96px 1fr; }
+  #view-hub .hub-tile-liga img { width: 96px; }
+}
+
+/* ---- Ventana de Ganadores ---- */
+.gan-juegos { display: grid; gap: 12px; margin-bottom: 14px; }
+.gan-juego { border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; background: var(--paper); }
+.gan-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 6px; font-family: var(--font-display); font-size: 1.1rem; }
+.gan-n { font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+.gan-top { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.gan-p { padding: 4px 10px; border-radius: 99px; background: var(--bg-inset); font-weight: 700; font-size: 0.88rem; }
+.gan-p b { font-family: var(--font-display); margin-left: 2px; }
+.gan-p.lead { background: var(--orange-soft); box-shadow: inset 0 0 0 2px var(--ink); }
+.gan-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gan-log li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 0.88rem; }
+.gan-who { font-weight: 700; }
+.gan-t { grid-row: 1; grid-column: 2; color: var(--text-muted); font-size: 0.78rem; }
+.gan-text { grid-column: 1 / -1; color: var(--print-soft); font-size: 0.82rem; }
+
+/* ---- Ajustes sin nombres ---- */
+.jug-sin { display: grid; gap: 10px; justify-items: start; }
+.jug-sin[hidden], #ajustes-add[hidden], #ajustes-jugadores[hidden], #ajustes-hint-nombres[hidden], #ajustes-quitar-nombres[hidden] { display: none !important; }
+#ajustes-quitar-nombres { margin-top: 8px; }
+
+/* ---- 4 y 3 en raya: nombres opcionales ---- */
+.tab-nombres { border: 2px dashed var(--line); border-radius: 12px; padding: 10px 12px; }
+.tab-nombres summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.tab-nombres[open] { border-style: solid; }
+.tab-nombres .tab-label { display: block; margin: 10px 0 6px; }
+
+/* ---- Cabecera: en el móvil, compacta; en el ordenador, grande y con la ilustración del juego ---- */
+.app-desc { display: none; }
+@media (min-width: 1000px) {
+  body[data-game] header.app-header { position: relative; min-height: 150px; align-items: center; overflow: hidden; isolation: isolate; }
+  body[data-game] header.app-header::after {
+    content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: 52%;
+    background: var(--cover, none) center 40% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%);
+    mask-image: linear-gradient(to right, transparent 0, #000 38%);
+  }
+  body[data-game] .logo-area { gap: 18px; max-width: 54%; }
+  body[data-game] .logo-icon { width: 72px; height: 72px; }
+  body[data-game] .logo-icon img.game-ico { width: 72px; height: 72px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  body[data-game] .logo-text h1 { font-size: 2.3rem; line-height: 1.05; white-space: normal; }
+  body[data-game] .app-desc { display: block; margin: 6px 0 0; font-size: 1rem; line-height: 1.4; color: var(--print-soft); max-width: 46ch; }
+  body[data-game] .header-actions { align-self: flex-start; }
+  body[data-game] .header-actions .icon-btn { width: 46px; height: 46px; }
+  /* La cabecera crece: el escenario y los tableros se ajustan para no obligar a bajar */
+  body[data-game] .game-stage .stage-card { min-height: calc(100dvh - 230px); }
+  body[data-game] .c4-board { width: min(100%, 600px, calc((100dvh - 330px) * 7 / 6)); }
+  body[data-game] .t3-board { width: min(100%, 480px, calc(100dvh - 370px)); }
+}
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  body[data-game] header.app-header::after { animation: cabeceraEntra 0.6s ease-out both; }
+}
+@keyframes cabeceraEntra { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* Lote 5: medidas (todo cabe en 1440x900 sin bajar; botones de 44 px) */
+.wave-chip { min-height: 44px; }
+.deck-pos-btn { min-height: 44px; }
+.tab-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (min-width: 1000px) {
+  body[data-game] .game-stage .stage-card { min-height: calc(100dvh - 400px); }
+  body[data-game] .c4-board { width: min(100%, 600px, calc((100dvh - 430px) * 7 / 6)); }
+  body[data-game] .t3-board { width: min(100%, 480px, calc(100dvh - 470px)); }
+}
+@media (min-width: 1000px) { body[data-game] .game-aside { max-height: calc(100dvh - 210px); } }

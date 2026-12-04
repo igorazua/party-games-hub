@@ -1,7 +1,9 @@
 // LÓGICA PRINCIPAL DEL PARTY GAMES HUB
 const App = {
   currentGame: null,
-  friends: ["Igor", "Carlos", "Laura", "Dani", "Bea", "Alex"],
+  // Sin grupo, los jugadores son «Jugador 1…N» (N se elige en la portada); con grupo, sus nombres.
+  friends: ["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"],
+  grupo: false,
 
   init() {
     // Gastos vive ahora en /gastos/: los enlaces de invitación antiguos (#gastos=código) se mandan allí
@@ -10,16 +12,7 @@ const App = {
       return;
     }
 
-    // Cargar amigos guardados
-    const saved = localStorage.getItem("party_hub_friends");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 3) {
-          this.friends = parsed;
-        }
-      } catch (e) {}
-    }
+    this.cargarGrupo();
     this.updateFriendsSummary();
     this.renderFriendsTags();
     this.buildShells();
@@ -30,7 +23,6 @@ const App = {
     document.getElementById("btn-sound").addEventListener("click", () => this.toggleSound());
     document.getElementById("btn-rules").addEventListener("click", () => this.openRules());
     document.getElementById("btn-settings").addEventListener("click", () => Ajustes.open(this.currentGame));
-    document.getElementById("btn-open-friends").addEventListener("click", () => this.openFriends());
 
     // Guardar la partida en curso tras cada toque o cambio, y al salir o bloquear el móvil
     const later = () => setTimeout(() => this.persist(), 0);
@@ -202,6 +194,8 @@ const App = {
     document.getElementById("btn-rules").style.display = id === "gastos" || id === "home" ? "none" : "flex";
     document.getElementById("app-title").textContent = title;
     document.getElementById("app-subtitle").textContent = subtitle;
+    document.getElementById("app-desc").textContent = "";
+    document.querySelector("header.app-header").style.removeProperty("--cover");
     document.querySelector(".logo-icon").innerHTML = icon === "brand" || !icon
       ? '<img src="assets/brand/symbol.svg" alt="">'
       : `<svg class="ico" aria-hidden="true"><use href="#i-${icon}"/></svg>`;
@@ -225,17 +219,76 @@ const App = {
     else this.goHome();
   },
 
+  // ---- Grupo opcional ----
+  cargarGrupo() {
+    let nombres = null;
+    try {
+      const p = JSON.parse(localStorage.getItem("party_hub_friends") || "null");
+      if (Array.isArray(p) && p.length >= 2) nombres = p.map(String);
+    } catch (e) {}
+    this.grupo = !!nombres;
+    this.friends = nombres || this.genericos(this.numJugadores());
+  },
+  numJugadores() {
+    const n = parseInt(localStorage.getItem("party_hub_n"), 10);
+    return n >= 2 && n <= 12 ? n : 4;
+  },
+  genericos(n) { return Array.from({ length: n }, (_, i) => `Jugador ${i + 1}`); },
+  guardarGrupo() {
+    this.grupo = true;
+    try { localStorage.setItem("party_hub_friends", JSON.stringify(this.friends)); } catch (e) {}
+  },
+  // Sin nombres: cuántos sois
+  cambiarNumero(d) {
+    if (this.grupo) return;
+    const n = Math.max(2, Math.min(12, this.friends.length + d));
+    if (n === this.friends.length) return;
+    try { localStorage.setItem("party_hub_n", String(n)); } catch (e) {}
+    this.friends = this.genericos(n);
+    window.sound.playTick();
+    this.updateFriendsSummary();
+    this.alCambiarJugadores();
+  },
+  // Pasar a jugar con nombres: se parte de «Jugador 1…N» para cambiarlos
+  ponerNombres() {
+    if (this.grupo) return;
+    this.guardarGrupo();
+    this.updateFriendsSummary();
+    if (window.Liga) Liga.renderHub();
+  },
+  quitarNombres() {
+    try { localStorage.removeItem("party_hub_friends"); localStorage.setItem("party_hub_n", String(Math.max(2, Math.min(12, this.friends.length)))); } catch (e) {}
+    this.grupo = false;
+    this.friends = this.genericos(this.numJugadores());
+    this.updateFriendsSummary();
+    this.alCambiarJugadores();
+    if (window.Liga) Liga.renderHub();
+  },
+
   updateFriendsSummary() {
-    const el = document.getElementById("friends-summary");
-    if (el) el.textContent = `${this.friends.length} amigos: ${this.friends.slice(0, 4).join(", ")}${this.friends.length > 4 ? "..." : ""}`;
-    const av = document.getElementById("friends-avatars");
-    if (av) {
-      const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-      const shown = this.friends.slice(0, 6);
-      av.innerHTML = shown.map((n, i) =>
-        `<span class="avatar ${i % 2 ? "o" : "b"}" title="${esc(n)}">${esc((n.trim()[0] || "?").toUpperCase())}</span>`
-      ).join("") + (this.friends.length > 6 ? `<span class="avatar more">+${this.friends.length - 6}</span>` : "");
+    const box = document.getElementById("hub-jugadores");
+    if (!box) return;
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const n = this.friends.length;
+    if (!this.grupo) {
+      box.classList.remove("con-nombres");
+      box.innerHTML = `
+        <span class="hj-k">Jugáis</span>
+        <div class="hj-num" role="group" aria-label="Número de jugadores">
+          <button type="button" class="icon-btn" aria-label="Uno menos" onclick="App.cambiarNumero(-1)" ${n <= 2 ? "disabled" : ""}>−</button>
+          <strong aria-live="polite">${n}</strong>
+          <button type="button" class="icon-btn" aria-label="Uno más" onclick="App.cambiarNumero(1)" ${n >= 12 ? "disabled" : ""}>+</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm hj-btn" onclick="App.ponerNombres(); Ajustes.open(null)">Poner nombres</button>`;
+      return;
     }
+    box.classList.add("con-nombres");
+    const shown = this.friends.slice(0, 6);
+    box.innerHTML = `
+      <div class="avatars" aria-hidden="true">${shown.map((nm, i) =>
+        `<span class="avatar ${i % 2 ? "o" : "b"}">${esc((nm.trim()[0] || "?").toUpperCase())}</span>`).join("")}${n > 6 ? `<span class="avatar more">+${n - 6}</span>` : ""}</div>
+      <p class="hj-names">${esc(this.friends.slice(0, 4).join(", "))}${n > 4 ? ` y ${n - 4} más` : ""}</p>
+      <button type="button" class="btn btn-secondary btn-sm hj-btn" onclick="Ajustes.open(null)">Editar</button>`;
   },
 
   renderFriendsTags() {
@@ -255,7 +308,7 @@ const App = {
     const val = input.value.trim();
     if (val && !this.friends.includes(val)) {
       this.friends.push(val);
-      localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
+      this.guardarGrupo();
       input.value = "";
       this.updateFriendsSummary();
       this.renderFriendsTags();
@@ -264,9 +317,9 @@ const App = {
   },
 
   removeFriend(idx) {
-    if (this.friends.length > 3) {
+    if (this.friends.length > 2) {
       this.friends.splice(idx, 1);
-      localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
+      this.guardarGrupo();
       this.updateFriendsSummary();
       this.renderFriendsTags();
       window.sound.playClick();
@@ -283,7 +336,7 @@ const App = {
       return false;
     }
     this.friends.push(val);
-    localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
+    this.guardarGrupo();
     this.updateFriendsSummary();
     this.renderFriendsTags();
     window.sound.playClick();
@@ -310,10 +363,10 @@ const App = {
       return v;
     };
     this.friends = this.friends.map(f => (f === oldName ? nuevo : f));
-    localStorage.setItem("party_hub_friends", JSON.stringify(this.friends));
-    // Liga del viaje
-    const liga = this.readJSON("liga_viaje", null);
-    if (liga) this.writeJSON("liga_viaje", swap(liga));
+    this.guardarGrupo();
+    // Ganadores
+    const gan = this.readJSON("ganadores_viaje", null);
+    if (gan) this.writeJSON("ganadores_viaje", swap(gan));
     // Partidas guardadas
     try {
       for (let i = 0; i < localStorage.length; i++) {
@@ -591,6 +644,10 @@ const App = {
       const ico = cover.getAttribute("src").replace("assets/juegos/", "assets/juegos/ico/");
       document.querySelector(".logo-icon").innerHTML = `<img class="game-ico" src="${ico}" alt="">`;
     } else if (tile) document.querySelector(".logo-icon").innerHTML = tile.innerHTML;
+    const hdr = document.querySelector("header.app-header");
+    hdr.style.setProperty("--cover", cover ? `url("${cover.getAttribute("src")}")` : "none");
+    const desc = document.querySelector(`.game-item.${gameId} .game-desc`);
+    document.getElementById("app-desc").textContent = desc ? desc.textContent.trim() : "";
     window.scrollTo(0, 0);
 
     // Inicializar el juego; si hay una partida a medias, se ofrece seguirla
@@ -1044,10 +1101,10 @@ const Spyfall = {
       this._stampTimer = setTimeout(() => App.stamp(spyBox, spies.join(" y ") || "Nadie", { tone: "bad" }), 450);
     }, 700);
     const ask = document.getElementById("spyfall-liga");
-    if (ask) ask.hidden = false;
+    if (ask) ask.hidden = !App.grupo;
   },
 
-  // Al acabar, el grupo dice quién se lleva la ronda y suma en la Liga del viaje
+  // Al acabar, el grupo dice quién se lleva la ronda y se apunta en Ganadores
   ligaResult(spyWon) {
     const ask = document.getElementById("spyfall-liga");
     if (ask) ask.hidden = true;

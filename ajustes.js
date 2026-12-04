@@ -43,7 +43,7 @@
     ],
     smart10: [
       { key: "meta", label: "Puntos para ganar la partida", options: [opt(0, "Sin meta"), opt(15, "15"), opt(25, "25"), opt(40, "40")], def: 0,
-        hint: "Con meta, quien llegue primero gana y suma en la Liga del viaje." },
+        hint: "Con meta, quien llegue primero gana la partida." },
       TIMER("Reloj para cada respuesta", [[15, "15 s"], [30, "30 s"], [45, "45 s"]])
     ],
     riddles: [
@@ -189,12 +189,22 @@
             <section id="ajustes-juego" class="ajustes-sec"></section>
             <section class="ajustes-sec">
               <h4 class="ajustes-h">Jugadores</h4>
-              <p class="ajustes-hint">Toca un nombre para cambiarlo. Los puntos de la Liga y la partida en curso se mantienen.</p>
+              <div id="ajustes-sin-nombres" class="jug-sin" hidden>
+                <p class="ajustes-hint">Jugáis sin nombres: «Jugador 1», «Jugador 2»… Con nombres, los juegos dicen a quién le toca y se apunta quién gana.</p>
+                <div class="hj-num" role="group" aria-label="Número de jugadores">
+                  <button type="button" class="icon-btn" aria-label="Uno menos" data-num="-1">−</button>
+                  <strong id="ajustes-num">4</strong>
+                  <button type="button" class="icon-btn" aria-label="Uno más" data-num="1">+</button>
+                </div>
+                <button type="button" class="btn btn-secondary" data-nombres="1">Poner nombres</button>
+              </div>
+              <p id="ajustes-hint-nombres" class="ajustes-hint">Toca un nombre para cambiarlo. La partida en curso y los ganadores apuntados se mantienen.</p>
               <ul id="ajustes-jugadores" class="jug-list"></ul>
               <form id="ajustes-add" class="jug-add" autocomplete="off">
                 <input type="text" id="ajustes-add-input" maxlength="16" placeholder="Añadir jugador" aria-label="Nombre del nuevo jugador">
                 <button class="btn btn-primary" type="submit">Añadir</button>
               </form>
+              <button type="button" id="ajustes-quitar-nombres" class="link-btn" data-nombres="0">Jugar sin nombres</button>
             </section>
             <section class="ajustes-sec ajustes-sonido">
               <h4 class="ajustes-h">Sonido</h4>
@@ -224,6 +234,14 @@
         }
         const del = e.target.closest("[data-borrar]");
         if (del) this.borrarJugador(parseInt(del.dataset.borrar, 10));
+        const num = e.target.closest("[data-num]");
+        if (num) { App.cambiarNumero(parseInt(num.dataset.num, 10)); this.pintarJugadores(); }
+        const nom = e.target.closest("[data-nombres]");
+        if (nom) {
+          window.sound.playClick();
+          if (nom.dataset.nombres === "1") App.ponerNombres(); else App.quitarNombres();
+          this.pintarJugadores();
+        }
       });
       m.querySelector("#ajustes-add").addEventListener("submit", e => {
         e.preventDefault();
@@ -279,7 +297,13 @@
     pintarJugadores() {
       const ul = document.getElementById("ajustes-jugadores");
       if (!ul) return;
-      const pocos = App.friends.length <= 3;
+      const con = !!App.grupo;
+      document.getElementById("ajustes-sin-nombres").hidden = con;
+      document.getElementById("ajustes-num").textContent = App.friends.length;
+      ["ajustes-hint-nombres", "ajustes-add", "ajustes-quitar-nombres"].forEach(id => { document.getElementById(id).hidden = !con; });
+      ul.hidden = !con;
+      if (!con) { ul.innerHTML = ""; return; }
+      const pocos = App.friends.length <= 2;
       ul.innerHTML = App.friends.map((n, i) => `
         <li class="jug ${i % 2 ? "o" : "b"}">
           <span class="jug-ini" aria-hidden="true">${esc((n.trim()[0] || "?").toUpperCase())}</span>
@@ -292,9 +316,9 @@
         b.classList.toggle("on", (b.dataset.sonido === "1") === !!window.sound.enabled));
     },
     async borrarJugador(i) {
-      if (App.friends.length <= 3) return;
+      if (App.friends.length <= 2) return;
       const n = App.friends[i];
-      const ok = await Dialogo.confirmar({ titulo: `¿Quitar a ${n}?`, texto: "Sus puntos de la Liga se quedan guardados por si vuelve.", si: "Quitar", no: "Cancelar", arte: false });
+      const ok = await Dialogo.confirmar({ titulo: `¿Quitar a ${n}?`, texto: "Sus partidas ganadas se quedan apuntadas por si vuelve.", si: "Quitar", no: "Cancelar", arte: false });
       if (ok) { App.removeFriend(i); this.pintarJugadores(); }
     }
   };
