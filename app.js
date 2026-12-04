@@ -989,6 +989,17 @@ const Spyfall = {
       App.stamp(locBox, this.location.name, { tone: "ink" });
       this._stampTimer = setTimeout(() => App.stamp(spyBox, spies.join(" y ") || "Nadie", { tone: "bad" }), 450);
     }, 700);
+    const ask = document.getElementById("spyfall-liga");
+    if (ask) ask.hidden = false;
+  },
+
+  // Al acabar, el grupo dice quién se lleva la ronda y suma en la Liga del viaje
+  ligaResult(spyWon) {
+    const ask = document.getElementById("spyfall-liga");
+    if (ask) ask.hidden = true;
+    const spies = this.players.filter(p => this.roles[p] && this.roles[p].isSpy);
+    if (spyWon) Liga.award("spyfall", spies, 3, `El espía se salió con la suya en ${this.location.name}`);
+    else Liga.award("spyfall", this.players.filter(p => !spies.includes(p)), 1, `Pillado el espía en ${this.location.name}`);
   },
 
   // Partida a medias: se vuelve a «Pasa el móvil a…» con la carta tapada, o al reloj en pausa
@@ -1227,6 +1238,9 @@ const Undercover = {
     stampBox.replaceChildren();
     clearTimeout(this._stampTimer);
     this._stampTimer = setTimeout(() => App.stamp(stampBox, tone === "ok" ? "Civiles" : "Impostores", { tone: tone || "ink" }), 700);
+    const civiles = this.players.filter(p => this.roles[p].type === "civilian");
+    if (tone === "ok") Liga.award("undercover", civiles, 1, "Ganan los civiles");
+    else Liga.award("undercover", this.players.filter(p => !civiles.includes(p)), 3, title.replace(/[¡!]/g, ""));
   },
 
   snapshot() {
@@ -1478,7 +1492,10 @@ const Wavelength = {
       const a = this.teamScores.a, b = this.teamScores.b;
       line += `${line ? " " : ""}Marcador: azul ${a} · naranja ${b}.`;
       this.winner = (a >= this.WIN || b >= this.WIN) && a !== b ? (a > b ? "a" : "b") : null;
-      if (this.winner) line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}!`;
+      if (this.winner) {
+        line += ` ¡Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()}!`;
+        Liga.award("wavelength", this.teams[this.winner], 2, `Gana el ${this.TEAM_NAMES[this.winner].toLowerCase()} ${a}-${b}`);
+      }
       extra.textContent = line;
       extra.style.display = "block";
       this.activeTeam = other; // la siguiente ronda es del otro equipo
@@ -1745,7 +1762,7 @@ const TimesUp = {
       Saved.clear("timesup");
       document.getElementById("timesup-play").style.display = "none";
       document.getElementById("timesup-intermission").style.display = "block";
-      const winner = this.scores.blue > this.scores.red ? "¡GANA EL EQUIPO AZUL! 💙" : (this.scores.red > this.scores.blue ? "¡GANA EL EQUIPO ROJO! ❤️" : "¡EMPATE TÉCNICO! 🤝");
+      const winner = this.scores.blue > this.scores.red ? "¡Gana el equipo azul!" : (this.scores.red > this.scores.blue ? "¡Gana el equipo rojo!" : "¡Empate técnico!");
       document.getElementById("timesup-inter-title").textContent = winner;
       document.getElementById("timesup-inter-desc").textContent = `Resultado final: Azul ${this.scores.blue} - ${this.scores.red} Rojo`;
       document.getElementById("timesup-inter-btn").textContent = "Volver a Configurar";
@@ -2367,7 +2384,7 @@ const Smart10 = {
     return this.turnOrder.map(p => {
       const st = this.playerStatus[p];
       if (st.status === 'eliminated') return { player: p, pts: 0, kind: 'eliminated', why: 'eliminado por fallar 💥' };
-      if (st.pot > 0) return { player: p, pts: st.pot, kind: st.status, why: st.status === 'passed' ? 'pasó y los guardó ✅' : 'seguía en juego al acabar la tarjeta ✅' };
+      if (st.pot > 0) return { player: p, pts: st.pot, kind: st.status, why: st.status === 'passed' ? 'pasó y los guardó' : 'seguía en juego al acabar la tarjeta' };
       if (st.status === 'passed') return { player: p, pts: 0, kind: 'passed', why: 'pasó sin arriesgar' };
       return { player: p, pts: 0, kind: 'active', why: 'no le volvió el turno' };
     });
@@ -2386,6 +2403,8 @@ const Smart10 = {
 
     const gains = this.computeGains();
     gains.forEach(g => { this.scores[g.player] = (this.scores[g.player] || 0) + g.pts; });
+    const best = Math.max(0, ...gains.map(g => g.pts));
+    if (best > 0) Liga.award("smart10", gains.filter(g => g.pts === best).map(g => g.player), 1, `${best} aciertos en una tarjeta`);
 
     document.getElementById("smart10-round-gains").innerHTML = `
       <p class="s10-reason">${this.esc(reason)}</p>

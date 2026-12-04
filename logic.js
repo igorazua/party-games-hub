@@ -400,6 +400,8 @@ const Logic = {
     const total = this.deck.length;
     if (this.mode === "turnos") {
       const ranking = Object.entries(this.scores).sort((a, b) => b[1] - a[1]);
+      const best = ranking.length ? ranking[0][1] : 0;
+      if (best > 0 && window.Liga) Liga.award("logic", ranking.filter(r => r[1] === best).map(r => r[0]), 2, `${this.fmt(best)} puntos en Lógica`);
       body.innerHTML = ranking.map(([name, s], i) => `
         <div class="logic-rank${i === 0 && s > 0 ? " top" : ""}">
           <span>${i + 1}. ${name}</span><strong>${this.fmt(s)} pts</strong>

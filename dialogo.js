@@ -4,6 +4,7 @@
 //   Dialogo.aviso({ titulo, texto, sello: { texto, tono: "ok" | "bad" | "ink" }, boton })  -> Promise
 //   Dialogo.confirmar({ titulo, texto, si, no, peligro })                                -> Promise<boolean>
 //   Dialogo.copiar({ titulo, texto, valor })                                             -> Promise
+//   Dialogo.nota({ titulo, texto, sello })                                               -> aviso breve abajo, sin parar
 //
 // Dentro de un juego muestra su ilustración (body[data-game]); con arte: false no la pone.
 (function () {
@@ -58,7 +59,28 @@
 @keyframes dlgFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dlgIn { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes dlgStamp { from { opacity: 0; transform: rotate(-4deg) scale(1.9); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .dlg-overlay, .dlg, .dlg-stamp { animation: none; } }
+.dlg-nota {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 9998;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+  padding: 10px 18px 10px 10px; transform: translateX(-50%);
+  background: var(--ink, #1c1917); color: var(--paper, #fbf0db);
+  border: 2px solid var(--ink, #1c1917); border-radius: 999px; box-shadow: 4px 4px 0 var(--orange, #e0592a);
+  animation: dlgNota 3.4s cubic-bezier(.2, 1.2, .4, 1) both; pointer-events: none;
+}
+.dlg-nota-sello {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--orange, #e0592a); color: var(--ink, #1c1917);
+  font-family: var(--font-display, Georgia, serif); font-weight: 800; font-size: 1.15rem;
+  transform: rotate(-8deg);
+}
+.dlg-nota b { display: block; font-family: var(--font-display, Georgia, serif); font-size: 1.05rem; line-height: 1.2; }
+.dlg-nota span.t { display: block; font-size: 0.9rem; opacity: 0.85; line-height: 1.3; }
+@keyframes dlgNota {
+  0% { opacity: 0; transform: translate(-50%, 30px) scale(0.9); }
+  10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 14px) scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) { .dlg-overlay, .dlg, .dlg-stamp { animation: none; } .dlg-nota { animation-name: dlgFade; } }
 `;
 
   let cola = Promise.resolve();
@@ -183,7 +205,28 @@
     return p;
   }
 
+  // Nota que aparece abajo unos segundos sin parar el juego (puntos, logros…)
+  let notaViva = null;
+  function nota(o) {
+    estilos();
+    if (typeof o === "string") o = { titulo: o };
+    if (notaViva) notaViva.remove();
+    const n = el("div", "dlg-nota");
+    n.setAttribute("role", "status");
+    n.setAttribute("aria-live", "polite");
+    const sello = el("span", "dlg-nota-sello", o.sello || "+");
+    const txt = el("span");
+    txt.append(el("b", null, o.titulo || ""));
+    if (o.texto) txt.append(el("span", "t", o.texto));
+    n.append(sello, txt);
+    document.body.appendChild(n);
+    notaViva = n;
+    if (window.sound && window.sound.playCorrect) window.sound.playCorrect();
+    setTimeout(() => { if (notaViva === n) notaViva = null; n.remove(); }, 3500);
+  }
+
   window.Dialogo = {
+    nota,
     aviso: o => enCola("aviso", o),
     confirmar: o => enCola("confirmar", o),
     copiar: o => enCola("copiar", o)
