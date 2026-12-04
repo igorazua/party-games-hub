@@ -2346,3 +2346,38 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
   .tu-actions .btn { min-height: 76px; font-size: 1.3rem; }
   .tu-hits { max-height: 320px; }
 }
+
+
+/* =========================================================
+   Lote 4: cuadrícula de Acertijos y Black Stories, Smart 10 con meta y + / −
+   ========================================================= */
+.deck-pos-btn { background: none; border: 2px solid transparent; border-radius: 10px; padding: 6px 10px; cursor: pointer;
+  font: inherit; font-weight: 800; color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+.deck-pos-btn:hover, .deck-pos-btn:focus-visible { border-color: var(--ink); text-decoration: none; }
+.deck-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.deck-tools .btn { width: 100%; min-height: 44px; }
+.deck-solved.on { background: var(--accent-red); border-color: var(--ink); color: var(--paper); }
+.deck-grid { border: 2px solid var(--ink); border-radius: 14px; background: var(--bg-inset); padding: 12px; }
+.deck-grid-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 0 0 10px; font-size: 0.9rem; }
+.deck-grid-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.8rem; }
+.deck-grid-key i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--ink); }
+.deck-grid-key .k-res { background: var(--accent-red); }
+.deck-grid-key .k-cur { background: var(--paper); box-shadow: 0 0 0 2px var(--blue); margin-left: 6px; }
+.deck-grid-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.dg-n { min-height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+  font: 800 0.95rem/1 var(--font-sans); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .12s ease; }
+.dg-n.visto { border-color: var(--ink); }
+.dg-n.resuelto { background: var(--accent-red); border-color: var(--ink); color: var(--paper); }
+.dg-n.actual { box-shadow: 0 0 0 3px var(--blue); }
+.dg-n:hover { transform: translateY(-2px); }
+.dg-n:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .dg-n { transition: none; } .dg-n:hover, .dg-n:active { transform: none; } }
+
+#undercover-reloj, #justone-reloj, #smart10-reloj, #riddle-reloj, #bs-reloj, #logic-reloj { margin: 12px 0; }
+
+.s10-scores li { gap: 6px; padding: 6px 8px; }
+.s10-scores .n { flex: 1; }
+.s10-adj { width: 36px; height: 36px; flex: none; font-size: 1.15rem; font-weight: 800; }
+.s10-final { margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--orange-soft);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; text-align: center; }
+@media (max-width: 420px) { .s10-scores { grid-template-columns: 1fr; } }

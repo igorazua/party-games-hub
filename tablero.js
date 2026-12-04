@@ -14,8 +14,54 @@ const Tablero = {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   },
 
+  esc: s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+
+  // Nombres de los dos jugadores: los amigos elegidos o, si no hay, los colores
+  nombres(opts, fallback) {
+    const fr = (typeof App !== "undefined" && App.friends) || [];
+    const ok = n => n && fr.includes(n);
+    let a = ok(opts.p1) ? opts.p1 : fr[0];
+    let b = ok(opts.p2) && opts.p2 !== a ? opts.p2 : fr.find(f => f !== a);
+    return { 1: a || fallback[1], 2: b || fallback[2], amigos: !!(a && b) };
+  },
+
+  setJugador(G, storeKey, p, i) {
+    const fr = App.friends || [];
+    const name = fr[i];
+    if (!name) return;
+    window.sound.playClick();
+    const n = this.nombres(G.opts, { 1: "", 2: "" });
+    const otro = p === 1 ? 2 : 1;
+    if (n[otro] === name) G.opts["p" + otro] = n[p];   // si ya lo tenía el otro, se cambian
+    else G.opts["p" + otro] = n[otro];
+    G.opts["p" + p] = name;
+    this.save(storeKey, G.opts);
+    G.render();
+  },
+
+  jugadoresHtml(game, opts, labels) {
+    const fr = (typeof App !== "undefined" && App.friends) || [];
+    if (fr.length < 2) return "";
+    const n = this.nombres(opts, { 1: "", 2: "" });
+    const fila = p => `
+      <label class="tab-label">${labels[p]}</label>
+      <div class="tab-chips">${fr.map((f, i) =>
+        `<button class="tab-chip ${n[p] === f ? "on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${this.esc(f)}</button>`).join("")}</div>`;
+    return fila(1) + fila(2) + `<p class="tab-intro">Cada partida ganada suma 1 punto en la Liga del viaje.</p>`;
+  },
+
+  // Liga: +1 al ganar con nombres de amigos; si se deshace la jugada ganadora, se quita
+  premiar(gameId, G, who, quitar) {
+    if (G.opts.mode !== "dos" || !window.Liga) return;
+    const n = G.names();
+    if (!n.amigos) return;
+    const titulo = gameId === "cuatro" ? "4 en raya" : "3 en raya";
+    if (quitar) Liga.quitar(gameId, [n[who]], 1);
+    else Liga.award(gameId, [n[who]], 1, `Gana una partida de ${titulo}`);
+  },
+
   // Pantalla de opciones: modo (2 jugadores / contra el móvil) y nivel
-  setupHtml(game, title, intro, opts) {
+  setupHtml(game, title, intro, opts, labels) {
     const chip = (field, value, label) =>
       `<button class="tab-chip ${opts[field] === value ? "on" : ""}" onclick="${game}.setOption('${field}','${value}')">${label}</button>`;
     return `
@@ -31,7 +77,7 @@ const Tablero = {
           <label class="tab-label">Nivel del móvil</label>
           <div class="tab-chips">
             ${Object.entries(this.LEVELS).map(([v, l]) => chip("level", v, l)).join("")}
-          </div>` : ""}
+          </div>` : this.jugadoresHtml(game, opts, labels || { 1: "Juega primero", 2: "Contra" })}
         <button class="btn btn-primary" onclick="${game}.start()">Empezar</button>
       </div>`;
   },
@@ -94,8 +140,9 @@ const Cuatro = {
   },
 
   names() {
-    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : { 1: "Azul", 2: "Naranja" };
+    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : Tablero.nombres(this.opts, { 1: "Azul", 2: "Naranja" });
   },
+  setJugador(p, i) { Tablero.setJugador(this, "tab_cuatro_opts", p, i); },
 
   start() {
     window.sound.playClick();
@@ -150,6 +197,7 @@ const Cuatro = {
       this.over = true;
       this.score[this.turn]++;
       window.sound.playFanfare();
+      Tablero.premiar("cuatro", this, this.turn);
     } else if (this.history.length === this.ROWS * this.COLS) {
       this.over = true;
       this.score.draws++;
@@ -168,7 +216,7 @@ const Cuatro = {
       // la partida terminada deja de contar si se deshace
       const last = this.history.at(-1);
       const who = this.grid[last.row][last.col];
-      if (this.winCells) this.score[who]--; else this.score.draws--;
+      if (this.winCells) { this.score[who]--; Tablero.premiar("cuatro", this, who, true); } else this.score.draws--;
       this.over = false;
       this.winCells = null;
     }
@@ -305,7 +353,8 @@ const Cuatro = {
     if (!root) return;
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Cuatro", "🔴 4 en raya",
-        "Dejad caer las fichas por turnos. Gana quien junte cuatro seguidas en horizontal, vertical o diagonal.", this.opts);
+        "Dejad caer las fichas por turnos. Gana quien junte cuatro seguidas en horizontal, vertical o diagonal.", this.opts,
+        { 1: "Fichas azules (empieza)", 2: "Fichas naranjas" });
       return;
     }
     const last = this.history.at(-1);
@@ -382,8 +431,9 @@ const Tres = {
   },
 
   names() {
-    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : { 1: "Equis", 2: "Círculo" };
+    return this.opts.mode === "cpu" ? { 1: "Tú", 2: "Móvil" } : Tablero.nombres(this.opts, { 1: "Equis", 2: "Círculo" });
   },
+  setJugador(p, i) { Tablero.setJugador(this, "tab_tres_opts", p, i); },
 
   start() {
     window.sound.playClick();
@@ -458,6 +508,7 @@ const Tres = {
       this.over = true;
       this.score[this.turn]++;
       window.sound.playFanfare();
+      Tablero.premiar("tres", this, this.turn);
     } else {
       this.turn = this.turn === 1 ? 2 : 1;
     }
@@ -477,7 +528,8 @@ const Tres = {
     };
     if (this.over) {
       const h = this.history.at(-1);
-      this.score[h.player]--;
+      if (this.winLine) { this.score[h.player]--; Tablero.premiar("tres", this, h.player, true); }
+      else this.score.draws--;
       this.over = false;
       this.winLine = null;
     }
@@ -566,7 +618,8 @@ const Tres = {
     if (!root) return;
     if (!this.playing) {
       root.innerHTML = Tablero.setupHtml("Tres", "♾️ 3 en raya infinito",
-        "Cada uno tiene solo 3 fichas. Cuando pones la cuarta, desaparece la más antigua. Así nunca hay empate: gana quien haga tres en raya.", this.opts);
+        "Cada uno tiene solo 3 fichas. Cuando pones la cuarta, desaparece la más antigua. Así nunca hay empate: gana quien haga tres en raya.", this.opts,
+        { 1: "Equis (empieza)", 2: "Círculo" });
       return;
     }
     const vanishing = !this.over && this.queues[this.turn].length === 3 ? this.queues[this.turn][0] : -1;

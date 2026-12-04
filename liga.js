@@ -31,6 +31,18 @@
       if (window.Dialogo && Dialogo.nota) Dialogo.nota({ titulo: `+${pts} en la Liga`, texto: quien });
     },
 
+    // Deshace un award (por ejemplo, al deshacer la jugada que ganó una partida de tablero)
+    quitar(game, winners, pts) {
+      winners = (winners || []).filter(Boolean);
+      if (!winners.length) return;
+      const d = this.datos();
+      winners.forEach(w => { d.pts[w] = Math.max(0, (d.pts[w] || 0) - pts); if (!d.pts[w]) delete d.pts[w]; });
+      const i = d.log.findIndex(e => e.game === game && e.pts === pts && e.who.join("|") === winners.join("|"));
+      if (i >= 0) d.log.splice(i, 1);
+      this.guardar(d);
+      this.renderHub();
+    },
+
     tabla() {
       const d = this.datos();
       const nombres = new Set([...(App.friends || []), ...Object.keys(d.pts)]);
@@ -62,7 +74,7 @@
       const pod = document.getElementById("liga-podium");
       const conPuntos = t.filter(r => r.v > 0);
       if (!conPuntos.length) {
-        pod.innerHTML = `<p class="liga-empty">Todavía no hay puntos. Jugad a El Espía, El Impostor, Wavelength por equipos, Smart 10 o Lógica por turnos y el que gane sube aquí.</p>`;
+        pod.innerHTML = `<p class="liga-empty">Todavía no hay puntos. Jugad a El Espía, El Impostor, Wavelength por equipos, Time's Up, Smart 10, Lógica por turnos o a 4 y 3 en raya con vuestros nombres, y el que gane sube aquí.</p>`;
       } else {
         // Orden del podio: 2º, 1º, 3º
         const top = [conPuntos[1], conPuntos[0], conPuntos[2]];

@@ -324,6 +324,21 @@
       vivos.add(this);
       if (this.o.el) this.montar();
     }
+    // Reloj opcional de un juego: lee Ajustes.get(game, "timer"); si es 0 lo esconde.
+    // dueno.reloj guarda el reloj; dueno._relojFin(), si existe, se llama al llegar a 0.
+    static opcional(dueno, game, el, aviso, pausado) {
+      if (!el) return null;
+      const secs = Number(window.Ajustes ? Ajustes.get(game, "timer") : 0) || 0;
+      el.hidden = !secs;
+      dueno._relojAviso = aviso;
+      if (!secs) { if (dueno.reloj) dueno.reloj.parar(); return null; }
+      if (!dueno.reloj) dueno.reloj = new Reloj({ el, onEnd: () => {
+        if (typeof dueno._relojFin === "function") dueno._relojFin();
+        else if (window.Dialogo) Dialogo.nota({ titulo: "Se acabó el tiempo", texto: dueno._relojAviso || "", sello: "!" });
+      } });
+      dueno.reloj.iniciar(secs, !!pausado);
+      return dueno.reloj;
+    }
     static pausarTodos() { vivos.forEach(r => { if (r.corriendo) r.pausar(true); }); }
     static fmt(s) {
       s = Math.max(0, Math.ceil(s));
@@ -406,7 +421,7 @@
       const bar = el.querySelector(".reloj-barra span");
       if (bar) bar.style.width = (this.total ? Math.max(0, Math.min(100, (s / this.total) * 100)) : 0) + "%";
       const p = el.querySelector(".reloj-pausa");
-      if (p) { p.textContent = this.corriendo ? "Pausar" : s > 0 ? "Seguir" : "Tiempo"; p.disabled = s <= 0; }
+      if (p) { p.textContent = this.corriendo ? "Pausar" : s <= 0 ? "Tiempo" : s >= this.total ? "Empezar" : "Seguir"; p.disabled = s <= 0; }
     }
   }
 

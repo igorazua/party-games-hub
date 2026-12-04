@@ -194,6 +194,9 @@ const Logic = {
   turn: 0,
 
   init() {
+    if (this.reloj) this.reloj.parar();
+    this.mode = Ajustes.get("logic", "mode") || "solo";
+    this.roundSize = parseInt(Ajustes.get("logic", "size"), 10) || 10;
     this.show("setup");
     this.renderCats();
     this.renderRecord();
@@ -266,6 +269,15 @@ const Logic = {
     this.renderRecord();
   },
 
+  alCambiarAjustes(key, val) {
+    if (key === "mode" && this.part !== "play") this.setOption("mode", val);
+    if (key === "size" && this.part !== "play") this.setOption("roundSize", val);
+    if (key === "timer" && this.part === "play" && !this.answered) Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
+  },
+
+  // Se acaba el tiempo de la pregunta: cuenta como fallo
+  _relojFin() { if (this.part === "play" && !this.answered) this.answer(null, null); },
+
   start() {
     window.sound.playClick();
     if (this.cat === "infinitas") {
@@ -336,6 +348,7 @@ const Logic = {
       b.onclick = () => this.answer(o, b);
       box.appendChild(b);
     });
+    Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
   },
 
   showHint() {
@@ -351,6 +364,7 @@ const Logic = {
   answer(choice, btn) {
     if (this.answered) return;
     this.answered = true;
+    if (this.reloj) this.reloj.parar();
     const r = this.deck[this.idx];
     const ok = choice === r.a;
     const pts = ok ? (this.hintUsed ? 0.5 : 1) : 0;
@@ -361,14 +375,14 @@ const Logic = {
       b.disabled = true;
       if (b.textContent === r.a) b.classList.add("ok");
     });
-    if (!ok) btn.classList.add("ko");
+    if (!ok && btn) btn.classList.add("ko");
 
     if (ok) { window.sound.playCorrect(); if (navigator.vibrate) navigator.vibrate(50); }
     else { window.sound.playBuzzer(); if (navigator.vibrate) navigator.vibrate([90, 40, 90]); }
 
     const fb = document.getElementById("logic-feedback");
     fb.className = "logic-feedback " + (ok ? "ok" : "ko");
-    fb.innerHTML = `<div class="logic-fb-title">${ok ? (this.hintUsed ? "¡Correcto! (+0,5 con pista)" : "¡Correcto! +1") : `Era: ${r.a}`}</div><div>${r.exp}</div>`;
+    fb.innerHTML = `<div class="logic-fb-title">${ok ? (this.hintUsed ? "¡Correcto! (+0,5 con pista)" : "¡Correcto! +1") : choice === null ? `Se acabó el tiempo. Era: ${r.a}` : `Era: ${r.a}`}</div><div>${r.exp}</div>`;
     fb.style.display = "block";
     document.getElementById("logic-hint-btn").style.display = "none";
 
@@ -395,6 +409,7 @@ const Logic = {
   },
 
   finish() {
+    if (this.reloj) this.reloj.parar();
     window.sound.playFanfare();
     const body = document.getElementById("logic-result-body");
     const total = this.deck.length;

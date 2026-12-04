@@ -1086,17 +1086,32 @@ const Undercover = {
 
   init() {
     this.phase = "setup";
+    if (this.reloj) this.reloj.parar();
     const names = App.friends || [];
-    document.getElementById("undercover-players").textContent = `Jugáis ${names.length}: ${names.join(", ")}.`;
+    const nInf = this.numInfiltrados();
+    const mw = Ajustes.get("undercover", "mrwhite") !== "no";
+    document.getElementById("undercover-players").textContent =
+      `Jugáis ${names.length}: ${names.join(", ")}. ${nInf === 2 ? "Dos infiltrados" : "Un infiltrado"}${mw ? " y Mr. White" : ""}.`;
     document.getElementById("undercover-setup").style.display = "block";
     document.getElementById("undercover-reveal").style.display = "none";
     document.getElementById("undercover-play").style.display = "none";
     document.getElementById("undercover-result").style.display = "none";
   },
 
+  // Dos infiltrados solo si se ha pedido en Ajustes y sois 6 o más
+  numInfiltrados() {
+    return Number(Ajustes.get("undercover", "infiltrados")) === 2 && (App.friends || []).length >= 6 ? 2 : 1;
+  },
+
+  alCambiarAjustes(key) {
+    if (this.phase === "setup") this.init();
+    if (key === "timer" && this.phase === "play") Reloj.opcional(this, "undercover", document.getElementById("undercover-reloj"), "Votad ya a quién echar", true);
+  },
+
   startReveal() {
     window.sound.playClick();
-    const includeMrWhite = (document.querySelector('input[name="undercover-mrwhite"]:checked') || {}).value !== "no";
+    const includeMrWhite = Ajustes.get("undercover", "mrwhite") !== "no";
+    const nInf = this.numInfiltrados();
     this.pair = Memo.pick("undercover", GAMES_DATA.undercover.pairs, pr => pr.civ + "|" + pr.und);
 
     // Decidir al azar si la palabra A o B es de los civiles
@@ -1107,13 +1122,11 @@ const Undercover = {
     this.activePlayers = [...this.players];
     this.roles = {};
 
-    // 1 Undercover
-    const undercoverIndex = 0;
-    // 1 Mr. White (opcional)
-    const mrWhiteIndex = includeMrWhite ? 1 : -1;
+    // Los primeros (barajados) son los infiltrados; el siguiente, Mr. White si se juega con él
+    const mrWhiteIndex = includeMrWhite ? nInf : -1;
 
     this.players.forEach((p, idx) => {
-      if (idx === undercoverIndex) {
+      if (idx < nInf) {
         this.roles[p] = { type: "undercover", word: undWord };
       } else if (idx === mrWhiteIndex) {
         this.roles[p] = { type: "mrwhite", word: null };
@@ -1207,6 +1220,7 @@ const Undercover = {
     orderEl.innerHTML = order.map(p => `<li>${p}</li>`).join("");
 
     this.renderEliminationButtons();
+    Reloj.opcional(this, "undercover", document.getElementById("undercover-reloj"), "Votad ya a quién echar", true);
   },
 
   renderEliminationButtons() {
@@ -1258,13 +1272,12 @@ const Undercover = {
     }
 
     // Comprobar condiciones de victoria
-    const remainingUndercover = this.activePlayers.some(p => this.roles[p].type === "undercover");
-    const remainingMrWhite = this.activePlayers.some(p => this.roles[p].type === "mrwhite");
-    const remainingCivilians = this.activePlayers.filter(p => this.roles[p].type === "civilian").length;
+    const impostores = this.activePlayers.filter(p => this.roles[p].type !== "civilian").length;
+    const remainingCivilians = this.activePlayers.length - impostores;
 
-    if (!remainingUndercover && !remainingMrWhite) {
+    if (!impostores) {
       this.endGame("¡Ganan los civiles!", "Habéis descubierto a todos los impostores.", "ok");
-    } else if (remainingCivilians <= (remainingUndercover ? 1 : 0) + (remainingMrWhite ? 1 : 0)) {
+    } else if (remainingCivilians <= impostores) {
       this.endGame("¡Ganan los impostores!", "Ya hay tantos impostores como civiles.", "bad");
     } else {
       this.startPlayPhase();
@@ -1273,6 +1286,7 @@ const Undercover = {
 
   endGame(title, desc, tone, ganadores) {
     this.phase = "done";
+    if (this.reloj) this.reloj.parar();
     Saved.clear("undercover");
     window.sound.playFanfare();
     document.getElementById("undercover-play").style.display = "none";
@@ -2072,8 +2086,18 @@ const JustOne = {
   score: 0,
   targetWord: "",
   guesserIndex: 0,
+  played: 0,
+
+  get RONDAS() { return Number(Ajustes.get("justone", "rondas")) || 0; },
+
+  alCambiarAjustes(key) {
+    if (key === "rondas") this.updateScoreDisplay();
+    if (key === "timer" && document.getElementById("justone-validate").style.display === "block")
+      Reloj.opcional(this, "justone", document.getElementById("justone-reloj"), "Lo que no esté escrito ya no cuenta");
+  },
 
   init() {
+    if (this.reloj) this.reloj.parar();
     document.getElementById("justone-start").style.display = "block";
     document.getElementById("justone-secret").style.display = "none";
     document.getElementById("justone-validate").style.display = "none";
@@ -2085,12 +2109,16 @@ const JustOne = {
     window.sound.playClick();
     this.score = 0;
     this.guesserIndex = 0;
+    this.played = 0;
     Saved.clear("justone");
     this.updateScoreDisplay();
   },
 
   updateScoreDisplay() {
-    document.getElementById("justone-score").textContent = `${this.score} / 13`;
+    const r = this.RONDAS;
+    document.getElementById("justone-score").textContent = r ? `${this.score} / ${r}` : String(this.score);
+    document.getElementById("justone-score-label").textContent = r
+      ? `Puntos · carta ${Math.min(this.played + 1, r)} de ${r}` : `Puntos · ${this.played} ${this.played === 1 ? "carta jugada" : "cartas jugadas"}`;
   },
 
   newRound() {
@@ -2134,6 +2162,7 @@ const JustOne = {
       if (inputs[i + 1]) inputs[i + 1].focus(); else this.processClues();
     }));
     if (inputs[0] && window.matchMedia("(hover: hover)").matches) inputs[0].focus();
+    Reloj.opcional(this, "justone", document.getElementById("justone-reloj"), "Lo que no esté escrito ya no cuenta");
   },
 
   processClues() {
@@ -2149,6 +2178,7 @@ const JustOne = {
       Dialogo.aviso({ titulo: "Falta una pista", texto: "Escribe al menos una pista antes de seguir.", arte: false });
       return;
     }
+    if (this.reloj) this.reloj.parar();
 
     // Normalizar para detectar duplicados (minúsculas y sin acentos)
     const normalize = str => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -2194,16 +2224,37 @@ const JustOne = {
       window.sound.playBuzzer();
       await Dialogo.aviso({ sello: { texto: "Fallo", tono: "bad" }, titulo: "Esta vez no", texto: `La palabra era «${this.targetWord}».`, boton: "Siguiente palabra" });
     }
+    this.played++;
+    const r = this.RONDAS;
+    if (r && this.played >= r) return this.finPartida(r);
+    this.init();
+  },
+
+  // Fin de las cartas de la partida: nota según la tabla del juego original (sobre 13)
+  async finPartida(r) {
+    const s = this.score, p = s / r;
+    const nota = p >= 1 ? "¡Perfecto! ¿Lo intentáis otra vez?"
+      : p >= 0.92 ? "Increíble: vuestros amigos alucinan."
+      : p >= 0.84 ? "Genial: buena señal de equipo."
+      : p >= 0.69 ? "Bien, pero se puede mejorar."
+      : p >= 0.53 ? "En la media. ¿Revancha?"
+      : p >= 0.3 ? "Es un comienzo. A por otra."
+      : "Probad con otra partida…";
+    window.sound.playFanfare();
+    await Dialogo.aviso({ sello: { texto: `${s} de ${r}`, tono: p >= 0.69 ? "ok" : "ink" }, titulo: "Fin de la partida", texto: nota, boton: "Nueva partida" });
+    this.score = 0;
+    this.played = 0;
+    Saved.clear("justone");
     this.init();
   },
 
   // Se guarda el marcador y a quién le toca; la palabra secreta no
   snapshot() {
     if (!this.score && !this.guesserIndex) return null;
-    return { score: this.score, guesserIndex: this.guesserIndex };
+    return { score: this.score, guesserIndex: this.guesserIndex, played: this.played };
   },
-  restore(s) { Object.assign(this, s); this.init(); },
-  fresh() { this.score = 0; this.guesserIndex = 0; }
+  restore(s) { this.played = 0; Object.assign(this, s); this.init(); },
+  fresh() { this.score = 0; this.guesserIndex = 0; this.played = 0; }
 };
 
 // ==========================================
@@ -2278,7 +2329,7 @@ const MostLikely = {
     const btn = document.getElementById("mostlikely-countdown-btn");
     const big = document.getElementById("mostlikely-count");
     btn.disabled = true;
-    let count = 3;
+    let count = Number(Ajustes.get("mostlikely", "cuenta")) || 3;
     const paint = t => { big.textContent = t; big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop"); };
     paint(count);
     window.sound.playTick();
@@ -2384,18 +2435,43 @@ const Smart10 = {
     this.renderDifficulty();
   },
 
+  get META() { return Number(Ajustes.get("smart10", "meta")) || 0; },
+
+  alCambiarAjustes(key) {
+    if (key === "meta") this.renderLeaderboard();
+    if (key === "timer" && this.phase === "card") this.updateTurnUI();
+  },
+
   renderLeaderboard() {
     const container = document.getElementById("smart10-leaderboard");
     if (!container) return;
-    const rows = App.friends.map(p => ({ p, v: this.scores[p] || 0 })).sort((a, b) => b.v - a.v);
+    const rows = App.friends.map((p, i) => ({ p, i, v: this.scores[p] || 0 })).sort((a, b) => b.v - a.v);
     const top = rows.length ? rows[0].v : 0;
     container.innerHTML = rows.map(r => `
-      <li class="${top > 0 && r.v === top ? 'lead' : ''}"><span class="n">${this.esc(r.p)}</span><span class="v">${r.v} pts</span></li>
+      <li class="${top > 0 && r.v === top ? 'lead' : ''}">
+        <button type="button" class="icon-btn s10-adj" aria-label="Restar un punto a ${this.esc(r.p)}" onclick="Smart10.ajustar(${r.i}, -1)">−</button>
+        <span class="n">${this.esc(r.p)}</span><span class="v">${r.v} pts</span>
+        <button type="button" class="icon-btn s10-adj" aria-label="Sumar un punto a ${this.esc(r.p)}" onclick="Smart10.ajustar(${r.i}, 1)">+</button>
+      </li>
     `).join('');
+    const meta = document.getElementById("smart10-meta");
+    if (meta) meta.textContent = this.partidaAcabada ? "Partida terminada: la siguiente tarjeta empieza otra desde cero."
+      : this.META ? `Gana quien llegue primero a ${this.META} puntos.` : "Sin meta: jugad las tarjetas que queráis. Podéis poner una en Ajustes.";
+  },
+
+  // Corregir el marcador a mano
+  ajustar(i, d) {
+    const p = App.friends[i];
+    if (!p) return;
+    window.sound.playTick();
+    this.scores[p] = Math.max(0, (this.scores[p] || 0) + d);
+    this.renderLeaderboard();
+    App.persist();
   },
 
   startCard() {
     window.sound.playClick();
+    if (this.partidaAcabada) { this.scores = {}; this.partidaAcabada = false; }
     // Primero las tarjetas que no han salido en este móvil
     this.currentCard = Memo.pick("smart10", this.deckFor(this.difficulty), c => c.question);
     this.revealedSlots = {};
@@ -2473,6 +2549,7 @@ const Smart10 = {
       const pot = st.status === 'eliminated' ? '0' : `+${st.pot}`;
       return `<li class="${cls}"><span class="s10-row-name">${this.esc(p)}</span><span class="s10-row-pot">${pot}</span><span class="s10-row-state">${state}</span></li>`;
     }).join('');
+    Reloj.opcional(this, "smart10", document.getElementById("smart10-reloj"), `Que ${activePlayer} responda ya o pase`);
   },
 
   renderSlots() {
@@ -2641,6 +2718,7 @@ const Smart10 = {
 
   endRound(reason) {
     window.sound.playFanfare();
+    if (this.reloj) this.reloj.parar();
     this.phase = 'summary';
     this.selectedSlotForGuess = null;
 
@@ -2655,7 +2733,20 @@ const Smart10 = {
     const best = Math.max(0, ...gains.map(g => g.pts));
     if (best > 0) Liga.award("smart10", gains.filter(g => g.pts === best).map(g => g.player), 1, `${best} aciertos en una tarjeta`);
 
-    document.getElementById("smart10-round-gains").innerHTML = `
+    // ¿Alguien llega a la meta?
+    let fin = "";
+    const meta = this.META;
+    const top = Math.max(0, ...Object.values(this.scores));
+    if (meta && top >= meta) {
+      const w = Object.keys(this.scores).filter(p => this.scores[p] === top);
+      this.partidaAcabada = true;
+      Liga.award("smart10", w, 3, `Gana la partida a ${meta} puntos`);
+      fin = `<p class="s10-final">¡${this.esc(w.join(" y "))} ${w.length > 1 ? "ganan" : "gana"} la partida con ${top} puntos!</p>`;
+    }
+    const nextBtn = document.getElementById("smart10-next-btn");
+    if (nextBtn) nextBtn.textContent = this.partidaAcabada ? "Nueva partida" : "Siguiente tarjeta";
+
+    document.getElementById("smart10-round-gains").innerHTML = `${fin}
       <p class="s10-reason">${this.esc(reason)}</p>
       <ol class="s10-gains">
         ${gains.map((g, i) => `
@@ -2675,7 +2766,7 @@ const Smart10 = {
   snapshot() {
     const anyScore = Object.values(this.scores).some(v => v > 0);
     if (this.phase !== 'card' && !anyScore) return null;
-    const s = { scores: this.scores, cardRotationIdx: this.cardRotationIdx, phase: this.phase };
+    const s = { scores: this.scores, cardRotationIdx: this.cardRotationIdx, phase: this.phase, partidaAcabada: !!this.partidaAcabada };
     if (this.phase === 'card') {
       Object.assign(s, { currentCard: this.currentCard, revealedSlots: this.revealedSlots,
         playerStatus: this.playerStatus, turnOrder: this.turnOrder, currentTurnIdx: this.currentTurnIdx });
@@ -2694,7 +2785,7 @@ const Smart10 = {
     }
   },
 
-  fresh() { this.scores = {}; this.cardRotationIdx = 0; this.phase = 'setup'; },
+  fresh() { this.scores = {}; this.cardRotationIdx = 0; this.phase = 'setup'; this.partidaAcabada = false; },
 
   resetScores() {
     window.sound.playClick();
@@ -2707,8 +2798,64 @@ const Smart10 = {
 /* =====================================================================
    8. CONTROLADOR: ACERTIJOS Y TED-ED RIDDLES
    ===================================================================== */
+// Cuadrícula numerada de un mazo (Acertijos, Black Stories): saltar a uno, y los resueltos en rojo.
+// El juego define KEY, GRID (id del contenedor), NAME (nombre global), deck, currentIndex, idOf y go(i).
+const DeckGrid = {
+  key(g) { return "resueltos_" + g.KEY; },
+  solved(g) { return new Set(App.readJSON(this.key(g), [])); },
+  toggleSolved(g) {
+    const id = g.idOf(g.deck[g.currentIndex]);
+    const s = this.solved(g);
+    if (s.has(id)) { s.delete(id); window.sound.playClick(); }
+    else { s.add(id); window.sound.playCorrect(); if (navigator.vibrate) navigator.vibrate(40); }
+    App.writeJSON(this.key(g), [...s]);
+    this.paint(g);
+  },
+  toggle(g) {
+    const el = document.getElementById(g.GRID);
+    window.sound.playClick();
+    el.hidden = !el.hidden;
+    this.paint(g);
+    if (!el.hidden) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  },
+  jump(g, i) {
+    document.getElementById(g.GRID).hidden = true;
+    window.sound.playClick();
+    g.go(i);
+  },
+  paint(g) {
+    if (!g.deck.length) return;
+    const s = this.solved(g);
+    const cur = g.idOf(g.deck[g.currentIndex]);
+    const btn = document.getElementById(g.GRID + "-solved");
+    if (btn) {
+      const on = s.has(cur);
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", on);
+      btn.textContent = on ? g.SOLVED_TXT[1] : g.SOLVED_TXT[0];
+    }
+    const el = document.getElementById(g.GRID);
+    if (!el || el.hidden) return;
+    const seen = Memo.get(g.KEY);
+    const n = g.deck.filter(x => s.has(g.idOf(x))).length;
+    el.innerHTML = `
+      <p class="deck-grid-head"><strong>${n}</strong> de ${g.deck.length} ${g.SOLVED_TXT[2]} <span class="deck-grid-key"><i class="k-res"></i>resuelto <i class="k-cur"></i>el de ahora</span></p>
+      <div class="deck-grid-nums">${g.deck.map((x, i) => {
+        const id = g.idOf(x);
+        const cls = [s.has(id) ? "resuelto" : "", i === g.currentIndex ? "actual" : "", seen.has(id) ? "visto" : ""].join(" ").trim();
+        const t = String(id).replace(/"/g, "&quot;");
+        return `<button type="button" class="dg-n ${cls}" title="${t}" aria-label="${i + 1}: ${t}${s.has(id) ? ", resuelto" : ""}" onclick="DeckGrid.jump(${g.NAME}, ${i})">${i + 1}</button>`;
+      }).join("")}</div>`;
+  }
+};
+
 const Riddles = {
   KEY: "riddles",
+  GRID: "riddle-grid",
+  NAME: "Riddles",
+  SOLVED_TXT: ["Marcar como resuelto", "Resuelto · tocar para quitar", "resueltos"],
+
+  alCambiarAjustes(key) { if (key === "timer") Reloj.opcional(this, "riddles", document.getElementById("riddle-reloj"), "Mirad las pistas o la solución", true); },
   pool: [],
   deck: [],
   currentIndex: 0,
@@ -2761,6 +2908,8 @@ const Riddles = {
     this.renderSeen();
     document.getElementById("riddle-pos").textContent = `${this.currentIndex + 1} / ${this.deck.length}`;
     document.getElementById("riddle-prev").disabled = this.currentIndex === 0;
+    DeckGrid.paint(this);
+    Reloj.opcional(this, "riddles", document.getElementById("riddle-reloj"), "Mirad las pistas o la solución", true);
 
     document.getElementById("riddle-solution-box").style.display = "none";
     document.getElementById("riddle-solution-content").innerHTML = r.solution;
@@ -2825,6 +2974,11 @@ const Riddles = {
    ===================================================================== */
 const BlackStories = {
   KEY: "blackstories",
+  GRID: "bs-grid",
+  NAME: "BlackStories",
+  SOLVED_TXT: ["Marcar como resuelta", "Resuelta · tocar para quitar", "resueltas"],
+
+  alCambiarAjustes(key) { if (key === "timer") Reloj.opcional(this, "blackstories", document.getElementById("bs-reloj"), "El narrador puede dar una pista o contar la solución", true); },
   pool: [],
   deck: [],
   currentIndex: 0,
@@ -2869,6 +3023,8 @@ const BlackStories = {
     this.renderSeen();
     document.getElementById("bs-pos").textContent = `${this.currentIndex + 1} / ${this.deck.length}`;
     document.getElementById("bs-prev").disabled = this.currentIndex === 0;
+    DeckGrid.paint(this);
+    Reloj.opcional(this, "blackstories", document.getElementById("bs-reloj"), "El narrador puede dar una pista o contar la solución", true);
     document.getElementById("bs-difficulty").textContent = s.difficulty || "Misterio";
     document.getElementById("bs-premise").textContent = `«${s.premise}»`;
 

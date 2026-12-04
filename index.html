@@ -416,6 +416,7 @@
         <h2 class="stage-title">Cada uno dice una sola palabra</h2>
         <p class="stage-note">Por este orden. Luego votad a quién echar.</p>
         <ol id="undercover-turn-order" class="turn-order"></ol>
+        <div id="undercover-reloj" hidden></div>
         <h3 class="deck-sub">Votar para echar a</h3>
         <div id="undercover-elimination-list" class="vote-list"></div>
       </div>
@@ -596,7 +597,7 @@
         <h2 class="stage-title">Todos ayudáis, pero sin repetir</h2>
         <p class="stage-note">Uno adivina. Los demás escriben una pista de una sola palabra; las pistas repetidas se anulan.</p>
         <div class="score-strip">
-          <div><span>Puntos · meta 13</span><strong id="justone-score">0 / 13</strong></div>
+          <div><span id="justone-score-label">Puntos</span><strong id="justone-score">0 / 13</strong></div>
           <button class="btn btn-secondary" onclick="JustOne.resetScore()">Reiniciar</button>
         </div>
         <button class="btn btn-primary" onclick="JustOne.newRound()">Sacar palabra</button>
@@ -617,6 +618,7 @@
         <p class="stage-kicker">Pistas</p>
         <h2 class="stage-title">Una palabra cada uno</h2>
         <p class="stage-note">Las que coincidan se tacharán solas.</p>
+        <div id="justone-reloj" hidden></div>
         <div id="justone-inputs-container" class="clue-inputs"></div>
         <button class="btn btn-primary" onclick="JustOne.processClues()">Quitar repetidas y enseñar</button>
       </div>
@@ -684,6 +686,7 @@
 
         <div class="s10-block">
           <h3 class="s10-block-title">Marcador de la partida</h3>
+          <p id="smart10-meta" class="seen-line"></p>
           <ol id="smart10-leaderboard" class="s10-scores"></ol>
           <p class="seen-line"><button type="button" class="link-btn" onclick="Smart10.resetScores()">Reiniciar marcador</button></p>
         </div>
@@ -715,6 +718,7 @@
         </div>
 
         <ul id="smart10-players-strip" class="s10-board" aria-label="Marcador de la tarjeta"></ul>
+        <div id="smart10-reloj" hidden></div>
 
         <button id="smart10-pass-btn" class="btn btn-secondary s10-pass" onclick="Smart10.passTurn()">Pasar sin arriesgar (0 pts)</button>
 
@@ -727,7 +731,7 @@
         <div class="s10-shade s10-shade-up"><span class="s10-shade-tag">Fin de la tarjeta</span><span class="s10-pull" aria-hidden="true"></span></div>
         <img class="result-art" src="assets/ilustraciones/ganadores.webp" alt="" width="800" height="613" loading="lazy">
         <div id="smart10-round-gains" class="s10-summary"></div>
-        <button class="btn btn-primary" onclick="Smart10.startCard()">Siguiente tarjeta</button>
+        <button id="smart10-next-btn" class="btn btn-primary" onclick="Smart10.startCard()">Siguiente tarjeta</button>
         <button class="btn btn-secondary s10-to-setup" onclick="Smart10.init()">Cambiar dificultad o ver marcador</button>
       </div>
     </section>
@@ -743,6 +747,7 @@
         <p id="riddle-seen" class="seen-line"></p>
 
         <div id="riddle-premise" class="deck-text">Cargando…</div>
+        <div id="riddle-reloj" hidden></div>
 
         <h3 class="deck-sub">Pistas para debatir</h3>
         <div id="riddle-hints-list" class="hint-list"></div>
@@ -755,9 +760,14 @@
 
         <nav class="deck-nav" aria-label="Acertijos">
           <button id="riddle-prev" class="btn btn-secondary" onclick="Riddles.prevRiddle()">← Anterior</button>
-          <span id="riddle-pos" class="deck-pos" aria-live="polite">1 / 40</span>
+          <button type="button" id="riddle-pos" class="deck-pos deck-pos-btn" aria-live="polite" aria-controls="riddle-grid" onclick="DeckGrid.toggle(Riddles)">1 / 40</button>
           <button class="btn btn-primary" onclick="Riddles.nextRiddle()">Siguiente →</button>
         </nav>
+        <div class="deck-tools">
+          <button type="button" id="riddle-grid-solved" class="btn btn-secondary btn-sm deck-solved" onclick="DeckGrid.toggleSolved(Riddles)">Marcar como resuelto</button>
+          <button type="button" class="btn btn-secondary btn-sm" aria-controls="riddle-grid" onclick="DeckGrid.toggle(Riddles)">Ver todos</button>
+        </div>
+        <div id="riddle-grid" class="deck-grid" hidden></div>
       </div>
     </section>
 
@@ -774,6 +784,7 @@
 
         <p class="deck-sub">Lee en voz alta</p>
         <div id="bs-premise" class="deck-text deck-text--read"></div>
+        <div id="bs-reloj" hidden></div>
 
         <div class="answer-row" role="group" aria-label="Respuestas del narrador">
           <button class="btn answer-yes" onclick="BlackStories.answerYes()">Sí</button>
@@ -791,9 +802,14 @@
 
         <nav class="deck-nav" aria-label="Historias">
           <button id="bs-prev" class="btn btn-secondary" onclick="BlackStories.prevStory()">← Anterior</button>
-          <span id="bs-pos" class="deck-pos" aria-live="polite">1 / 43</span>
+          <button type="button" id="bs-pos" class="deck-pos deck-pos-btn" aria-live="polite" aria-controls="bs-grid" onclick="DeckGrid.toggle(BlackStories)">1 / 43</button>
           <button class="btn btn-primary" onclick="BlackStories.nextStory()">Siguiente →</button>
         </nav>
+        <div class="deck-tools">
+          <button type="button" id="bs-grid-solved" class="btn btn-secondary btn-sm deck-solved" onclick="DeckGrid.toggleSolved(BlackStories)">Marcar como resuelta</button>
+          <button type="button" class="btn btn-secondary btn-sm" aria-controls="bs-grid" onclick="DeckGrid.toggle(BlackStories)">Ver todas</button>
+        </div>
+        <div id="bs-grid" class="deck-grid" hidden></div>
       </div>
     </section>
 
@@ -832,6 +848,7 @@
           <span id="logic-turn" class="logic-turn"></span>
         </div>
         <div class="logic-bar"><div id="logic-progress-bar"></div></div>
+        <div id="logic-reloj" hidden></div>
         <div class="logic-tags">
           <span id="logic-cat" class="tag">Números</span>
           <span id="logic-diff" class="tag tag-soft logic-diff">Fácil</span>
@@ -888,8 +905,9 @@
               <li><strong>El Espía:</strong> si pilláis al espía, +1 para cada uno de los demás; si gana el espía, +3 para él.</li>
               <li><strong>El Impostor:</strong> si ganan los civiles, +1 para cada civil; si ganan los impostores, +3 para cada uno (y Mr. White si adivina).</li>
               <li><strong>Wavelength por equipos y Time's Up:</strong> +2 para cada miembro del equipo que gana.</li>
-              <li><strong>Smart 10:</strong> +1 para quien más puntos saca en cada tarjeta.</li>
+              <li><strong>Smart 10:</strong> +1 para quien más puntos saca en cada tarjeta y, si jugáis con meta, +3 para quien gana la partida.</li>
               <li><strong>Lógica por turnos:</strong> +2 para quien gana la partida.</li>
+              <li><strong>4 en raya y 3 en raya:</strong> +1 por partida ganada cuando jugáis dos amigos con vuestros nombres.</li>
             </ul>
           </details>
           <button class="btn btn-secondary" type="button" onclick="Liga.reset()">Empezar una liga nueva</button>
