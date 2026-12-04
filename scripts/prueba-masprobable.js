@@ -11,7 +11,7 @@ const dialogos = { confirmar: true, textos: [] };
 const ctx = {
   document: { getElementById: el },
   window: { sound: new Proxy({}, { get: () => () => {} }), matchMedia: () => ({ matches: false }) },
-  navigator: {}, App: { friends: ["Igor", "Ana", "Luis", "Marta"], persist() {} },
+  navigator: {}, App: { friends: ["Igor", "Ana", "Luis", "Marta"], ficha: n => n, persist() {} },
   Memo: { order: (k, pool) => [...pool], mark() {}, count: () => 0 },
   GAMES_DATA: { mostlikely: [
     { text: "¿Quién es más probable que pierda el vuelo?", cat: "viaje" },

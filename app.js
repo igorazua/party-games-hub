@@ -1220,11 +1220,12 @@ const VerRoles = {
       body.innerHTML = `<div class="vt vr">
         <p class="vt-texto">¿A alguien se le pasó mirar su papel? Que toque su nombre; los demás, sin mirar.</p>
         <ul class="vt-lista">${e.nombres.map((x, i) =>
-          `<li><button type="button" class="vt-nom" onclick="VerRoles.elegir(${i})">${escHtml(x)}</button></li>`).join("")}</ul>
+          `<li><button type="button" class="vt-nom" onclick="VerRoles.elegir(${i})">${App.ficha(x, { tam: "s" })}</button></li>`).join("")}</ul>
         <button type="button" class="btn btn-secondary vt-btn" onclick="VerRoles.cerrar()">Cerrar y volver a la partida</button>
       </div>`;
     } else if (e.fase === "puerta") {
       body.innerHTML = `<div class="vt vt-puerta vr">
+        <div class="vt-quien">${App.ficha(n, { tam: "l", sinNombre: true })}</div>
         <p class="stage-kicker">Ver roles</p>
         <h2 class="vt-gran">Solo ${escHtml(n)} mira la pantalla</h2>
         <p class="vt-texto">Los demás, mirad a otro lado hasta que se tape.</p>
@@ -1362,10 +1363,11 @@ const Votacion = {
       },
       botones(lista, sel) {
         return `<ul class="vt-lista">${lista.map((n, i) =>
-          `<li><button type="button" class="vt-nom${sel === n ? " on" : ""}" aria-pressed="${sel === n}" onclick="${this.ref()}.elegir(${i})">${escHtml(n)}</button></li>`).join("")}</ul>`;
+          `<li><button type="button" class="vt-nom${sel === n ? " on" : ""}" aria-pressed="${sel === n}" onclick="${this.ref()}.elegir(${i})">${App.ficha(n, { tam: "s" })}</button></li>`).join("")}</ul>`;
       },
-      puerta({ kicker, titulo, texto, boton, accion, extra }) {
+      puerta({ kicker, titulo, texto, boton, accion, extra, quien }) {
         return `<div class="vt vt-puerta">
+          ${quien ? `<div class="vt-quien">${App.ficha(quien, { tam: "l", sinNombre: true })}</div>` : ""}
           <p class="stage-kicker">${kicker}</p>
           <h2 class="vt-gran">${titulo}</h2>
           ${texto ? `<p class="vt-texto">${texto}</p>` : ""}
@@ -1394,7 +1396,7 @@ const Votacion = {
           kicker: `Voto ${e.turno + 1} de ${e.vots.length}${e.ronda > 1 ? " · otra vuelta" : ""}`,
           titulo: `Móvil para ${escHtml(n)}`,
           texto: e.turno ? "Pásale el móvil sin enseñar la pantalla. Los votos anteriores están tapados." : "Pásale el móvil. Nadie más debe ver su voto.",
-          boton: `Soy ${escHtml(n)}: votar`, accion: `${this.ref()}.ver()`
+          quien: n, boton: `Soy ${escHtml(n)}: votar`, accion: `${this.ref()}.ver()`
         });
       },
 
@@ -1421,7 +1423,7 @@ const Votacion = {
         const quienes = v => v.length ? v.map(escHtml).join(", ") : "nadie";
         const filas = [...r.filas].sort((a, b) => b.v.length - a.v.length);
         const lista = `<ul class="vt-recuento">${filas.map(f => `<li class="vt-fila${f.v.length === r.max ? " top" : ""}">
-          <span class="vt-fila-n">${escHtml(f.n)}</span>
+          <span class="vt-fila-n">${App.ficha(f.n, { tam: "s" })}</span>
           <strong class="vt-fila-v">${f.v.length}</strong>
           <span class="vt-barra" aria-hidden="true"><span style="width:${Math.round(f.v.length / total * 100)}%"></span></span>
           <span class="vt-fila-q">Votan: ${quienes(f.v)}</span></li>`).join("")}</ul>`;
@@ -1503,8 +1505,8 @@ const Spyfall = {
     document.getElementById("spyfall-res-why").textContent = "";
     document.getElementById("spyfall-voto-main").innerHTML = "";
     const names = App.friends || [];
-    document.getElementById("spyfall-players").textContent = names.length
-      ? `Jugáis ${names.length}: ${names.join(", ")}.`
+    document.getElementById("spyfall-players").innerHTML = names.length
+      ? `Jugáis ${names.length}:<span class="fichas-lista">${names.map(n => App.ficha(n, { tam: "s" })).join("")}</span>`
       : "Añade a tus amigos en la portada para repartir los papeles.";
     document.getElementById("spyfall-locs-aside").innerHTML = this.locItems();
     this.mostrar("setup");
@@ -1574,7 +1576,7 @@ const Spyfall = {
     this.mostrar("reveal");
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("spyfall-player-turn").textContent = `Móvil para ${playerName}`;
+    document.getElementById("spyfall-player-turn").innerHTML = `<span class="gate-av">${App.ficha(playerName, { tam: "l", sinNombre: true })}</span><span class="gate-txt">Móvil para ${escHtml(playerName)}</span>`;
 
     const cardBox = document.getElementById("spyfall-card-box");
     cardBox.className = "secret-card-container dossier";
@@ -1636,7 +1638,7 @@ const Spyfall = {
     this.setPhase("play");
     if (!this.primero || !this.players.includes(this.primero)) this.primero = this.players[Math.floor(Math.random() * this.players.length)];
     const pri = document.getElementById("spyfall-first");
-    if (pri) pri.innerHTML = `Empieza preguntando <strong>${this.primero}</strong>`;
+    if (pri) pri.innerHTML = `Empieza preguntando <strong>${App.ficha(this.primero, { tam: "s" })}</strong>`;
     this.mostrar("play");
     if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("spyfall-reloj"), onEnd: () => this.irAVotar(true) });
     this.reloj.iniciar(this.timerSeconds, !!paused);
@@ -1870,8 +1872,8 @@ const Undercover = {
     const names = App.friends || [];
     const nInf = this.numInfiltrados();
     const mw = this.conMrWhite();
-    document.getElementById("undercover-players").textContent =
-      `Jugáis ${names.length}: ${names.join(", ")}. ${nInf === 2 ? "Dos infiltrados" : "Un infiltrado"}${mw ? " y Mr. White" : ""}.`;
+    document.getElementById("undercover-players").innerHTML =
+      `Jugáis ${names.length}:<span class="fichas-lista">${names.map(n => App.ficha(n, { tam: "s" })).join("")}</span>${nInf === 2 ? "Dos infiltrados" : "Un infiltrado"}${mw ? " y Mr. White" : ""}.`;
     this.mostrar("setup");
   },
 
@@ -1948,7 +1950,7 @@ const Undercover = {
     this.mostrar("reveal");
 
     const playerName = this.players[this.currentIndex];
-    document.getElementById("undercover-player-turn").textContent = `Móvil para ${playerName}`;
+    document.getElementById("undercover-player-turn").innerHTML = `<span class="gate-av">${App.ficha(playerName, { tam: "l", sinNombre: true })}</span><span class="gate-txt">Móvil para ${escHtml(playerName)}</span>`;
 
     const cardBox = document.getElementById("undercover-card-box");
     cardBox.className = "secret-card-container dossier";
@@ -2014,7 +2016,7 @@ const Undercover = {
     // Orden de turno
     const orderEl = document.getElementById("undercover-turn-order");
     const order = (this.order || this.players).filter(p => this.activePlayers.includes(p));
-    orderEl.innerHTML = order.map(p => `<li>${escHtml(p)}</li>`).join("");
+    orderEl.innerHTML = order.map(p => `<li>${App.ficha(p, { tam: "s" })}</li>`).join("");
 
     if (conservar === true && this.reloj) {
       if (this._relojCorria) this.reloj.reanudar();
@@ -2109,7 +2111,7 @@ const Undercover = {
       <p class="stage-note">${desc}</p>
       <ul class="role-list">
         ${this.players.map(p => `<li class="${this.roles[p].type}${this.activePlayers.includes(p) ? "" : " out"}">
-          <span class="role-name">${escHtml(p)}</span><span class="role-type">${label[this.roles[p].type]}</span>
+          <span class="role-name">${App.ficha(p, { tam: "s" })}</span><span class="role-type">${label[this.roles[p].type]}</span>
           <span class="role-word">${this.roles[p].word || "sin palabra"}</span></li>`).join("")}
       </ul>`;
     const stampBox = document.getElementById("undercover-res-stamp");
@@ -2323,7 +2325,7 @@ const Wavelength = {
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     ["a", "b"].forEach(t => {
       document.getElementById(`wave-members-${t}`).innerHTML = this.teams[t].map(n =>
-        `<button type="button" class="wave-chip ${t}" onclick='Wavelength.moveMember(${JSON.stringify(n)})'>${esc(n)}</button>`).join("");
+        `<button type="button" class="wave-chip ${t}" onclick='Wavelength.moveMember(${JSON.stringify(n)})'>${App.ficha(n, { tam: "s" })}</button>`).join("");
     });
     document.getElementById("wave-start-btn").textContent = teams
       ? `Empezar ronda del ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}`
@@ -2400,7 +2402,7 @@ const Wavelength = {
     this.curtainOpen = false;
     const team = this.mode === "teams" ? ` · ${this.TEAM_NAMES[this.activeTeam].toLowerCase()}` : "";
     const tag = document.getElementById("wave-turn-tag");
-    tag.textContent = `Psíquico: ${this.psychicName}${team}`;
+    tag.innerHTML = `Psíquico: ${this.psychicName ? App.ficha(this.psychicName, { tam: "s" }) : ""}${team}`;
     tag.className = "tag" + (this.mode === "teams" ? " team-" + (this.activeTeam === "a" ? "blue" : "orange") : "");
     document.getElementById("wave-play-left").textContent = this.currentSpectrum.left;
     document.getElementById("wave-play-right").textContent = this.currentSpectrum.right;
@@ -2809,7 +2811,7 @@ const TimesUp = {
   renderSetup() {
     ["a", "b"].forEach(t => {
       document.getElementById(`tu-members-${t}`).innerHTML = this.teams[t].map(n =>
-        `<button type="button" class="wave-chip ${t}" onclick='TimesUp.moveMember(${JSON.stringify(n)})'>${this.esc(n)}</button>`).join("");
+        `<button type="button" class="wave-chip ${t}" onclick='TimesUp.moveMember(${JSON.stringify(n)})'>${App.ficha(n, { tam: "s" })}</button>`).join("");
     });
     const p = this.maxPases;
     document.getElementById("tu-config-line").textContent =
@@ -2848,7 +2850,9 @@ const TimesUp = {
     const tag = document.getElementById("tu-gate-team");
     tag.textContent = `Turno del equipo ${color}`;
     tag.className = "tag team-" + (this.activeTeam === "a" ? "blue" : "orange");
-    document.getElementById("tu-gate-title").textContent = `Pásale el móvil a ${this.describer || "quien describe"}`;
+    document.getElementById("tu-gate-title").innerHTML = this.describer
+      ? `<span class="gate-av">${App.ficha(this.describer, { tam: "l", sinNombre: true })}</span><span class="gate-txt">Pásale el móvil a ${this.esc(this.describer)}</span>`
+      : "Pásale el móvil a quien describe";
     const otros = team.filter(n => n !== this.describer);
     document.getElementById("tu-gate-text").textContent =
       `${otros.length ? otros.join(", ") + " adivina" + (otros.length > 1 ? "n" : "") : "Su equipo adivina"}. Los demás, sin mirar la pantalla. El reloj empieza al tocar el botón.`;
@@ -3713,8 +3717,8 @@ const MostLikely = {
     lista.innerHTML = nombres.map(n => {
       const v = this.victorias[n] || 0;
       const cls = `${n === vota ? "ahora" : ""} ${v && v === max ? "lider" : ""}`.trim();
-      return `<li class="ml-j ${cls}"><span class="ml-ini" aria-hidden="true">${this.esc((n[0] || "?").toUpperCase())}</span>
-        <span class="ml-n">${this.esc(n)}</span><span class="ml-v" aria-label="${this.pl(v, "vez", "veces")}">${v}</span></li>`;
+      return `<li class="ml-j ${cls}">${App.ficha(n, { tam: "s" })}
+        <span class="ml-v" aria-label="${this.pl(v, "vez", "veces")}">${v}</span></li>`;
     }).join("");
     const total = Object.values(this.victorias).reduce((a, b) => a + b, 0);
     const c = document.getElementById("ml-total");
@@ -3723,8 +3727,9 @@ const MostLikely = {
     if (res) res.hidden = ["pasar", "votar"].includes(this.fase);
   },
 
-  puerta({ kicker, titulo, texto, boton, accion, aviso }) {
+  puerta({ kicker, titulo, texto, boton, accion, aviso, quien }) {
     return `<div class="ml-puerta">
+      ${quien ? `<div class="ml-quien-av">${App.ficha(quien, { tam: "l", sinNombre: true })}</div>` : ""}
       ${aviso ? `<span class="ml-aviso">${aviso}</span>` : ""}
       <p class="stage-kicker">${kicker}</p>
       <h2 class="ml-gran">${titulo}</h2>
@@ -3781,7 +3786,7 @@ const MostLikely = {
       <h2 class="ml-gran ml-gran--s">¿A quién han señalado más?</h2>
       <p class="ml-texto">Toca a uno. Si hubo empate, toca a todos los empatados.</p>
       <div class="ml-opciones">
-        ${App.friends.map((n, i) => `<button type="button" class="ml-op${sel.includes(n) ? " sel" : ""}" aria-pressed="${sel.includes(n)}" onclick="MostLikely.marcar(${i})">${this.esc(n)}</button>`).join("")}
+        ${App.friends.map((n, i) => `<button type="button" class="ml-op${sel.includes(n) ? " sel" : ""}" aria-pressed="${sel.includes(n)}" onclick="MostLikely.marcar(${i})">${App.ficha(n, { tam: "s" })}</button>`).join("")}
       </div>
       <div class="ml-acciones">
         <button class="btn btn-primary ml-btn" data-foco ${sel.length ? "" : "disabled"} onclick="MostLikely.apuntar()">Apuntar</button>
@@ -3794,7 +3799,7 @@ const MostLikely = {
     const r = this.ronda, n = r.orden[r.turno];
     return this.puerta({
       aviso: "Votos tapados", kicker: `Voto ${r.turno + 1} de ${r.orden.length}`,
-      titulo: `Móvil para ${this.esc(n)}`,
+      quien: n, titulo: `Móvil para ${this.esc(n)}`,
       texto: r.turno ? "Pásale el móvil sin enseñar la pantalla. Los votos anteriores no se ven." : "Pásale el móvil. Solo tú verás la pregunta y elegirás en privado.",
       boton: `Soy ${this.esc(n)}`, accion: "MostLikely.verVoto()"
     });
@@ -3806,7 +3811,7 @@ const MostLikely = {
       <p class="stage-kicker">${this.esc(n)} · voto ${r.turno + 1} de ${r.orden.length}</p>
       <p class="ml-text ml-text--v"><span class="ml-pre">¿Quién es más probable que…</span> ${this.esc(this.textoPregunta())}</p>
       <div class="ml-opciones">
-        ${r.orden.map((q, i) => `<button type="button" class="ml-op${q === sel ? " sel" : ""}" aria-pressed="${q === sel}" onclick="MostLikely.elegir(${i})">${this.esc(q)}</button>`).join("")}
+        ${r.orden.map((q, i) => `<button type="button" class="ml-op${q === sel ? " sel" : ""}" aria-pressed="${q === sel}" onclick="MostLikely.elegir(${i})">${App.ficha(q, { tam: "s" })}</button>`).join("")}
       </div>
       <div class="ml-acciones">
         <button class="btn btn-primary ml-btn" ${sel ? "" : "disabled"} onclick="MostLikely.guardarVoto()">Votar y tapar</button>
@@ -3844,7 +3849,7 @@ const MostLikely = {
       <p class="stage-kicker">Votos al descubierto</p>
       <h2 class="ml-gran ml-gran--s">Quién votó a quién</h2>
       <ul class="ml-lista-votos">
-        ${r.orden.map(q => `<li><span class="ml-lv-q">${this.esc(q)}</span><span class="ml-lv-f" aria-hidden="true">votó a</span><strong>${this.esc(r.votos[q] || "—")}</strong></li>`).join("")}
+        ${r.orden.map(q => `<li><span class="ml-lv-q">${App.ficha(q, { tam: "s" })}</span><span class="ml-lv-f" aria-hidden="true">votó a</span><strong>${r.votos[q] ? App.ficha(r.votos[q], { tam: "s" }) : "—"}</strong></li>`).join("")}
       </ul>
       <div class="ml-acciones">
         <button class="btn btn-primary ml-btn" data-foco onclick="MostLikely.ir('resultado')">Volver al resultado</button>
@@ -4003,7 +4008,7 @@ const Smart10 = {
     container.innerHTML = rows.map(r => `
       <li class="${top > 0 && r.v === top ? 'lead' : ''}">
         <button type="button" class="icon-btn s10-adj" aria-label="Restar un punto a ${this.esc(r.p)}" onclick="Smart10.ajustar(${r.i}, -1)">−</button>
-        <span class="n">${this.esc(r.p)}</span><span class="v">${r.v} pts</span>
+        <span class="n">${App.ficha(r.p, { tam: "s" })}</span><span class="v">${r.v} pts</span>
         <button type="button" class="icon-btn s10-adj" aria-label="Sumar un punto a ${this.esc(r.p)}" onclick="Smart10.ajustar(${r.i}, 1)">+</button>
       </li>
     `).join('');
@@ -4075,7 +4080,7 @@ const Smart10 = {
     const activePlayer = this.turnOrder[this.currentTurnIdx];
     const data = this.playerStatus[activePlayer];
 
-    document.getElementById("smart10-active-player").textContent = activePlayer;
+    document.getElementById("smart10-active-player").innerHTML = App.ficha(activePlayer, { tam: "s" });
     const potEl = document.getElementById("smart10-round-pot");
     const newPot = `+${data.pot}`;
     potEl.classList.remove('bump');
@@ -4100,7 +4105,7 @@ const Smart10 = {
       else if (st.status === 'passed') { cls += " is-passed"; state = st.pot > 0 ? "Ha pasado y los guarda" : "Ha pasado"; }
       else if (st.status === 'eliminated') { cls += " is-out"; state = "Eliminado"; }
       const pot = st.status === 'eliminated' ? '0' : `+${st.pot}`;
-      return `<li class="${cls}"><span class="s10-row-name">${this.esc(p)}</span><span class="s10-row-pot">${pot}</span><span class="s10-row-state">${state}</span></li>`;
+      return `<li class="${cls}"><span class="s10-row-name">${App.ficha(p, { tam: "s" })}</span><span class="s10-row-pot">${pot}</span><span class="s10-row-state">${state}</span></li>`;
     }).join('');
     Reloj.opcional(this, "smart10", document.getElementById("smart10-reloj"), `Que ${activePlayer} responda ya o pase`);
   },
@@ -4429,7 +4434,7 @@ const Riddles = {
   pool: [],
   deck: [],
   currentIndex: 0,
-  revealedHints: {},
+  hintsShown: 0,
   solutionShown: false,
 
   idOf: r => r.title,
@@ -4465,7 +4470,6 @@ const Riddles = {
   renderCurrentRiddle() {
     if (!this.deck.length) return;
     const r = this.deck[this.currentIndex];
-    this.revealedHints = {};
     this.solutionShown = false;
 
     document.getElementById("riddle-tag").textContent = r.tag || "TED-ED";
@@ -4485,28 +4489,41 @@ const Riddles = {
     document.getElementById("riddle-solution-content").innerHTML = r.solution;
     document.getElementById("riddle-btn-reveal").textContent = "Ver la solución";
 
+    this.hintsShown = 0;
+    this.renderHints();
+  },
+
+  // Las pistas salen de una en una: se ven las ya abiertas y un solo botón para la siguiente.
+  renderHints() {
+    const r = this.deck[this.currentIndex];
     const list = document.getElementById("riddle-hints-list");
+    if (!r || !list) return;
+    const hints = r.hints || [];
     list.innerHTML = "";
-    (r.hints || []).forEach((hintText, idx) => {
+    for (let i = 0; i < this.hintsShown && i < hints.length; i++) {
+      const d = document.createElement("div");
+      d.className = "hint-item is-open";
+      d.id = `riddle-hint-${i}`;
+      d.innerHTML = `<span class="hint-n">Pista ${i + 1}</span><span class="hint-text">${hints[i]}</span>`;
+      list.appendChild(d);
+    }
+    if (this.hintsShown < hints.length) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "hint-item";
-      b.id = `riddle-hint-${idx}`;
-      b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-cta">Ver</span>`;
-      b.onclick = () => this.revealHint(idx, hintText);
+      b.id = "riddle-hint-next";
+      b.innerHTML = `<span class="hint-n">Pista ${this.hintsShown + 1}</span><span class="hint-cta">Ver pista ${this.hintsShown + 1}</span>`;
+      b.onclick = () => this.revealHint();
       list.appendChild(b);
-    });
+    }
   },
 
-  revealHint(idx, hintText) {
-    if (this.revealedHints[idx]) return;
+  revealHint() {
+    const r = this.deck[this.currentIndex];
+    if (!r || this.hintsShown >= (r.hints || []).length) return;
     window.sound.playSecret();
-    this.revealedHints[idx] = true;
-    const b = document.getElementById(`riddle-hint-${idx}`);
-    if (!b) return;
-    b.classList.add("is-open");
-    b.disabled = true;
-    b.innerHTML = `<span class="hint-n">Pista ${idx + 1}</span><span class="hint-text">${hintText}</span>`;
+    this.hintsShown++;
+    this.renderHints();
   },
 
   toggleSolution() {

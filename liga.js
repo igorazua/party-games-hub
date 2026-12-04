@@ -26,10 +26,11 @@
     guardar(d) { d.log = d.log.slice(0, MAX); App.writeJSON(this.KEY, d); },
 
     // Apunta a los que han ganado. pts se ignora (queda por compatibilidad).
-    // Sin grupo («Jugador 1, 2…») no se apunta nada: no diría nada útil.
+    // Los «Jugador 1, 2…» sin nombre no se apuntan (no dirían nada útil); los invitados con nombre sí, aunque no haya grupo guardado.
+    // El historial es una sola lista por juego y por nombre, así que no se mezclan grupos.
     award(game, winners, pts, text) {
-      winners = (winners || []).filter(Boolean);
-      if (!winners.length || !App.grupo) return;
+      winners = (winners || []).filter(n => n && !/^Jugador \d+$/.test(n));
+      if (!winners.length) return;
       const d = this.datos();
       d.log.unshift({ t: Date.now(), game, who: winners, text: text || "" });
       this.guardar(d);
@@ -85,7 +86,7 @@
       if (!juegos.length) {
         box.innerHTML = `<p class="liga-empty">${App.grupo
           ? "Todavía no hay ganadores. Cuando alguien gane a El Espía, El Impostor, Wavelength por equipos, Time's Up, Smart 10 con meta, Lógica por turnos o 4 y 3 en raya con nombres, se apunta aquí."
-          : "Ahora jugáis sin nombres. Si ponéis los nombres del grupo, aquí se apunta quién gana cada juego."}</p>`;
+          : "Ahora jugáis sin nombres. Si ponéis nombres (o añadís invitados), aquí se apunta quién gana cada juego."}</p>`;
         return;
       }
       box.innerHTML = juegos.map(g => {
@@ -93,9 +94,9 @@
         const top = this.cuenta(g, log).slice(0, 4);
         return `<section class="gan-juego">
           <h4 class="gan-h">${esc(NOMBRE[g] || g)} <span class="gan-n">${filas.length} ${filas.length === 1 ? "partida" : "partidas"}</span></h4>
-          <p class="gan-top">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${esc(n)} <b>${v}</b></span>`).join("")}</p>
+          <p class="gan-top">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${App.ficha(n, { tam: "s" })} <b>${v}</b></span>`).join("")}</p>
           <ul class="gan-log">${filas.slice(0, 5).map(e => `
-            <li><span class="gan-who">${esc(e.who.join(", "))}</span>${e.text ? `<span class="gan-text">${esc(e.text)}</span>` : ""}<span class="gan-t">${this.hace(e.t)}</span></li>`).join("")}
+            <li><span class="gan-who">${e.who.map(w => App.ficha(w, { tam: "s" })).join("")}</span>${e.text ? `<span class="gan-text">${esc(e.text)}</span>` : ""}<span class="gan-t">${this.hace(e.t)}</span></li>`).join("")}
           </ul>
         </section>`;
       }).join("");

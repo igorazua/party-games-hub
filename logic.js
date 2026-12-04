@@ -192,6 +192,7 @@ const Logic = {
   scores: {},
   teamScore: 0,
   turn: 0,
+  puerta: false,
 
   init() {
     if (this.reloj) this.reloj.parar();
@@ -270,13 +271,22 @@ const Logic = {
   },
 
   alCambiarAjustes(key, val) {
-    if (key === "mode" && this.part !== "play") this.setOption("mode", val);
+    if (key === "mode" && this.part !== "play") { this.setOption("mode", val); this.preguntarJugadores(); }
     if (key === "size" && this.part !== "play") this.setOption("roundSize", val);
-    if (key === "timer" && this.part === "play" && !this.answered) Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
+    if (key === "timer" && this.part === "play" && !this.answered && !this.puerta) Reloj.opcional(this, "logic", document.getElementById("logic-reloj"), "");
+  },
+
+  // Al pasar de «Solo» a un modo con varios jugadores se pregunta quién juega, igual que al abrir el juego
+  preguntarJugadores() {
+    if (!window.Jugadores) return;
+    if (!App.usaJugadores("logic")) { if (App.enPartida) App.salirPartida(); return; }
+    if (App.enPartida) return;
+    App.salirPartida();
+    Jugadores.quien("logic", lista => App.comenzar("logic", lista));
   },
 
   // Se acaba el tiempo de la pregunta: cuenta como fallo
-  _relojFin() { if (this.part === "play" && !this.answered) this.answer(null, null); },
+  _relojFin() { if (this.part === "play" && !this.answered && !this.puerta) this.answer(null, null); },
 
   start() {
     window.sound.playClick();
@@ -302,6 +312,7 @@ const Logic = {
     this.teamScore = 0;
     this.turn = 0;
     this.scores = {};
+    this.puerta = false;
     App.friends.forEach(f => { this.scores[f] = 0; });
     this.show("play");
     this.render();
@@ -325,6 +336,45 @@ const Logic = {
     document.getElementById("logic-diff").textContent = r.diff;
     document.getElementById("logic-diff").dataset.diff = r.diff;
     this.renderStatus();
+    const qEl = document.getElementById("logic-q");
+    // Por turnos: antes de cada reto, pantalla para pasar el móvil; el reto no está en la página hasta pulsar el botón
+    if (this.mode === "turnos") return this.pintarPuerta();
+    this.mostrarReto();
+  },
+
+  pintarPuerta() {
+    this.puerta = true;
+    if (this.reloj) this.reloj.parar();
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const nombre = this.currentPlayer();
+    const q = document.getElementById("logic-q");
+    q.innerHTML = "";
+    q.classList.remove("long");
+    document.getElementById("logic-opts").innerHTML = "";
+    document.getElementById("logic-hint").style.display = "none";
+    document.getElementById("logic-hint-btn").style.display = "none";
+    document.getElementById("logic-feedback").style.display = "none";
+    document.getElementById("logic-next").style.display = "none";
+    const rel = document.getElementById("logic-reloj");
+    if (rel) rel.hidden = true;
+    const g = document.getElementById("logic-gate");
+    g.innerHTML = `${App.ficha(nombre, { tam: "l" })}
+      <h3 class="logic-gate-title">Le toca a ${esc(nombre)}. Pásale el móvil</h3>
+      <button type="button" class="btn btn-primary logic-gate-btn" onclick="Logic.verReto()">Soy ${esc(nombre)}: ver el reto</button>`;
+    g.hidden = false;
+  },
+
+  verReto() {
+    if (!this.puerta) return;
+    window.sound.playClick();
+    this.mostrarReto();
+  },
+
+  mostrarReto() {
+    const r = this.deck[this.idx];
+    this.puerta = false;
+    const g = document.getElementById("logic-gate");
+    if (g) { g.hidden = true; g.innerHTML = ""; }
     const qEl = document.getElementById("logic-q");
     qEl.innerHTML = r.q;
     qEl.classList.toggle("long", r.q.length > 110);
@@ -352,7 +402,7 @@ const Logic = {
   },
 
   showHint() {
-    if (this.answered || this.hintUsed) return;
+    if (this.answered || this.hintUsed || this.puerta) return;
     window.sound.playClick();
     this.hintUsed = true;
     document.getElementById("logic-hint").style.display = "block";
@@ -362,7 +412,7 @@ const Logic = {
   fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","); },
 
   answer(choice, btn) {
-    if (this.answered) return;
+    if (this.answered || this.puerta) return;
     this.answered = true;
     if (this.reloj) this.reloj.parar();
     const r = this.deck[this.idx];

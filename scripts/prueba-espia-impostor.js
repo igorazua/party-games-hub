@@ -37,7 +37,7 @@ const ctx = {
   window: { sound: new Proxy({}, { get: () => () => {} }), matchMedia: () => ({ matches: false }) },
   navigator: {}, Math: MathSemilla, GAMES_DATA,
   App: {
-    friends: ["Ana", "Luis", "Marta", "Igor", "Eva", "Pablo", "Sara"], grupo: true, persist() {},
+    friends: ["Ana", "Luis", "Marta", "Igor", "Eva", "Pablo", "Sara"], grupo: true, ficha: n => n, persist() {},
     shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(MathSemilla.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
     stamp(t, texto, o) { registro.sellos.push(texto); }, game: id => (id === "spyfall" ? ctx._S : ctx._U)
   },
