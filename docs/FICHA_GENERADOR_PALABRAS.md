@@ -1,6 +1,6 @@
 # Ficha: generador de palabras (v1, 5/12/2026)
 
-Estado: **pendiente de aprobación.** Sustituye a las secciones 1, 2 y 3 de [FICHA_EN_LA_MESA.md](FICHA_EN_LA_MESA.md) (Dibujar, Mímica y Prohibido como tres herramientas sueltas). Las decisiones con ⚑ llevan propuesta; si no dices nada, quedan como la propuesta.
+Estado: **aprobada por Igor el 5/12/2026, con todas las propuestas** (nombre «Adivínalo», forma «Mezcla», Fallo resta 1 con opción «sin castigo», Dibujar con varias palabras por turno, Prohibido después como forma). Sustituye a las secciones 1, 2 y 3 de [FICHA_EN_LA_MESA.md](FICHA_EN_LA_MESA.md) (Dibujar, Mímica y Prohibido como tres herramientas sueltas). Las decisiones con ⚑ llevan propuesta; si no dices nada, quedan como la propuesta.
 
 ## Qué es
 
