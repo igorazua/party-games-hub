@@ -3405,5 +3405,6 @@ body[data-en]::after {
   font-size: 2rem; font-weight: 700; line-height: 1;
 }
 .qf-add:hover { border-color: var(--ink); background: var(--paper-deep); }
-.jug-hoja-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.jug-hoja-top h3 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
+/* Con una hoja abierta, deslizar hacia abajo no recarga la página: el gesto se queda en la hoja */
+html:has(.modal-overlay.active), html:has(.modal-overlay.active) body { overscroll-behavior-y: none; }
+.modal-overlay, .modal-content { overscroll-behavior: contain; }

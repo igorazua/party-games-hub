@@ -92,7 +92,7 @@ const Tablero = {
     const otro = G.opts["p" + (p === 1 ? 2 : 1)];
     const actual = G.opts["p" + p];
     m.innerHTML = `<div class="modal-content tab-elegir-sheet" role="dialog" aria-modal="true" aria-labelledby="tab-elegir-t">
-      <div class="modal-header"><h3 id="tab-elegir-t">${p === 1 ? "¿Quién empieza?" : "¿Contra quién?"}</h3><button type="button" class="icon-btn" data-tab-cerrar aria-label="Cerrar">✕</button></div>
+      <div class="modal-header"><h3 id="tab-elegir-t">${p === 1 ? "¿Quién empieza?" : "¿Contra quién?"}</h3></div>
       <div class="modal-body">
         <ul class="tab-elegir-grid">${fr.map((f, i) => `<li><button type="button" class="tab-elegir-j${f === actual ? " on" : ""}" onclick="${game}.setJugador(${p}, ${i})">${App.ficha(f, { tam: "l", vertical: true })}${f === otro ? `<span class="tab-elegir-nota">Se cambian</span>` : ""}</button></li>`).join("")}</ul>
         <div class="tab-elegir-pie">

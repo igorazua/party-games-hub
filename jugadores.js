@@ -166,7 +166,7 @@
       const m = document.getElementById("modal-perfil"), e = this._hoja;
       if (!m || !e) return;
       m.innerHTML = `<div class="modal-content perfil-sheet" role="dialog" aria-modal="true" aria-labelledby="perfil-t">
-        <div class="modal-header"><h3 id="perfil-t">${esc(e.titulo || "Avatar y color")}</h3><button type="button" class="icon-btn" data-pf-cerrar aria-label="Cerrar">✕</button></div>
+        <div class="modal-header"><h3 id="perfil-t">${esc(e.titulo || "Avatar y color")}</h3></div>
         <div class="modal-body">
           <div class="pf-prev">${this.ficha(e.titulo || "", { tam: "xl", sinNombre: true, perfil: { color: e.color, avatar: e.avatar } })}</div>
           ${this.cuadriculaHtml(e.color, e.avatar)}
@@ -452,7 +452,6 @@
           <div><p class="stage-kicker">${esc(titulo)}</p><h3 id="quien-t">¿Quién juega?</h3></div>
           <div class="quien-head-r">
             <p class="quien-cuenta${est.ok ? " ok" : ""}" aria-live="polite"><strong>${est.n}</strong> ${est.n === 1 ? "jugador" : "jugadores"}<span> · mínimo ${est.min}</span></p>
-            <button type="button" class="icon-btn" data-q="otro" aria-label="Cerrar">✕</button>
           </div>
         </div>
         <div class="modal-body">

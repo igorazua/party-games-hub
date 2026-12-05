@@ -52,7 +52,8 @@ const App = {
     this.setupSheetSwipe();
   },
 
-  // Deslizar hacia abajo en cualquier hoja inferior cuando está arriba del todo la cierra
+  // Deslizar hacia abajo en cualquier hoja inferior cuando está arriba del todo la cierra.
+  // El gesto se queda en la hoja: sin esto el navegador lo tomaba como «tirar para recargar».
   setupSheetSwipe() {
     let drag = null;
     document.addEventListener("touchstart", e => {
@@ -64,6 +65,7 @@ const App = {
     document.addEventListener("touchmove", e => {
       if (!drag || e.touches.length !== 1) return;
       const dy = e.touches[0].clientY - drag.y0, dx = e.touches[0].clientX - drag.x0;
+      if (dy > 0 && drag.sheet.scrollTop <= 0 && e.cancelable) e.preventDefault();
       if (!drag.active) {
         if (dy > 14 && dy > Math.abs(dx) * 1.4 && drag.sheet.scrollTop <= 2) drag.active = true;
         else if (Math.abs(dx) > 16 || dy < -10) { drag = null; return; }
@@ -73,7 +75,7 @@ const App = {
         drag.sheet.style.transition = "none";
         drag.sheet.style.transform = `translateY(${dy}px)`;
       }
-    }, { passive: true });
+    }, { passive: false });
     const fin = () => {
       if (!drag) return;
       const { sheet, overlay, dy, active } = drag;
@@ -428,10 +430,7 @@ const App = {
         <div class="jug-hoja-cab">
           <span class="jug-hoja-prev">${Jugadores.ficha("", { tam: "xl", sinNombre: true, perfil: { color: st.color, avatar: st.avatar } })}</span>
           <div class="jug-hoja-nom">
-            <div class="jug-hoja-top">
-              <h3 id="jug-hoja-t">${nuevo ? "Nuevo jugador" : generico ? "Ponle nombre" : "Editar jugador"}</h3>
-              <button type="button" class="icon-btn" data-j-cerrar aria-label="Cerrar">✕</button>
-            </div>
+            <h3 id="jug-hoja-t">${nuevo ? "Nuevo jugador" : generico ? "Ponle nombre" : "Editar jugador"}</h3>
             <input id="jug-hoja-nombre" type="text" maxlength="16" value="${esc(st.nombre)}" placeholder="${generico ? esc(antes) : "Nombre"}" aria-label="Nombre" autocapitalize="words" spellcheck="false">
           </div>
         </div>
