@@ -1,6 +1,6 @@
 # Ficha: Patata bomba (v2, 5/12/2026)
 
-Estado: **pendiente de aprobación.** Versión con un solo móvil, sin conexión. Las decisiones con ⚑ llevan propuesta; si no dices nada, quedan como la propuesta.
+Estado: **aprobada por Igor el 5/12/2026, con todas las propuestas.** Versión con un solo móvil, sin conexión. Las decisiones con ⚑ llevan propuesta; si no dices nada, quedan como la propuesta.
 
 ## Qué es
 
