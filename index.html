@@ -80,6 +80,7 @@
         <img class="hub-cab-bg" src="assets/ilustraciones/portada.webp" alt="" width="1400" height="600" fetchpriority="high">
         <div class="hub-cab-in">
           <h2 class="hub-cab-t">¿A qué jugamos?</h2>
+          <p id="hub-offline" class="hub-offline" hidden aria-live="polite"><svg class="ico" aria-hidden="true"><use href="#i-plane"/></svg><span>Guardando los juegos para jugar sin conexión…</span></p>
           <div id="hub-jugadores" class="hub-grupo"></div>
         </div>
       </section>
@@ -1021,6 +1022,13 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').catch(err => console.log('SW error:', err));
       });
+      // Sello en la portada: avisa mientras se guardan los juegos y cuando ya se puede poner el modo avión
+      const sello = document.getElementById('hub-offline');
+      if (sello) {
+        const listo = () => { sello.hidden = false; sello.classList.add('ok'); sello.querySelector('span').textContent = 'Listo para jugar sin conexión'; };
+        if (navigator.serviceWorker.controller) listo();
+        else { sello.hidden = false; navigator.serviceWorker.ready.then(listo); }
+      }
     }
   </script>
 </body>

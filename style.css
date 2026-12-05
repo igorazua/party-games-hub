@@ -3721,3 +3721,9 @@ body[data-game="patata"] { --game: var(--orange); --game-2: var(--blue); }
   .pt-bomba .pt-pc-aviso { align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { .pt-chispa, .pt-quien { animation: none; } .pt-bomba { transition: none; } }
+
+/* Sello de la portada: se guardan los juegos / listo para jugar sin conexión */
+.hub-offline { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 4px 10px; border: 1.5px dashed var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 0.82rem; font-weight: 600; line-height: 1.2; }
+.hub-offline .ico { width: 16px; height: 16px; flex: none; }
+.hub-offline.ok { border-style: solid; }
+.hub-offline[hidden] { display: none; }
