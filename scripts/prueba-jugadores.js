@@ -113,7 +113,7 @@ inits = 0;
 App.empezar("justone");
 ok(ctx.document.getElementById("modal-quien").classList.contains("active") && App._eligiendo, "al abrir un juego sale «¿Quién juega?»");
 const html = els["modal-quien"].innerHTML;
-ok(/¿Quién juega\?/.test(html) && /Invitado/.test(html) && /mínimo 3/.test(html) && /Jugar/.test(html), "la pantalla enseña título, invitados, mínimo y «Jugar»");
+ok(/¿Quién juega\?/.test(html) && /qf-add/.test(html) && /Añadir/.test(html) && /mínimo 3/.test(html) && /Jugar/.test(html), "la pantalla enseña título, tarjeta + Añadir, mínimo y «Jugar»");
 ok(inits === 0, "el juego no arranca hasta tocar «Jugar»");
 const q2 = Jugadores.q;
 ok(q2.items.map(i => i.on).join() === "true,true,true,false" || q2.items.some(i => !i.on), "la segunda vez recuerda quién jugó (Marta fuera)");

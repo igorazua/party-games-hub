@@ -49,6 +49,45 @@ const App = {
     this.goToHub(true);
     this.setFilter(this.loadFilter(), true);
     this.setupInstall();
+    this.setupSheetSwipe();
+  },
+
+  // Deslizar hacia abajo en cualquier hoja inferior cuando está arriba del todo la cierra
+  setupSheetSwipe() {
+    let drag = null;
+    document.addEventListener("touchstart", e => {
+      const sheet = e.target.closest(".modal-overlay.active .modal-content");
+      if (!sheet || e.touches.length !== 1) return;
+      if (e.target.closest("input, textarea, select") || sheet.scrollTop > 2) return;
+      drag = { sheet, overlay: sheet.closest(".modal-overlay"), y0: e.touches[0].clientY, x0: e.touches[0].clientX, dy: 0, active: false };
+    }, { passive: true });
+    document.addEventListener("touchmove", e => {
+      if (!drag || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - drag.y0, dx = e.touches[0].clientX - drag.x0;
+      if (!drag.active) {
+        if (dy > 14 && dy > Math.abs(dx) * 1.4 && drag.sheet.scrollTop <= 2) drag.active = true;
+        else if (Math.abs(dx) > 16 || dy < -10) { drag = null; return; }
+      }
+      if (drag.active && dy > 0) {
+        drag.dy = dy;
+        drag.sheet.style.transition = "none";
+        drag.sheet.style.transform = `translateY(${dy}px)`;
+      }
+    }, { passive: true });
+    const fin = () => {
+      if (!drag) return;
+      const { sheet, overlay, dy, active } = drag;
+      drag = null;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      if (active && dy > 75 && overlay) {
+        const btn = overlay.querySelector('[data-q="otro"], [data-pf-cerrar], [data-j-cerrar], [data-tab-cerrar], [data-cerrar], .modal-header .icon-btn');
+        if (btn) btn.click();
+        else overlay.classList.remove("active");
+      }
+    };
+    document.addEventListener("touchend", fin, { passive: true });
+    document.addEventListener("touchcancel", fin, { passive: true });
   },
 
   // ---------- Aviso para instalar la app (la primera vez) ----------
@@ -373,7 +412,7 @@ const App = {
           window.sound.playClick();
           if (av) s.avatar = parseInt(av.dataset.pfAv, 10);
           if (co) s.color = parseInt(co.dataset.pfCo, 10);
-          m.querySelector(".jug-hoja-elige").innerHTML = Jugadores.cuadriculaHtml(s.color, s.avatar);
+          Jugadores.marcarSeleccion(m.querySelector(".jug-hoja-elige"), s.color, s.avatar);
           m.querySelector(".jug-hoja-prev").innerHTML = Jugadores.ficha("", { tam: "xl", sinNombre: true, perfil: { color: s.color, avatar: s.avatar } });
           return;
         }
@@ -389,7 +428,10 @@ const App = {
         <div class="jug-hoja-cab">
           <span class="jug-hoja-prev">${Jugadores.ficha("", { tam: "xl", sinNombre: true, perfil: { color: st.color, avatar: st.avatar } })}</span>
           <div class="jug-hoja-nom">
-            <h3 id="jug-hoja-t">${nuevo ? "Nuevo jugador" : generico ? "Ponle nombre" : "Editar jugador"}</h3>
+            <div class="jug-hoja-top">
+              <h3 id="jug-hoja-t">${nuevo ? "Nuevo jugador" : generico ? "Ponle nombre" : "Editar jugador"}</h3>
+              <button type="button" class="icon-btn" data-j-cerrar aria-label="Cerrar">✕</button>
+            </div>
             <input id="jug-hoja-nombre" type="text" maxlength="16" value="${esc(st.nombre)}" placeholder="${generico ? esc(antes) : "Nombre"}" aria-label="Nombre" autocapitalize="words" spellcheck="false">
           </div>
         </div>

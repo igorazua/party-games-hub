@@ -129,6 +129,13 @@
         `<button type="button" class="pf-co${i === color ? " on" : ""}" data-pf-co="${i}" aria-pressed="${i === color}" aria-label="${esc(c.nombre)}" style="--fc:${c.hex}"></button>`).join("")}</div>`;
     },
 
+    // Marca al momento el avatar y el color elegidos sin repintar la cuadrícula (sin parpadeo ni salto de scroll)
+    marcarSeleccion(root, color, avatar) {
+      if (!root) return;
+      root.querySelectorAll("[data-pf-av]").forEach(b => { const on = +b.dataset.pfAv === avatar; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      root.querySelectorAll("[data-pf-co]").forEach(b => { const on = +b.dataset.pfCo === color; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    },
+
     // ---------- Hoja para cambiar avatar y color ----------
     hoja(o) {
       let m = document.getElementById("modal-perfil");
@@ -144,7 +151,9 @@
           if (window.sound) window.sound.playClick();
           if (a) est.avatar = parseInt(a.dataset.pfAv, 10);
           if (c) est.color = parseInt(c.dataset.pfCo, 10);
-          this.pintarHoja();
+          this.marcarSeleccion(m, est.color, est.avatar);
+          const prev = m.querySelector(".pf-prev");
+          if (prev) prev.innerHTML = this.ficha("", { tam: "xl", sinNombre: true, perfil: { color: est.color, avatar: est.avatar } });
           if (est.alCambiar) est.alCambiar(est.color, est.avatar);
         });
       }
@@ -157,7 +166,7 @@
       const m = document.getElementById("modal-perfil"), e = this._hoja;
       if (!m || !e) return;
       m.innerHTML = `<div class="modal-content perfil-sheet" role="dialog" aria-modal="true" aria-labelledby="perfil-t">
-        <div class="modal-header"><h3 id="perfil-t">${esc(e.titulo || "Avatar y color")}</h3></div>
+        <div class="modal-header"><h3 id="perfil-t">${esc(e.titulo || "Avatar y color")}</h3><button type="button" class="icon-btn" data-pf-cerrar aria-label="Cerrar">✕</button></div>
         <div class="modal-body">
           <div class="pf-prev">${this.ficha(e.titulo || "", { tam: "xl", sinNombre: true, perfil: { color: e.color, avatar: e.avatar } })}</div>
           ${this.cuadriculaHtml(e.color, e.avatar)}
@@ -299,6 +308,7 @@
       m.className = "modal-overlay";
       document.body.appendChild(m);
       m.addEventListener("click", e => {
+        if (e.target === m) { this.cerrarQuien(); App.goToHub(); return; }
         const q = this.q;
         const t = e.target.closest("[data-q]");
         if (!t || !q) {
@@ -378,7 +388,7 @@
     pintarNuevo() {
       const box = document.getElementById("quien-inv-sel");
       const nv = this.q && this.q.nuevo;
-      if (box && nv) box.innerHTML = this.cuadriculaHtml(nv.color, nv.avatar);
+      if (box && nv) this.marcarSeleccion(box, nv.color, nv.avatar);
     },
 
     // Marcar o quitar a uno sin repintar la hoja: la ficha se pone gris (o vuelve) y se actualiza la cuenta
@@ -419,15 +429,20 @@
             <button type="button" class="icon-btn qf-x" data-q="quitar" data-i="${i}" aria-label="Quitar a ${esc(it.n)}" ${q.items.length <= 2 ? "disabled" : ""}>✕</button></li>`;
         }
         return `<li class="qf${it.on ? " on" : ""}">
-          <button type="button" class="qf-main" data-q="alternar" data-i="${i}" aria-pressed="${it.on}">${this.ficha(it.n, { tam: "l", vertical: true, perfil: pf })}${it.invitado ? `<span class="qf-tag">Invitado</span>` : ""}<span class="qf-check" aria-hidden="true">${it.on ? "Juega" : "No juega"}</span></button>
+          <button type="button" class="qf-main" data-q="alternar" data-i="${i}" aria-pressed="${it.on}">${this.ficha(it.n, { tam: "l", vertical: true, perfil: pf })}<span class="qf-check" aria-hidden="true">${it.on ? "Juega" : "No juega"}</span></button>
           <button type="button" class="icon-btn qf-cfg" data-q="perfil" data-i="${i}" aria-label="Cambiar avatar y color de ${esc(it.n)}"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
           ${it.invitado ? `<button type="button" class="icon-btn qf-x" data-q="quitar" data-i="${i}" aria-label="Quitar a ${esc(it.n)}">✕</button>` : ""}
         </li>`;
       };
       const nv = q.nuevo;
+      const addSlot = !nv && q.items.length < MAX_JUGADORES ? `<li class="qf qf-add">
+        <button type="button" class="qf-main" data-q="${q.editable ? "fila" : "nuevo"}" aria-label="Añadir jugador">
+          <span class="ficha ficha-l ficha-v"><span class="ficha-av qf-add-av" aria-hidden="true">+</span><span class="ficha-n">Añadir</span></span>
+        </button>
+      </li>` : "";
       const panel = nv ? `<div class="quien-inv">
-          <h4 class="quien-inv-h">${q.editable ? "Otro jugador" : "Invitado"}</h4>
-          <input id="quien-inv-n" class="qf-input" type="text" maxlength="${NOMBRE_MAX}" placeholder="Nombre" aria-label="Nombre del invitado" value="${esc(nv.n)}" autocomplete="off">
+          <h4 class="quien-inv-h">Añadir jugador</h4>
+          <input id="quien-inv-n" class="qf-input" type="text" maxlength="${NOMBRE_MAX}" placeholder="Nombre" aria-label="Nombre del jugador" value="${esc(nv.n)}" autocomplete="off">
           <div id="quien-inv-sel">${this.cuadriculaHtml(nv.color, nv.avatar)}</div>
           ${q.editable ? "" : `<label class="quien-chk"><input id="quien-inv-g" type="checkbox" ${nv.guardar ? "checked" : ""}> <span>Guardar en el grupo</span></label>`}
           <div class="quien-inv-btns"><button type="button" class="btn btn-primary" data-q="anadir-nuevo">Añadir</button><button type="button" class="btn btn-secondary" data-q="cancelar-nuevo">Cancelar</button></div>
@@ -435,13 +450,15 @@
       m.innerHTML = `<div class="modal-content quien-sheet" role="dialog" aria-modal="true" aria-labelledby="quien-t">
         <div class="modal-header quien-head">
           <div><p class="stage-kicker">${esc(titulo)}</p><h3 id="quien-t">¿Quién juega?</h3></div>
-          <p class="quien-cuenta${est.ok ? " ok" : ""}" aria-live="polite"><strong>${est.n}</strong> ${est.n === 1 ? "jugador" : "jugadores"}<span> · mínimo ${est.min}</span></p>
+          <div class="quien-head-r">
+            <p class="quien-cuenta${est.ok ? " ok" : ""}" aria-live="polite"><strong>${est.n}</strong> ${est.n === 1 ? "jugador" : "jugadores"}<span> · mínimo ${est.min}</span></p>
+            <button type="button" class="icon-btn" data-q="otro" aria-label="Cerrar">✕</button>
+          </div>
         </div>
         <div class="modal-body">
-          ${q.editable ? `<p class="quien-ayuda">Pon el nombre de cada uno, o déjalos como están. Toca el avatar para cambiarlo.</p>` : `<p class="quien-ayuda">Toca para marcar o quitar a cada uno. Si viene alguien de fuera, añádelo como invitado.</p>`}
-          <ul class="quien-grid">${q.items.map(card).join("")}</ul>
+          ${q.editable ? `<p class="quien-ayuda">Pon el nombre de cada uno, o déjalos como están. Toca el avatar para cambiarlo.</p>` : `<p class="quien-ayuda">Toca para marcar o quitar a cada uno, o añade a alguien más.</p>`}
+          <ul class="quien-grid">${q.items.map(card).join("")}${addSlot}</ul>
           ${panel}
-          ${nv ? "" : `<button type="button" class="btn btn-secondary quien-mas" data-q="${q.editable ? "fila" : "nuevo"}" ${q.items.length >= MAX_JUGADORES ? "disabled" : ""}>${q.editable ? "+ Otro jugador" : "+ Invitado"}</button>`}
           ${q.error ? `<p class="quien-error" role="alert">${esc(q.error)}</p>` : ""}
           <div class="quien-pie">
             <button type="button" class="btn btn-primary" data-q="jugar" ${est.ok ? "" : "aria-disabled=\"true\""}>${est.ok ? "Jugar" : `Faltan ${est.falta}`}</button>

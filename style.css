@@ -2904,14 +2904,15 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 
 /* Hoja para cambiar avatar y color */
 .perfil-sheet { max-width: 520px; }
-.pf-prev { display: flex; justify-content: center; margin-bottom: 12px; }
-.pf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-.pf-av { padding: 3px; min-width: 44px; min-height: 44px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--line); background: var(--paper); cursor: pointer; overflow: hidden; }
+.pf-prev { display: flex; justify-content: center; margin-bottom: 14px; }
+.pf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+.pf-av { padding: 3px; min-width: 44px; min-height: 44px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--line); background: var(--paper); cursor: pointer; overflow: hidden; transition: transform 0.12s, box-shadow 0.15s; }
 .pf-av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.pf-av.on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--orange); }
-.pf-colores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; justify-items: center; }
-.pf-co { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--paper); background: var(--fc); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
-.pf-co.on { box-shadow: 0 0 0 3px var(--ink); transform: scale(1.08); }
+.pf-av.on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--orange); transform: scale(1.06); }
+.pf-colores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding-top: 16px; border-top: 1.5px dashed var(--line); margin-bottom: 18px; justify-items: center; }
+.pf-co { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--paper); background: var(--fc); box-shadow: 0 0 0 2px var(--line); cursor: pointer; transition: transform 0.12s, box-shadow 0.15s; }
+.pf-co.on { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--orange); transform: scale(1.12); }
+.pf-co.on::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
 @media (min-width: 440px) { .pf-colores { grid-template-columns: repeat(10, 1fr); } }
 
 /* ¿Quién juega? */
@@ -2943,7 +2944,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .quien-mas { margin-bottom: 12px; }
 .quien-inv { margin: 0 0 14px; padding: 14px; border: 2px dashed var(--ink); border-radius: 16px; display: grid; gap: 12px; }
 .quien-inv-h { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
-.quien-inv .pf-grid, .quien-inv .pf-colores { margin-bottom: 0; }
+.quien-inv .pf-colores { margin-bottom: 0; }
 .quien-chk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
 .quien-chk input { width: 24px; height: 24px; accent-color: var(--ink); }
 .quien-inv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -3373,3 +3374,36 @@ body[data-en]::after {
 
 /* Las tarjetas ya llevan su ilustración: sin insignia extra encima (el icono se usa solo en la cabecera del juego) */
 #view-hub .game-icon-box { display: none !important; }
+
+/* Cabecera en móvil dentro de un juego: ocultar el icono repetido y dejar respirar al título sin cortarse */
+@media (max-width: 719px) {
+  body[data-en] .logo-area { gap: 8px; }
+  body[data-en] .logo-icon { display: none !important; }
+}
+@media (max-width: 999px) {
+  body[data-en] .logo-area { min-width: 0; flex: 1; }
+  body[data-en] .logo-text h1 {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: clamp(1rem, 4.3vw, 1.18rem);
+    line-height: 1.15;
+  }
+  body[data-en] .header-actions { gap: 6px; }
+  body[data-en] .header-actions .icon-btn { width: 38px; height: 38px; }
+}
+
+/* Cabecera de ¿Quién juega? con botón X arriba a la derecha + tarjeta skeleton «+» para añadir jugador */
+.quien-head-r { display: flex; align-items: center; gap: 10px; }
+.qf-add { border: 2px dashed var(--line-strong); background: transparent; display: flex; }
+.qf-add .qf-main { justify-content: center; flex: 1; }
+.qf-add .ficha { opacity: 1 !important; filter: none !important; }
+.qf-add-av {
+  display: grid; place-items: center;
+  border-style: dashed !important; border-color: var(--ink) !important;
+  background: var(--paper) !important; color: var(--ink);
+  font-size: 2rem; font-weight: 700; line-height: 1;
+}
+.qf-add:hover { border-color: var(--ink); background: var(--paper-deep); }
+.jug-hoja-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.jug-hoja-top h3 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; }

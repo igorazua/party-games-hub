@@ -679,6 +679,15 @@ body[data-game="tres"] .tab-dot.p2 { background: var(--t-team-b); }
 .jug-ficha, .pf-av, .pf-co, .pf-prev, .avatar {
   border-width: var(--t-bw) !important; border-color: var(--t-edge-strong) !important; box-shadow: var(--t-shadow-sm) !important;
 }
+.pf-av.on {
+  border-width: 3px !important; border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px var(--orange) !important; transform: scale(1.06);
+}
+.pf-co.on {
+  border: 3px solid var(--paper) !important;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--orange) !important;
+  transform: scale(1.12);
+}
 .jo-j, .ml-j, .jo-pista, .jo-carta, .jo-pistas--final li, .ml-op, .ml-fila, .vt-btn, .vt-fila, .vr-papel, .jug-ficha {
   background: var(--t-surface) !important; color: var(--t-text) !important; border-radius: var(--t-radius) !important;
 }
