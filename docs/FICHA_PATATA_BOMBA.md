@@ -25,7 +25,7 @@ El móvil es la bomba. Hace tic-tac y se va pasando de mano en mano. Para poder 
 2. **Mecha:** dura un tiempo secreto al azar (fácil 40–70 s, normal 25–50 s, difícil 15–35 s). El tic-tac se acelera según se acaba. No se ve ninguna cuenta atrás, solo sonido, vibración y una mecha dibujada que chisporrotea.
 3. **Con la bomba en la mano:** sale una prueba.
    - **Acierto:** la pantalla parpadea en verde, suena un «bip» limpio y vibra un toque corto. Aparece «¡Pásala!» en grande durante un segundo y medio, y luego la siguiente prueba para quien la reciba.
-   - **Fallo:** parpadeo rojo y zumbido. Sale otra prueba distinta y el tiempo sigue corriendo.
+   - **Fallo:** parpadeo rojo y zumbido. Sale **otra del mismo tipo** (si fallas una pregunta, otra pregunta; si fallas una cuenta, otra cuenta) hasta que aciertes. El tiempo sigue corriendo, así que fallar es lo peligroso.
 4. **Pasar:** ⚑ libre, a quien quieras, en mano y sin lanzar el móvil. Variante en Ajustes: «en corro», siempre al de la izquierda.
 5. **Explosión:** estallido, vibración larga y pantalla en llamas.
    - Pregunta «¿A quién le ha explotado?» con las fichas de los vivos. ⚑ Lo marca el grupo; en «en corro» la app ya propone a quien le tocaba.
@@ -56,7 +56,9 @@ Las pruebas de escribir usan un **teclado dibujado en la pantalla**, nunca el de
 | Cuenta los dibujos | Cuántas patatas hay en la pantalla | Más dibujos, mezclados |
 | Teclado revuelto | Cualquier prueba de número, con las teclas desordenadas | Siempre en difícil |
 
-### 2. Preguntas rápidas (2 a 4 botones)
+### 2. Trivia (2 a 4 opciones)
+
+Preguntas de cultura general con 2, 3 o 4 respuestas en botones grandes. Si fallas, sale otra pregunta hasta que aciertes. Es la familia con más peso: sale más a menudo que las demás.
 
 | Prueba | Ejemplo |
 |---|---|
@@ -135,7 +137,7 @@ Sale el reto y el botón «Hecho» se activa a los 2 segundos.
 
 ### Contenido que hay que escribir
 
-- **Preguntas:** unas 300 entre siglo, año, cuántos, verdadero o falso, capitales, «¿cuál es más…?», «¿quién…?» e intrusos. Cada una lleva dificultad y se comprueba que el dato es correcto.
+- **Preguntas de trivia:** unas 400 entre siglo, año, cuántos, verdadero o falso, capitales, «¿cuál es más…?», «¿quién…?» e intrusos. Cada una lleva dificultad y se comprueba que el dato es correcto.
 - **Palabras:** unas 150 para las pruebas de letras, más retos de voz alta. Se aprovechan las listas de Adivínalo.
 - **Generadas al azar** (sin escribir): cuentas, series, códigos, cables, colores, globos, Simón, trazos y figuras.
 
