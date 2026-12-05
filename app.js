@@ -177,6 +177,7 @@ const App = {
     cuatro: "4 en raya",
     tres: "3 en raya infinito",
     equipos: "Equipos y quién empieza",
+    adivinalo: "Adivínalo",
     whenidream: "When I Dream"
   },
 
@@ -188,7 +189,8 @@ const App = {
       logic: typeof Logic !== "undefined" ? Logic : null,
       cuatro: typeof Cuatro !== "undefined" ? Cuatro : null,
       tres: typeof Tres !== "undefined" ? Tres : null,
-      equipos: typeof Equipos !== "undefined" ? Equipos : null
+      equipos: typeof Equipos !== "undefined" ? Equipos : null,
+      adivinalo: typeof Adivinalo !== "undefined" ? Adivinalo : null
     };
     return map[id] || null;
   },
@@ -620,13 +622,13 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4, adivinalo: 4 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
   },
   // Máximo de jugadores de los juegos que tienen tope (0 = sin tope)
-  MAXIMOS: { whenidream: 10 },
+  MAXIMOS: { whenidream: 10, adivinalo: 12 },
   maximo(id) { return this.MAXIMOS[id] || 0; },
   comprobarMinimo(id) {
     const min = this.minimo(id), n = this.friends.length;
@@ -811,6 +813,19 @@ const App = {
                  <li><strong>Dado y moneda:</strong> uno o dos dados de seis caras, y cara o cruz.</li>
                </ul>`
       },
+      adivinalo: {
+        title: "Reglas: Adivínalo",
+        body: `<p><strong>Objetivo:</strong> hacer que tu equipo adivine tantas palabras como pueda antes de que se acabe el tiempo. Cómo se hacen adivinar lo decidís vosotros: mímica, dibujando, describiendo, tarareando, libre o una mezcla.</p>
+               <ul>
+                 <li><strong>Preparación:</strong> forma de jugar, categorías, dificultad, tiempo, pases, equipos y meta. Todo se recuerda para la próxima vez.</li>
+                 <li><strong>Turno:</strong> el móvil pasa a quien hace adivinar. La palabra no sale hasta que toca «Soy …: empezar». Acierto suma 1, Paso saca otra sin sumar (hay un número limitado por turno) y Fallo resta 1 (en Ajustes se puede dejar sin castigo).</li>
+                 <li>Se hacen tantas palabras como dé el tiempo. Al sonar el aviso, la palabra que estaba en pantalla no cuenta.</li>
+                 <li><strong>Repaso:</strong> tocad una palabra para cambiarla entre acierto, paso y fallo antes de sumar.</li>
+                 <li>Los equipos se alternan y, dentro de cada equipo, rota quien hace adivinar. Gana el primer equipo que llega a la meta, o el que va por delante tras las rondas elegidas.</li>
+                 <li><strong>Mímica:</strong> sin hablar ni ruidos, con gestos de categoría. <strong>Dibujar:</strong> ni letras ni números, sin hablar ni gestos. <strong>Describir:</strong> sin decir la palabra ni partes de ella. <strong>Tararear:</strong> solo melodía.</li>
+                 <li>No se repite ninguna palabra dentro de la misma partida.</li>
+               </ul>`
+      },
       logic: {
         title: "Reglas: Lógica y Series",
         body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
@@ -946,7 +961,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos", "adivinalo"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     return true;
@@ -1036,6 +1051,7 @@ const App = {
 
   stopTimers() {
     if (window.Reloj) Reloj.pausarTodos();
+    if (typeof Adivinalo !== "undefined" && Adivinalo.limpiar) Adivinalo.limpiar();
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
     if (MostLikely.countdownInterval) clearInterval(MostLikely.countdownInterval);
   },

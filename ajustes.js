@@ -62,7 +62,11 @@
       { key: "size", label: "Preguntas por partida", radio: "logic-size", options: [opt(10, "10"), opt(15, "15"), opt(20, "20")], def: 10 },
       TIMER("Reloj para cada pregunta", [[20, "20 s"], [30, "30 s"], [60, "1 min"]])
     ],
-    cuatro: [], tres: [], equipos: []
+    cuatro: [], tres: [], equipos: [],
+    adivinalo: [
+      { key: "fallo", label: "Cuando alguien hace fallo", options: [opt("resta", "Resta 1 punto"), opt("nada", "Sin castigo")], def: "resta",
+        hint: "Fallo es romper una regla (hablar en mímica, escribir letras al dibujar…). El cambio vale desde el siguiente turno." }
+    ]
   };
 
   // Consejos para jugar mejor (en la ayuda de cada juego)
@@ -129,6 +133,12 @@
       "Juega por el centro: una ficha en la columna del medio participa en más líneas.",
       "Busca amenazas dobles: dos huecos donde ganarías a la vez.",
       "Cuidado con la fila de debajo: a veces tu jugada le prepara la victoria al rival."
+    ],
+    adivinalo: [
+      "Elige pocas categorías si queréis algo más concreto: con una sola, todo gira en torno a ella.",
+      "Dibujar es más lento que hacer mímica: con 60 segundos suelen salir 1 o 2 palabras. Subid el tiempo si queréis más.",
+      "En la preparación, tocad a alguien para pasarlo de equipo. Si ya habéis hecho equipos en «Equipos y quién empieza», se reutilizan.",
+      "Si os equivocáis al tocar, corregid en el repaso: tocad la palabra para cambiar su estado antes de sumar."
     ],
     equipos: [
       "En «Equipos», toca a alguien para pasarlo al equipo siguiente si queréis cambiar a mano el reparto.",
