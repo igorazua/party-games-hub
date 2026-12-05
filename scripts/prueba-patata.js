@@ -861,7 +861,7 @@ const ronda = async (r, nombre) => {
     ok(iC > 0 && iJ > iC && iA > iJ, "index.html: scripts del juego antes de app.js (y el contenido antes que el juego)");
     ok(/id="i-bomba"/.test(html), "index.html: icono propio de la bomba en el sprite");
     ok(/'\.\/patata-contenido\.js'/.test(sw) && /'\.\/patata\.js'/.test(sw), "sw.js: precachea los dos JS");
-    ok(!/patata\.webp/.test(sw), "sw.js: no precachea imágenes que no están en esta rama");
+    ok(/assets\/juegos\/patata\.webp/.test(sw) && /assets\/juegos\/ico\/patata\.webp/.test(sw), "sw.js: precachea las imágenes de la tarjeta");
     const v = Number((sw.match(/party-games-hub-v(\d+)/) || [])[1]);
     ok(v >= 73, `sw.js: caché subida (v${v})`);
     ok(/patata: \[\s*\{ key: "pase"/.test(aj) && /key: "prendas"/.test(aj) && /En corro/.test(aj) && /Sin prendas/.test(aj), "ajustes.js: «en corro» y «Sin prendas»");

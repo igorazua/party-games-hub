@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v73';
+const CACHE_NAME = 'party-games-hub-v74';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -60,6 +60,7 @@ const ASSETS_TO_CACHE = [
   './assets/juegos/tres.webp',
   './assets/juegos/equipos.webp',
   './assets/juegos/adivinalo.webp',
+  './assets/juegos/patata.webp',
   './assets/juegos/whenidream.webp',
   './assets/juegos/ico/blackstories.webp',
   './assets/juegos/ico/cuatro.webp',
@@ -73,6 +74,7 @@ const ASSETS_TO_CACHE = [
   './assets/juegos/ico/tres.webp',
   './assets/juegos/ico/equipos.webp',
   './assets/juegos/ico/adivinalo.webp',
+  './assets/juegos/ico/patata.webp',
   './assets/juegos/ico/undercover.webp',
   './assets/juegos/ico/wavelength.webp',
   './assets/juegos/ico/whenidream.webp',
