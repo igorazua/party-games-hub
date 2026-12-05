@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v72';
+const CACHE_NAME = 'party-games-hub-v73';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -90,6 +90,8 @@ const ASSETS_TO_CACHE = [
   './equipos.js',
   './adivinalo-palabras.js',
   './adivinalo.js',
+  './patata-contenido.js',
+  './patata.js',
   './app.js',
   './manifest.json',
   './gastos/',

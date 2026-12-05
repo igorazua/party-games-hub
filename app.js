@@ -178,6 +178,7 @@ const App = {
     tres: "3 en raya infinito",
     equipos: "Equipos y quién empieza",
     adivinalo: "Adivínalo",
+    patata: "Patata bomba",
     whenidream: "When I Dream"
   },
 
@@ -190,7 +191,8 @@ const App = {
       cuatro: typeof Cuatro !== "undefined" ? Cuatro : null,
       tres: typeof Tres !== "undefined" ? Tres : null,
       equipos: typeof Equipos !== "undefined" ? Equipos : null,
-      adivinalo: typeof Adivinalo !== "undefined" ? Adivinalo : null
+      adivinalo: typeof Adivinalo !== "undefined" ? Adivinalo : null,
+      patata: typeof Patata !== "undefined" ? Patata : null
     };
     return map[id] || null;
   },
@@ -622,13 +624,13 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4, adivinalo: 4 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4, adivinalo: 4, patata: 3 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
   },
   // Máximo de jugadores de los juegos que tienen tope (0 = sin tope)
-  MAXIMOS: { whenidream: 10, adivinalo: 12 },
+  MAXIMOS: { whenidream: 10, adivinalo: 12, patata: 12 },
   maximo(id) { return this.MAXIMOS[id] || 0; },
   comprobarMinimo(id) {
     const min = this.minimo(id), n = this.friends.length;
@@ -826,6 +828,19 @@ const App = {
                  <li>No se repite ninguna palabra dentro de la misma partida.</li>
                </ul>`
       },
+      patata: {
+        title: "Reglas: Patata bomba",
+        body: `<p><strong>Objetivo:</strong> no quedarte con el móvil en la mano cuando explote. Es la bomba: hace tic-tac, y para soltarlo hay que superar una mini prueba de 2 a 6 segundos. Gana el último con vidas.</p>
+               <ul>
+                 <li><strong>Mecha:</strong> dura un tiempo secreto al azar; el tic-tac se acelera según se acaba, pero nunca se ve cuánto queda.</li>
+                 <li><strong>Con el móvil en la mano:</strong> sale una prueba. Si la superas, suena un «bip», se lee «¡Pásala!» y le das el móvil a quien quieras (o a tu izquierda, si en Ajustes elegís «en corro»). Si fallas, sale otra del mismo tipo hasta que aciertes, y el tiempo sigue corriendo.</li>
+                 <li><strong>Pruebas:</strong> números con teclado propio, trivia (la que más sale), letras, reflejos y dedos, movimiento, voz (el micrófono, desmarcada de inicio) y retos en voz alta, donde el grupo hace de juez. Nunca salen dos del mismo tipo seguidas tras un acierto.</li>
+                 <li><strong>Explosión:</strong> el grupo marca a quién le ha explotado. Pierde una vida y le toca una prenda (suave, normal o atrevida). «Cambiar» vale una vez por jugador y partida. Con «Sin prendas» en Ajustes se juega solo a vidas.</li>
+                 <li>Las prendas pueden durar hasta la siguiente ronda o hasta tu siguiente explosión. Quien se queda sin vidas sale con el sello de «Frito».</li>
+                 <li>Movimiento pide permiso la primera vez en iPhone; si no hay sensor o lo deniegas, esas pruebas no salen. Voz solo sale si la marcas y das permiso al micrófono.</li>
+                 <li>Se juega con el móvil en la mano. Si sales a medias, puedes seguir la partida desde la portada.</li>
+               </ul>`
+      },
       logic: {
         title: "Reglas: Lógica y Series",
         body: `<p><strong>Objetivo:</strong> Acertar qué viene después en cada serie o resolver el reto de lógica.</p>
@@ -961,7 +976,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos", "adivinalo"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos", "adivinalo", "patata"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     return true;
@@ -1052,6 +1067,7 @@ const App = {
   stopTimers() {
     if (window.Reloj) Reloj.pausarTodos();
     if (typeof Adivinalo !== "undefined" && Adivinalo.limpiar) Adivinalo.limpiar();
+    if (typeof Patata !== "undefined" && Patata.limpiar) Patata.limpiar();
     if (Spyfall.timerInterval) clearInterval(Spyfall.timerInterval);
     if (MostLikely.countdownInterval) clearInterval(MostLikely.countdownInterval);
   },

@@ -66,6 +66,12 @@
     adivinalo: [
       { key: "fallo", label: "Cuando alguien hace fallo", options: [opt("resta", "Resta 1 punto"), opt("nada", "Sin castigo")], def: "resta",
         hint: "Fallo es romper una regla (hablar en mímica, escribir letras al dibujar…). El cambio vale desde el siguiente turno." }
+    ],
+    patata: [
+      { key: "pase", label: "Cómo se pasa el móvil", options: [opt("libre", "A quien quieras"), opt("corro", "En corro, a la izquierda")], def: "libre",
+        hint: "En corro, el móvil siempre pasa al siguiente de la lista y la app propone a quién le explota. Vale desde la siguiente partida." },
+      { key: "prendas", label: "Prendas", options: [opt("con", "Con prendas"), opt("sin", "Sin prendas")], def: "con",
+        hint: "Sin prendas se juega solo a vidas. Vale desde la siguiente partida." }
     ]
   };
 
@@ -139,6 +145,12 @@
       "Dibujar es más lento que hacer mímica: con 60 segundos suelen salir 1 o 2 palabras. Subid el tiempo si queréis más.",
       "En la preparación, tocad a alguien para pasarlo de equipo. Si ya habéis hecho equipos en «Equipos y quién empieza», se reutilizan.",
       "Si os equivocáis al tocar, corregid en el repaso: tocad la palabra para cambiar su estado antes de sumar."
+    ],
+    patata: [
+      "Para quitarte el móvil de encima, pásalo en cuanto aciertes: el «¡Pásala!» dura solo un segundo y medio.",
+      "Si fallas, la prueba nueva es del mismo tipo y la mecha sigue: mejor acertar despacio que fallar rápido.",
+      "Para jugar con niños, elegid las prendas Suaves. Atrevido solo si todos están de acuerdo.",
+      "Voz pide el micrófono: si la mesa está ruidosa, dejadla desmarcada."
     ],
     equipos: [
       "En «Equipos», toca a alguien para pasarlo al equipo siguiente si queréis cambiar a mano el reparto.",

@@ -1,0 +1,187 @@
+# Ficha: Patata bomba (v2, 5/12/2026)
+
+Estado: **aprobada por Igor el 5/12/2026, con todas las propuestas.** Versión con un solo móvil, sin conexión. Las decisiones con ⚑ llevan propuesta; si no dices nada, quedan como la propuesta.
+
+## Qué es
+
+El móvil es la bomba. Hace tic-tac y se va pasando de mano en mano. Para poder soltarlo hay que superar una mini prueba de 2 a 6 segundos. Nadie sabe cuándo explota. Si explota en tus manos, pierdes una vida y te toca una prenda.
+
+| Campo | Cómo es |
+|---|---|
+| Jugadores | De 3 a 12, con «¿Quién juega?» y avatares. |
+| Aparato | Un solo móvil que pasa de mano. En el ordenador se avisa: «Se juega con el móvil en la mano». |
+| Vidas | 3 cada uno (1, 2, 3 o 5 en la preparación). |
+| Meta | Gana el último que queda con vidas. |
+| Tipo | Grupo, sin conexión. |
+
+## Cómo se juega
+
+1. **Preparación:**
+   - quién juega, vidas y dificultad (fácil, normal, difícil);
+   - qué familias de pruebas entran (todas marcadas salvo voz);
+   - nivel de prendas.
+
+   Botón «Encender la mecha».
+2. **Mecha:** dura un tiempo secreto al azar (fácil 40–70 s, normal 25–50 s, difícil 15–35 s). El tic-tac se acelera según se acaba. No se ve ninguna cuenta atrás, solo sonido, vibración y una mecha dibujada que chisporrotea.
+3. **Con la bomba en la mano:** sale una prueba.
+   - **Acierto:** la pantalla parpadea en verde, suena un «bip» limpio y vibra un toque corto. Aparece «¡Pásala!» en grande durante un segundo y medio, y luego la siguiente prueba para quien la reciba.
+   - **Fallo:** parpadeo rojo y zumbido. Sale **otra del mismo tipo** (si fallas una pregunta, otra pregunta; si fallas una cuenta, otra cuenta) hasta que aciertes. El tiempo sigue corriendo, así que fallar es lo peligroso.
+4. **Pasar:** ⚑ libre, a quien quieras, en mano y sin lanzar el móvil. Variante en Ajustes: «en corro», siempre al de la izquierda.
+5. **Explosión:** estallido, vibración larga y pantalla en llamas.
+   - Pregunta «¿A quién le ha explotado?» con las fichas de los vivos. ⚑ Lo marca el grupo; en «en corro» la app ya propone a quien le tocaba.
+   - Después, la **prenda** de esa persona (ver más abajo).
+6. **Entre rondas:** marcador de vidas con corazones de tinta. Quien se queda sin vidas sale con un sello de «Frito». Botón «Otra mecha».
+7. **Final:** cuando queda uno, sello de ganador, Ganadores y «Otra partida».
+
+## Las pruebas
+
+Hay muchas, para que no aburra. Son unos **45 tipos** en 7 familias, y la mayoría se generan al azar o salen de bancos grandes, así que el mismo tipo casi nunca se repite igual. Nunca salen dos del mismo tipo seguidas.
+
+Todas se hacen con una mano y con prisa. Cada una tiene versión fácil y difícil.
+
+### Teclado propio
+
+Las pruebas de escribir usan un **teclado dibujado en la pantalla**, nunca el del móvil. Es grande, de tinta, con teclas de 0 a 9, borrar y aceptar. Al teclear la respuesta correcta se acepta sola, sin pulsar aceptar.
+
+### 1. Números (teclado)
+
+| Prueba | Ejemplo | Difícil |
+|---|---|---|
+| Cuenta rápida | 7 + 8 | 7 × 8, 63 − 27 |
+| Serie | 2, 4, 6, … | 2, 4, 8, 16, … · 1, 1, 2, 3, 5, … |
+| Copia el código | Un número de 4 cifras se ve 2 segundos y hay que escribirlo | 6 cifras |
+| ¿En qué siglo? | Colón llega a América → 15 | Sin pistas de época |
+| ¿En qué año? | Llegada a la Luna → 1969 | Fechas menos famosas |
+| ¿Cuántos? | Patas de una araña → 8; jugadores de un equipo de fútbol → 11 | Teclas de un piano → 88 |
+| Cuenta los dibujos | Cuántas patatas hay en la pantalla | Más dibujos, mezclados |
+| Teclado revuelto | Cualquier prueba de número, con las teclas desordenadas | Siempre en difícil |
+
+### 2. Trivia (2 a 4 opciones)
+
+Preguntas de cultura general con 2, 3 o 4 respuestas en botones grandes. Si fallas, sale otra pregunta hasta que aciertes. Es la familia con más peso: sale más a menudo que las demás.
+
+| Prueba | Ejemplo |
+|---|---|
+| Verdadero o falso | «Los pulpos tienen tres corazones» |
+| Capital | ¿Capital de Portugal? |
+| ¿Cuál es más…? | ¿Más grande: Marte o la Tierra? ¿Más antiguo: la rueda o la escritura? |
+| ¿Qué siglo? | Igual que con teclado, pero con 3 opciones (fácil) |
+| ¿Quién lo dijo o hizo? | ¿Quién pintó el Guernica? |
+| Intruso | Perro, gato, **mesa**, vaca |
+| Colores trampa | La palabra «ROJO» escrita en azul: toca el color de la tinta |
+
+### 3. Letras (fichas para tocar en orden)
+
+| Prueba | Ejemplo |
+|---|---|
+| Ordena las letras | O-T-A-P → PATO |
+| Letra que falta | C _ S A |
+| Toca las vocales | Toca solo las vocales de «MURCIÉLAGO» |
+| Al revés | Toca las letras de SOL al revés |
+| Primera letra | Toca el dibujo que empieza por «B» |
+
+### 4. Reflejos y dedos
+
+| Prueba | Qué hay que hacer |
+|---|---|
+| Corta el cable | «Corta el azul» entre 3 a 6 cables; en difícil, el texto despista con otro color. |
+| Números en orden | Tocar del 1 al 4 (al 6 en difícil, moviéndose). |
+| Machaca | 8 toques rapidísimos (15 en difícil). |
+| Flecha | Deslizar hacia donde apunta; si es roja, al revés. |
+| Suelta a tiempo | Mantener y soltar cuando la aguja pasa por la franja verde. |
+| Sigue el trazo | Pasar el dedo por un camino de tinta sin salirse. |
+| Atrapa la mosca | Tocar una mosca que revolotea. |
+| Revienta globos | Explotar 5 globos sin tocar el que lleva la mecha. |
+| Solo los rojos | Salen y se esconden círculos; tocar solo los rojos. |
+| Simón | Repetir una secuencia de 3 colores (5 en difícil). |
+| Parejas | 4 cartas boca abajo: encontrar la pareja. |
+| Cierra el grifo | Girar la rueda con el dedo dando una vuelta completa. |
+| Une los puntos | Dibujar de un trazo la figura que se enseña (4 a 6 puntos). |
+| Desliza el cerrojo | Arrastrar el cerrojo hasta el final sin soltar. |
+| Dedo quieto | Mantener el dedo dentro de un círculo que se mueve durante 2 segundos. |
+| Cuenta chispas | Salen chispas un instante: ¿cuántas había? |
+| La que sobra | De cuatro dibujos, tocar el distinto. |
+
+### 5. Movimiento
+
+| Prueba | Qué hay que hacer |
+|---|---|
+| Agita | Agitar hasta llenar la barra. |
+| Dale la vuelta | Boca abajo y otra vez boca arriba. |
+| Bola al agujero | Inclinar el móvil para llevar una bola al agujero. |
+| Pulso de cirujano | Mantener el móvil quieto 2 segundos, con la burbuja en el centro. |
+| Gira | Girar el móvil de lado y volver. |
+
+En el iPhone estas piden permiso de movimiento la primera vez. ⚑ Se pide al encender la primera mecha; si se deniega, no salen.
+
+### 6. Voz (con micrófono)
+
+| Prueba | Qué hay que hacer |
+|---|---|
+| Sopla | Soplar para apagar la mecha un momento. |
+| ¡BUM! | Gritar fuerte hasta llenar la barra. |
+| Silencio | Que la mesa entera esté callada 2 segundos. |
+
+⚑ Esta familia sale desmarcada; quien la quiera la activa y el móvil pide permiso una vez.
+
+### 7. En voz alta (el grupo hace de juez)
+
+Sale el reto y el botón «Hecho» se activa a los 2 segundos.
+
+| Prueba | Ejemplo |
+|---|---|
+| Tres cosas | Di 3 frutas rojas. |
+| Palabra con | Una palabra con «-TRA-». |
+| Trabalenguas | «Tres tristes tigres», tres veces seguidas. |
+| Cuenta atrás | Del 10 al 1 en otro idioma. |
+
+### Contenido que hay que escribir
+
+- **Preguntas de trivia:** unas 400 entre siglo, año, cuántos, verdadero o falso, capitales, «¿cuál es más…?», «¿quién…?» e intrusos. Cada una lleva dificultad y se comprueba que el dato es correcto.
+- **Palabras:** unas 150 para las pruebas de letras, más retos de voz alta. Se aprovechan las listas de Adivínalo.
+- **Generadas al azar** (sin escribir): cuentas, series, códigos, cables, colores, globos, Simón, trazos y figuras.
+
+## Prendas
+
+Al que le explota le sale una prenda al azar, con su ficha y la prenda en grande. Botones: «Cumplida» y «Cambiar» (⚑ un cambio por jugador en toda la partida).
+
+⚑ **Niveles:** **Suave** (vale con niños), **Normal** y **Atrevido**. Propuesta: Normal por defecto. Atrevido solo si se elige en la preparación. Ninguna prenda tiene alcohol, nada peligroso, nada sexual ni nada que obligue a gastar dinero.
+
+Hay prendas de **una vez** y prendas que **duran hasta tu siguiente explosión** o hasta la ronda siguiente. Unas 120 en total. Ejemplos:
+
+| Nivel | De una vez | Que duran |
+|---|---|---|
+| Suave | Imita a un animal hasta que alguien lo adivine. Di el abecedario al revés hasta la M. | Habla como un robot hasta la siguiente ronda. |
+| Normal | Cuenta tu momento más vergonzoso en 20 segundos. Canta el estribillo de la canción que elija el grupo. | Solo puedes contestar con preguntas. Llama a todos «majestad». |
+| Atrevido | Deja que el grupo te escriba un estado de WhatsApp (puedes borrarlo a los 10 minutos). Imita a alguien de la mesa hasta que lo adivinen. | No puedes reírte; si te ríes, pierdes otra vida. |
+
+⚑ En Ajustes: «Sin prendas», para jugar solo a vidas.
+
+## Sonido y vibración
+
+- Tic-tac que se acelera, «bip» y chispazo al acertar, zumbido al fallar y estallido final.
+- En Android, vibración que va a más. El iPhone no deja vibrar desde una web, así que allí todo va por sonido.
+
+## Pruebas sin navegador
+
+- La mecha siempre cae dentro del tramo de su dificultad y nunca se ve el tiempo restante.
+- Cada tipo de prueba se puede superar y fallar, el teclado propio acepta solo el número correcto y no se repite el mismo tipo dos veces seguidas.
+- Las familias desmarcadas o sin permiso nunca salen.
+- Todas las preguntas tienen una sola respuesta correcta entre sus opciones.
+- Las vidas bajan bien, los que quedan fuera no vuelven a salir y el último gana.
+- Las prendas respetan el nivel elegido y el «Cambiar» se gasta.
+
+## Orden de trabajo
+
+1. El juego completo con las familias 1, 4 y 5, el teclado propio y las prendas Suave y Normal.
+2. Las familias 2, 3 y 7, con el banco de preguntas y palabras.
+3. La familia de voz y las prendas Atrevido.
+
+## Decisiones abiertas (resumen)
+
+1. ⚑ Sin cuenta atrás visible.
+2. ⚑ Pasar libre, con variante «en corro».
+3. ⚑ A quién le explota lo marca el grupo.
+4. ⚑ Voz desmarcada; movimiento pide permiso al empezar.
+5. ⚑ Prendas: Normal por defecto, Atrevido a elección, un «Cambiar» por jugador, opción «Sin prendas».
+6. ⚑ Orden de trabajo en tres tandas.

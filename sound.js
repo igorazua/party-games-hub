@@ -197,6 +197,82 @@ class SoundFX {
     if (this._sample('timeup', 0.8)) return;
     this.playBuzzer();
   }
+
+  // Patata bomba: tic-tac (alterna grave y agudo), bip limpio de acierto, zumbido de fallo y estallido.
+  playTictac(agudo) {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(agudo ? 1500 : 1050, now);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  playBip() {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    [1320, 1760].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.08);
+      gain.gain.setValueAtTime(0.16, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.12);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.12);
+    });
+  }
+
+  playZumbido() {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.linearRampToValueAtTime(70, now + 0.4);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  }
+
+  playEstallido() {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const n = Math.floor(this.ctx.sampleRate * 0.9);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const ruido = this.ctx.createBufferSource();
+    const gr = this.ctx.createGain();
+    ruido.buffer = buf;
+    gr.gain.setValueAtTime(0.5, now);
+    ruido.connect(gr);
+    gr.connect(this.ctx.destination);
+    ruido.start(now);
+    const osc = this.ctx.createOscillator();
+    const go = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.5);
+    go.gain.setValueAtTime(0.5, now);
+    go.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.connect(go);
+    go.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  }
 }
 
 window.sound = new SoundFX();
