@@ -155,6 +155,7 @@ const Patata = {
   cerrarMovimiento() {
     try { if (this._alMov && typeof window !== "undefined") window.removeEventListener("devicemotion", this._alMov); } catch (e) {}
     this._alMov = null;
+    this.hw.mov = false;   // sin escucha no hay sensor: la próxima mecha vuelve a comprobarlo
   },
   pedirMicro() {
     try {
@@ -241,6 +242,12 @@ const Patata = {
     let i = l.indexOf(nombre);
     for (let k = 0; k < l.length; k++) { i = (i + 1) % l.length; if (this.vidas[l[i]] > 0) return l[i]; }
     return v[0];
+  },
+  // En corro, quien empieza la mecha: el de la izquierda de quien explotó (o quien ya la tenía, si no hubo explosión)
+  quienEmpieza() {
+    if (!this.cfg) return "";
+    if (this.explota) return this.siguienteDe(this.explota);
+    return this.vidas[this.tiene] > 0 ? this.tiene : this.vivos()[0] || "";
   },
   puedeEncender() {
     return this.jug().length >= 3 && this.FAMILIAS.some(f => this.prefs.fams[f[0]]);
@@ -329,6 +336,7 @@ const Patata = {
     this.ronda++;
     this.mecha = { ini: t, fin: t + this.segundosMecha(this.cfg.dif) * 1000 };
     this.fase = "mecha";
+    if (this.cfg.pase === "corro") this.tiene = this.quienEmpieza();   // nunca un frito con el móvil
     this.explota = null; this.prenda = null; this.resumen = "";
     this.pasalaHasta = 0; this.flashHasta = 0; this.proxTic = 0; this.alt = false; this.ultT = t;
     this.ultimoTipo = ""; this.tipoActual = ""; this.reto = null;
@@ -704,7 +712,7 @@ Object.assign(Patata, {
     const c = this.cfg, quien = this.explota;
     const titulo = this.resumen || (quien ? `${this.esc(quien)} pierde una vida` : "Marcador");
     const vig = this.vigentes;
-    const sig = c.pase === "corro" && this.vivos().length ? `Empieza ${this.esc(this.siguienteDe(this.tiene))}` : "";
+    const sig = c.pase === "corro" && this.vivos().length ? `Empieza ${this.esc(this.quienEmpieza())}` : "";
     return `<div class="pt pt-marc" data-fase="marcador">
       <p class="stage-kicker">Ronda ${this.ronda}</p>
       <h2 class="pt-marc-t">${this.resumen ? this.esc(this.resumen) : titulo}</h2>

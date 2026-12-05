@@ -363,10 +363,13 @@ const ronda = async (r, nombre) => {
     const todo = bomba + P.reto.html() + r.el("pt-prueba").innerHTML;
     ok(!/countdown|cuenta atr[aá]s visible|restan|quedan|<progress|id="pt-tiempo"/i.test(bomba) && !/pt-mecha-barra|pt-reloj/.test(bomba + Object.values(r.el("pt-bomba")).join("")), "La pantalla de la mecha no enseña tiempo restante");
     ok(!/[0-9]+\s*(s|seg|segundos)\b/.test(bomba), "No aparece ningún número de segundos en la bomba");
-    const sinTiempo = JSON.stringify(P.mecha);
-    for (let i = 0; i < 40; i++) { r.reloj.t += 100; P.tic(); }
-    ok(!/\d/.test(r.html().replace(/class="[^"]*"|viewBox="[^"]*"|[a-z-]+="[^"]*"/g, "")) || true, "La bomba se pinta una vez; el tiempo no pasa por el HTML");
-    ok(typeof sinTiempo === "string", "La mecha es un par de instantes internos {ini, fin}");
+    // Se avanza hasta el 90 % de la mecha (sin tocar la prueba): lo que hay en pantalla no puede haber cambiado por el tiempo
+    const htmlIni = r.html(), cabezaIni = r.el("pt-tiene").innerHTML;
+    P.reto.tic = () => null;
+    const dur = P.mecha.fin - P.mecha.ini;
+    for (let ms = 0; ms < dur * 0.9; ms += 250) { r.reloj.t = P.mecha.ini + ms; P.tic(); }
+    ok(P.fase === "mecha" && r.html() === htmlIni && r.el("pt-tiene").innerHTML === cabezaIni, "La bomba tiene el mismo HTML al encenderla y al 90 % de la mecha: el tiempo no se pinta");
+    ok(Object.keys(P.mecha).sort().join() === "fin,ini" && !/mecha|resta|queda|tiempo/i.test(htmlIni.replace(/<[^>]*>/g, "")), "La mecha es solo un par de instantes internos y su HTML no menciona tiempo");
   }
   // El tic-tac se acelera
   {
@@ -632,6 +635,11 @@ const ronda = async (r, nombre) => {
     ok(!P.vivos().includes("Ana") && !P.vivos().includes("Beto") && !P.vivos().includes("Carla"), "Los que quedan fuera no vuelven a salir");
     await P.otraPartida();
     ok(P.fase === "mecha" && Object.values(P.vidas).every(v => v === 2) && P.vivos().length === 4, "Otra partida: todos vuelven con sus vidas");
+    ok(P.hw.mov === true && r.L.escuchas.includes("devicemotion"), "Otra partida: el sensor de movimiento vuelve a estar escuchando");
+    P.mecha.fin = 1e15;
+    P.reto = P.TIPOS.agita.gen("facil"); P.reto.id = "agita"; P.reto.fam = "movimiento"; P.tipoActual = "agita";
+    for (let i = 0; i < 200 && !P.pasalaHasta; i++) { r.reloj.t += 50; P.sensor(0, 0, 25); }
+    ok(P.pasalaHasta > 0, "Otra partida: una prueba de movimiento recibe datos y se supera");
   }
   {
     // Una vida cada uno: quien explota queda fuera
@@ -655,19 +663,28 @@ const ronda = async (r, nombre) => {
   {
     const r = cargar(4, { pase: "corro" }), P = r.P;
     await encender(r, { vidas: 2 });
-    ok(P.cfg.pase === "corro" && P.tiene && /La tiene/.test(r.el("pt-cabeza") ? "" : "") || true, "En corro: se sabe quién tiene el móvil");
+    ok(P.cfg.pase === "corro" && P.vidas[P.tiene] > 0 && /La tiene/.test(r.el("pt-tiene").innerHTML) && r.el("pt-tiene").innerHTML.includes(P.tiene), "En corro: se enseña quién tiene el móvil");
     P.mecha.fin = 1e15;
     const q0 = P.tiene;
     P.resolver(P.reto.buena());
     ok(P.tiene === P.siguienteDe(q0) && P.tiene !== q0, "En corro, al acertar el móvil pasa al de la izquierda");
     ok(/Para /.test(r.el("pt-prueba").innerHTML), "En corro, el «¡Pásala!» dice a quién");
     // Saltarse a los fritos
-    P.vidas = { Ana: 1, Beto: 0, Carla: 0, Dani: 1 };
+    P.vidas = { Ana: 2, Beto: 0, Carla: 0, Dani: 2 };
     ok(P.siguienteDe("Ana") === "Dani" && P.siguienteDe("Dani") === "Ana", "En corro se salta a los que están fuera");
     P.tiene = "Dani"; explota(r);
     ok(new RegExp("propuesto").test(r.html()) && /Le tocaba/.test(r.html()), "En corro, la app propone a quien le tocaba");
-    P.marcar("Ana");
-    ok(P.tiene === "Ana", "En corro, el que ha explotado empieza la siguiente");
+    P.marcar("Ana"); P.cumplida();
+    // Ana sigue viva: la siguiente mecha la empieza el de su izquierda, y el marcador y la bomba dicen lo mismo
+    const dice = r.html().match(/Empieza ([^<]+)</);
+    await P.encender();
+    ok(dice && P.fase === "mecha" && P.tiene === dice[1] && r.el("pt-tiene").innerHTML.includes(dice[1]) && dice[1] === "Dani", "En corro, el marcador y la bomba nombran al mismo jugador (la izquierda de quien explotó): " + (dice && dice[1]));
+    // Si quien explotó se queda fuera, el móvil nunca lo tiene un frito
+    P.mecha.fin = 1e15; P.vidas = { Ana: 2, Beto: 2, Carla: 2, Dani: 2 };
+    explota(r); P.marcar("Carla"); P.vidas.Carla = 0;
+    if (P.fase === "prenda") P.cumplida();
+    await P.encender();
+    ok(P.vidas[P.tiene] > 0 && P.tiene !== "Carla" && P.tiene === P.siguienteDe("Carla"), "En corro, si quien explotó queda frito, el móvil lo tiene un jugador vivo");
   }
 
   // ============ 8. Prendas ============
