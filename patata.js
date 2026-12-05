@@ -1127,13 +1127,15 @@ Patata.TIPOS = {};
     const l = w[0].split(""), meta = l.slice().reverse();
     return P.fichas("alreves", { enun: `Toca las letras de ${w[0]} al revés`, letras: n === 0 ? l : barajada(l, ""), meta, modo: "orden" });
   });
+  // Toca el dibujo que empieza por la letra: solo dibujos con un nombre claro y de iniciales distintas en cada tanda
+  const NOMBRES_DIBUJO = { patata: "Patata", estrella: "Estrella", luna: "Luna", hoja: "Hoja", corazon: "Corazón", gota: "Gota", casa: "Casa", ancla: "Ancla", llave: "Llave", nube: "Nube", flor: "Flor" };
   T("primera", "letras", "Primera letra", dif => {
     const n = P.nivel(dif), k = n === 0 ? 3 : 4;
-    const tomadas = [];
-    P.mezclar(C.PALABRAS).forEach(w => { if (tomadas.length < k && !tomadas.some(x => P.norm(x[0])[0] === P.norm(w[0])[0])) tomadas.push(w); });
-    const objetivo = P.elegir(tomadas), L = P.norm(objetivo[0])[0];
-    const ops = tomadas.map(w => ({ t: w[0], ok: w === objetivo }));
-    return P.opciones("primera", { enun: `Toca la palabra que empieza por «${L}»`, ops, c: ops.findIndex(x => x.ok), estilo: "letras" });
+    const tomados = [];
+    P.mezclar(Object.keys(NOMBRES_DIBUJO)).forEach(id => { if (tomados.length < k && !tomados.some(x => P.norm(NOMBRES_DIBUJO[x])[0] === P.norm(NOMBRES_DIBUJO[id])[0])) tomados.push(id); });
+    const objetivo = P.elegir(tomados), L = P.norm(NOMBRES_DIBUJO[objetivo])[0];
+    const ops = tomados.map(id => ({ t: NOMBRES_DIBUJO[id], html: P.forma(id), aria: NOMBRES_DIBUJO[id], ok: id === objetivo }));
+    return P.opciones("primera", { enun: `Toca el dibujo que empieza por «${L}»`, ops, c: ops.findIndex(x => x.ok), estilo: "dibujos" });
   });
 
   // ===== 4. Reflejos y dedos =====
@@ -1290,7 +1292,7 @@ Patata.TIPOS = {};
   });
 
   T("globos", "reflejos", "Revienta globos", dif => {
-    const n = P.nivel(dif), k = [5, 6, 7][n];
+    const n = P.nivel(dif), k = [6, 7, 8][n];   // 5, 6 o 7 para reventar, más el de la mecha
     const cel = P.celdas(k, 3, 3), mecha = P.rand(k);
     const items = cel.map((c, i) => ({
       id: i + 1, x: c.x, y: c.y, mecha: i === mecha, aria: i === mecha ? "Globo con mecha" : "Globo", cls: i === mecha ? "pt-it-mecha" : "",

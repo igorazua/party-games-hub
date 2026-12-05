@@ -281,7 +281,6 @@ const PatataContenido = {
     ["¿Cuántos puntos hay en total en las seis caras de un dado?", 21, 2],
     ["¿Cuántas casillas tiene un tablero de ajedrez?", 64, 2],
     ["¿Cuántas piezas tiene cada jugador al empezar una partida de ajedrez?", 16, 2],
-    ["¿Cuántas cartas tiene la baraja española, sin comodines?", 40, 1],
     ["¿Cuántas cartas tiene la baraja francesa de póker, sin comodines?", 52, 2],
     ["¿Cuántos dedos hay en las dos manos?", 10, 1],
     ["¿Cuántos grados tiene un ángulo recto?", 90, 2],

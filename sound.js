@@ -229,6 +229,22 @@ class SoundFX {
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.12);
     });
+    // Chispazo: una ráfaga corta de ruido agudo justo después del bip
+    const n = Math.floor(this.ctx.sampleRate * 0.06);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const chispa = this.ctx.createBufferSource();
+    const filtro = this.ctx.createBiquadFilter();
+    const gc = this.ctx.createGain();
+    chispa.buffer = buf;
+    filtro.type = 'highpass';
+    filtro.frequency.setValueAtTime(3500, now);
+    gc.gain.setValueAtTime(0.12, now + 0.1);
+    chispa.connect(filtro);
+    filtro.connect(gc);
+    gc.connect(this.ctx.destination);
+    chispa.start(now + 0.1);
   }
 
   playZumbido() {

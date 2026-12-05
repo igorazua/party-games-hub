@@ -591,7 +591,7 @@ const ronda = async (r, nombre) => {
     ok(P.TIPOS.machaca.gen("facil").meta === 8 && P.TIPOS.machaca.gen("dificil").meta === 15, "Machaca: 8 toques (15 en difícil)");
     ok(P.TIPOS.simon.gen("facil").seq.length === 3 && P.TIPOS.simon.gen("dificil").seq.length === 5, "Simón: 3 colores (5 en difícil)");
     ok(P.TIPOS.puntos.gen("facil").pts.length === 4 && P.TIPOS.puntos.gen("dificil").pts.length === 6, "Une los puntos: de 4 a 6 puntos");
-    ok(P.TIPOS.globos.gen("facil").items.length === 5, "Revienta globos: 5 globos (uno con mecha)");
+    ok(P.TIPOS.globos.gen("facil").items.length === 6, "Revienta globos: 5 para reventar y el de la mecha");
     ok(P.TIPOS.pulso.gen("facil").meta === 2000, "Pulso de cirujano: 2 segundos quieto");
   }
 
