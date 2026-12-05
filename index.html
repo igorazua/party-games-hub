@@ -284,6 +284,19 @@
             </div>
           </div>
         </div>
+        <!-- 15. Adivínalo -->
+        <div class="game-item adivinalo" data-cats="grupo" onclick="App.openGame('adivinalo')">
+          <img class="game-cover" src="assets/juegos/adivinalo.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
+          <div class="game-icon-box" aria-hidden="true"><svg class="ico"><use href="#i-timer"/></svg></div>
+          <div class="game-info">
+            <div class="game-title">Adivínalo</div>
+            <div class="game-desc">Palabras con reloj y marcador por equipos. Hacedlas adivinar con mímica, dibujando, describiendo o tarareando.</div>
+            <div class="game-badges">
+              <span class="badge">4–12 jugadores</span>
+              <span class="badge">2–4 equipos</span>
+            </div>
+          </div>
+        </div>
         <!-- 14. Equipos y quién empieza -->
         <div class="game-item equipos" data-cats="mesa grupo" onclick="App.openGame('equipos')">
           <img class="game-cover" src="assets/juegos/equipos.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
@@ -908,6 +921,7 @@
     <section id="view-cuatro" class="view"><div id="cuatro-root"></div></section>
     <section id="view-tres" class="view"><div id="tres-root"></div></section>
     <section id="view-equipos" class="view"><div id="equipos-root"></div></section>
+    <section id="view-adivinalo" class="view"><div id="adivinalo-root"></div></section>
 
     <!-- MODAL DE REGLAS -->
     <div id="modal-rules" class="modal-overlay">
@@ -982,6 +996,8 @@
   <script src="logic.js"></script>
   <script src="tablero.js"></script>
   <script src="equipos.js"></script>
+  <script src="adivinalo-palabras.js"></script>
+  <script src="adivinalo.js"></script>
   <script src="app.js"></script>
   <script src="liga.js"></script>
   <script>

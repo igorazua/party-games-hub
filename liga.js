@@ -7,9 +7,9 @@
     spyfall: "El Espía", undercover: "El Impostor", wavelength: "Wavelength", timesup: "Time's Up",
     justone: "Just One", mostlikely: "¿Quién es más probable?", smart10: "Smart 10", riddles: "Acertijos",
     blackstories: "Black Stories", cuatro: "4 en raya", tres: "3 en raya infinito", whenidream: "When I Dream",
-    logic: "Lógica y Series"
+    logic: "Lógica y Series", adivinalo: "Adivínalo"
   };
-  const ORDEN = ["spyfall", "undercover", "wavelength", "timesup", "smart10", "logic", "cuatro", "tres"];
+  const ORDEN = ["spyfall", "undercover", "wavelength", "timesup", "adivinalo", "smart10", "logic", "cuatro", "tres"];
   const MAX = 300;
 
   const Liga = {
