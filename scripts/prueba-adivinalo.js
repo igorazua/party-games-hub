@@ -492,7 +492,7 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
 // ============ 17. Registro del juego en la app ============
 {
   const idx = leer("index.html"), app = leer("app.js"), sw = leer("sw.js"), liga = leer("liga.js"), aj = leer("ajustes.js");
-  ok(/class="game-item adivinalo"[^>]*data-cats="grupo"[^>]*openGame\('adivinalo'\)/.test(idx), "La tarjeta del hub está registrada");
+  ok(/class="game-item adivinalo"[^>]*data-cats="mesa grupo"[^>]*openGame\('adivinalo'\)/.test(idx), "La tarjeta del hub está registrada");
   ok(idx.includes('src="assets/juegos/adivinalo.webp"'), "La tarjeta apunta a assets/juegos/adivinalo.webp");
   ok(/<section id="view-adivinalo" class="view"><div id="adivinalo-root">/.test(idx), "Está la vista del juego");
   ok(idx.indexOf("adivinalo-palabras.js") > idx.indexOf("data.js") && idx.indexOf("adivinalo.js") > idx.indexOf("adivinalo-palabras.js") && idx.indexOf("adivinalo.js") < idx.indexOf('src="app.js"'), "Los scripts cargan en orden (datos, palabras, juego, app)");
@@ -502,8 +502,8 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
   ok(/adivinalo: \{\s*title: "Reglas: Adivínalo"/.test(app), "Tiene reglas en la ayuda");
   ok(/adivinalo: "Adivínalo"/.test(liga), "Ganadores sabe cómo se llama");
   ok(/adivinalo: \[\s*\{ key: "fallo"/.test(aj), "Ajustes tiene la opción de fallo");
-  ok(/CACHE_NAME = 'party-games-hub-v71'/.test(sw) && sw.includes("'./adivinalo.js'") && sw.includes("'./adivinalo-palabras.js'"), "Service worker: caché v71 con los dos archivos nuevos");
-  ok(!sw.includes("adivinalo.webp"), "Las imágenes aún no se precachean (las pone Igor)");
+  ok(/CACHE_NAME = 'party-games-hub-v\d+'/.test(sw) && sw.includes("'./adivinalo.js'") && sw.includes("'./adivinalo-palabras.js'"), "Service worker: precachea los dos archivos nuevos");
+  ok(sw.includes("'./assets/juegos/adivinalo.webp'") && sw.includes("'./assets/juegos/ico/adivinalo.webp'"), "Las imágenes de la tarjeta se precachean");
   ok(/body\[data-game="adivinalo"\]/.test(leer("style.css")) && /#view-adivinalo\.active/.test(leer("style.css")), "Hay estilos del juego y diseño propio de escritorio");
   ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(leer("adivinalo.js") + leer("adivinalo-palabras.js")), "Sin emojis en la interfaz");
   const crlf = f => /\r\n/.test(leer(f)), lf = f => /(^|[^\r])\n/.test(leer(f));
