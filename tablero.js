@@ -140,13 +140,14 @@ const Tablero = {
   },
 
   scoreHtml(names, score, turn, over) {
+    // Cada jugador en su tarjeta (avatar y nombre entero) y el tanteo fuera, grande, en el centro
     const side = (p) => `
       <div class="tab-player p${p} ${!over && turn === p ? "turn" : ""}">
-        ${names.j && names.j[p] && typeof App !== "undefined" ? App.ficha(names.j[p], { tam: "s", sinNombre: true }) : `<span class="tab-dot p${p}"></span>`}
+        ${names.j && names.j[p] && typeof App !== "undefined" ? App.ficha(names.j[p], { tam: "m", sinNombre: true }) : `<span class="tab-dot p${p}"></span>`}
         <span class="tab-name">${this.esc(names[p])}</span>
-        <span class="tab-points">${score[p]}</span>
       </div>`;
-    return `<div class="tab-score">${side(1)}<div class="tab-draws">${score.draws ? `Empates ${score.draws}` : ""}</div>${side(2)}</div>`;
+    const empates = score.draws ? `${score.draws} ${score.draws === 1 ? "empate" : "empates"}` : "";
+    return `<div class="tab-score">${side(1)}<div class="tab-tanteo" aria-label="Tanteo ${score[1]} a ${score[2]}"><span class="tab-points">${score[1]}</span><span class="tab-guion" aria-hidden="true">–</span><span class="tab-points">${score[2]}</span><span class="tab-draws">${empates}</span></div>${side(2)}</div>`;
   }
 };
 

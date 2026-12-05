@@ -3408,3 +3408,20 @@ body[data-en]::after {
 /* Con una hoja abierta, deslizar hacia abajo no recarga la página: el gesto se queda en la hoja */
 html:has(.modal-overlay.active), html:has(.modal-overlay.active) body { overscroll-behavior-y: none; }
 .modal-overlay, .modal-content { overscroll-behavior: contain; }
+
+/* Marcador de 3 y 4 en raya: avatar y nombre en tarjeta, tanteo fuera en el centro (opción 6) */
+.tab-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.tab-score .tab-player { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 10px 6px; transform: none; }
+.tab-score .tab-player:not(.turn) { border-style: dashed; }
+.tab-score .tab-name { flex: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2; font-weight: 700; }
+.tab-score .tab-dot { width: 32px; height: 32px; }
+.tab-tanteo { display: grid; grid-template-columns: auto auto auto; align-items: baseline; justify-items: center; column-gap: 6px; }
+.tab-tanteo .tab-points { font-size: 2rem; line-height: 1; }
+.tab-guion { font-size: 1.4rem; color: var(--print-soft, var(--text-muted)); }
+.tab-tanteo .tab-draws { grid-column: 1 / -1; min-width: 0; margin-top: 4px; white-space: nowrap; }
+.tab-tanteo .tab-draws:empty { display: none; }
+@media (min-width: 1000px) {
+  #cuatro-root .tab-score, #tres-root .tab-score { display: grid; }
+  #cuatro-root .tab-score .tab-player, #tres-root .tab-score .tab-player { flex-direction: column; text-align: center; }
+  #cuatro-root .tab-tanteo .tab-draws, #tres-root .tab-tanteo .tab-draws { text-align: center; }
+}
