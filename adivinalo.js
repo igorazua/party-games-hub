@@ -219,6 +219,10 @@ const Adivinalo = {
     this.pausado = false; this.resta = 0; this.total = 0;
   },
   init() {
+    if (!this._escucha && typeof document !== "undefined" && document.addEventListener) {
+      this._escucha = true;
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") this.alVolver(); });
+    }
     this.reiniciar();
     this.prefs = this.leerPrefs();
     this.repartir();
@@ -393,8 +397,29 @@ const Adivinalo = {
     this.total = seg; this.resta = seg; this.pausado = false;
     this.fin = Date.now() + seg * 1000;
     this.iv = setInterval(() => this.tic(), 200);
+    this.pedirPantalla();
   },
-  pararReloj() { if (this.iv) { clearInterval(this.iv); this.iv = null; } },
+  pararReloj() { if (this.iv) { clearInterval(this.iv); this.iv = null; } this.soltarPantalla(); },
+  // La pantalla no debe apagarse a mitad de turno (en Dibujar nadie toca el móvil durante un minuto)
+  pedirPantalla() {
+    this._quiere = true;
+    try {
+      if (typeof navigator === "undefined" || !navigator.wakeLock || this._wake) return;
+      navigator.wakeLock.request("screen").then(w => {
+        if (!this._quiere || this._wake) { try { w.release(); } catch (e) {} return; }
+        this._wake = w;
+        if (w.addEventListener) w.addEventListener("release", () => { if (this._wake === w) this._wake = null; });
+      }).catch(() => {});
+    } catch (e) {}
+  },
+  soltarPantalla() {
+    this._quiere = false;
+    const w = this._wake;
+    this._wake = null;
+    try { if (w) w.release(); } catch (e) {}
+  },
+  // Al volver a la pestaña el sistema suelta el bloqueo: se pide otra vez si el reloj sigue corriendo
+  alVolver() { if (this.fase === "turno" && !this.pausado && this.iv) this.pedirPantalla(); },
   tic() {
     if (this.fase !== "turno" || this.pausado) return;
     this.resta = Math.max(0, (this.fin - Date.now()) / 1000);
@@ -413,6 +438,7 @@ const Adivinalo = {
     this.fin = Date.now() + this.resta * 1000;
     this.pausado = false;
     this.iv = setInterval(() => this.tic(), 200);
+    this.pedirPantalla();
     this.pintar();
   },
   alternarPausa() { this.sonar("playClick"); if (this.pausado) this.reanudar(); else this.pausar(); },

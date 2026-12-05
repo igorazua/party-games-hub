@@ -27,12 +27,16 @@ const cargar = (n, o) => {
   const els = {};
   const el = id => els[id] || (els[id] = { id, innerHTML: "", textContent: "", style: {}, classList: { add() {}, remove() {} } });
   const store = {};
-  const llamadas = { sonidos: [], vibra: [], liga: [], avisos: [], persist: 0 };
+  const llamadas = { sonidos: [], vibra: [], liga: [], avisos: [], pantalla: [], persist: 0 };
   const ajustes = { fallo: o.fallo || "resta" };
   const ctx = {
     document: { getElementById: el },
     window: { sound: new Proxy({}, { get: (_, m) => () => llamadas.sonidos.push(m) }) },
-    navigator: { vibrate: p => { llamadas.vibra.push(p); return true; } },
+    navigator: {
+      vibrate: p => { llamadas.vibra.push(p); return true; },
+      // Bloqueo de pantalla: la petición se resuelve en el acto para poder comprobarla sin esperar
+      wakeLock: { request: t => { llamadas.pantalla.push("pide:" + t); return { then(f) { f({ release() { llamadas.pantalla.push("suelta"); }, addEventListener() {} }); return { catch() {} }; } }; } }
+    },
     App: { friends: NOMBRES(n || 4), persist: () => { llamadas.persist++; }, stamp: () => {} },
     Ajustes: { get: (g, k) => ajustes[k] },
     Liga: { award: (...a) => llamadas.liga.push(a) },
@@ -457,6 +461,24 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
   ok(s.el("ad-reloj-num").textContent === "1:15", "Pasados 15 s de 90 el reloj marca 1:15");
 }
 
+// ============ 15b. La pantalla no se apaga durante el turno ============
+{
+  const r = cargar(4), A = partida(r, {});
+  ok(r.llamadas.pantalla.length === 0, "En la puerta no se bloquea la pantalla");
+  A.empezarTurno();
+  ok(r.llamadas.pantalla.join() === "pide:screen", "Al empezar el turno se pide mantener la pantalla encendida");
+  A.pausar();
+  ok(r.llamadas.pantalla.join() === "pide:screen,suelta", "En pausa se suelta");
+  A.reanudar();
+  ok(r.llamadas.pantalla.join() === "pide:screen,suelta,pide:screen", "Al seguir se vuelve a pedir");
+  A.acabarTiempo();
+  ok(r.llamadas.pantalla.join() === "pide:screen,suelta,pide:screen,suelta", "Al empezar el repaso se suelta");
+  const s = cargar(4); s.ctx.navigator.wakeLock = undefined;
+  const B = partida(s, {});
+  let bien = true; try { B.empezarTurno(); B.acabarTiempo(); } catch (e) { bien = false; }
+  ok(bien && B.fase === "repaso", "Sin bloqueo de pantalla en el aparato no falla");
+}
+
 // ============ 16. Seguridad del HTML ============
 {
   const r = cargar(4);
@@ -484,7 +506,8 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
   ok(!sw.includes("adivinalo.webp"), "Las imágenes aún no se precachean (las pone Igor)");
   ok(/body\[data-game="adivinalo"\]/.test(leer("style.css")) && /#view-adivinalo\.active/.test(leer("style.css")), "Hay estilos del juego y diseño propio de escritorio");
   ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(leer("adivinalo.js") + leer("adivinalo-palabras.js")), "Sin emojis en la interfaz");
-  ok(/\r\n/.test(leer("adivinalo.js")) && /\r\n/.test(leer("adivinalo-palabras.js")), "Los archivos nuevos usan CRLF como el resto");
+  const crlf = f => /\r\n/.test(leer(f)), lf = f => /(^|[^\r])\n/.test(leer(f));
+  ok(["adivinalo.js", "adivinalo-palabras.js"].every(f => crlf("equipos.js") ? (crlf(f) && !lf(f)) : !crlf(f)), "Los archivos nuevos terminan las líneas igual que equipos.js");
 }
 
 console.log(fallos ? `\n${fallos} fallo(s)` : "\nTodo bien");
