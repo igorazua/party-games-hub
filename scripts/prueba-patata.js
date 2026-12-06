@@ -339,13 +339,15 @@ const ronda = async (r, nombre) => {
   // ============ 4. Mecha secreta ============
   {
     const r = cargar(4), P = r.P;
-    let subOk = true, totOk = true, minSub = 1e9, maxSub = 0, mes = [];
+    let subOk = true, totOk = true, minSub = 1e9, maxSub = 0, mes = [], antes = 0;
     for (let k = 0; k < 5000; k++) {
       const m = P.tiemposMecha();
       if (m.sub < 15 || m.sub > 40) subOk = false;
-      if (m.total < m.sub || m.total > m.sub + 30) totOk = false;
+      if (m.total < m.sub) { antes++; if (m.total < 8) totOk = false; continue; }
+      if (m.total > m.sub + 30) totOk = false;
       minSub = Math.min(minSub, m.sub); maxSub = Math.max(maxSub, m.sub); mes.push(m.total - m.sub);
     }
+    ok(antes > 5000 * 0.03 && antes < 5000 * 0.10, `Muy de vez en cuando explota antes de llegar al máximo (${(antes / 50).toFixed(1)} % de las mechas), nunca antes de 8 s`);
     ok(subOk && minSub < 17 && maxSub > 38, "La subida del tic-tac dura entre 15 y 40 s al azar y recorre todo el tramo");
     const cortas = mes.filter(x => x < 7.5).length / mes.length, largas = mes.filter(x => x > 20).length / mes.length;
     ok(totOk && cortas > 0.4 && largas > 0.05 && largas < 0.3, `Tras la subida aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho (${Math.round(cortas * 100)} % menos de 7,5 s, ${Math.round(largas * 100)} % más de 20 s)`);
@@ -354,7 +356,7 @@ const ronda = async (r, nombre) => {
       const q = cargar(4);
       await encender(q, { dif: d });
       const sub = q.P.mecha.sub / 1000, dur = (q.P.mecha.fin - q.P.mecha.ini) / 1000;
-      durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 40 && dur >= sub && dur <= sub + 30;
+      durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 40 && dur >= 8 && dur <= sub + 30;
     }
     ok(Object.values(durs).every(Boolean), "La mecha funciona igual en fácil, normal y difícil");
   }

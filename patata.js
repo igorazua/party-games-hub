@@ -14,6 +14,7 @@ const Patata = {
   DIFS: [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]],   // solo cambia las pruebas, nunca la mecha
   SUBIDA: [15, 40],               // segundos que tarda el tic-tac en llegar a su máximo (al azar en cada mecha)
   MESETA_MAX: 30,                 // y luego aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho
+  ANTES: 0.06,                    // muy de vez en cuando (6 %) explota antes de llegar al máximo: el tramo lento tampoco es seguro
   // Pruebas tan rápidas que, al superarlas, piden «¡Una más!» de su misma familia antes de pasar
   CORTAS: { vf: 1, flecha: 1, vuelta: 1, gira: 1, primera: 1, mosca: 1, sobra: 1 },
   CORTAS_FACIL: { cuenta: 1, cable: 1, machaca: 1 },
@@ -299,6 +300,7 @@ const Patata = {
   // Así un tic-tac rápido dice «lleva un rato encendida», no «está a punto de estallar».
   tiemposMecha() {
     const sub = this.SUBIDA[0] + Math.random() * (this.SUBIDA[1] - this.SUBIDA[0]);
+    if (Math.random() < this.ANTES) return { sub, total: Math.max(8, sub * (0.4 + 0.55 * Math.random())) };
     const meseta = this.MESETA_MAX * Math.pow(Math.random(), 2);
     return { sub, total: sub + meseta };
   },

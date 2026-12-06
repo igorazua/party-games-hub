@@ -24,7 +24,7 @@ El móvil es la bomba. Hace tic-tac y se va pasando de mano en mano. Para poder 
    Botón «Encender la mecha».
 2. **Mecha** (igual en todas las dificultades, cambio del 6/12/2026):
    - El tic-tac se acelera con el tiempo que **lleva** encendida, no con el que le queda, hasta llegar a su máximo en un momento al azar entre los 15 y los 40 segundos.
-   - Después se queda a toda velocidad un rato al azar de 0 a 30 segundos, más a menudo poco que mucho, y explota.
+   - Después se queda a toda velocidad un rato al azar de 0 a 30 segundos, más a menudo poco que mucho, y explota. Muy de vez en cuando (un 6 % de las mechas, nunca antes de 8 s) explota antes de llegar al máximo, para que el tramo lento tampoco sea seguro.
    - Así, un tic-tac rápido no dice cuánto falta: a veces explota nada más llegar al máximo y a veces aguanta mucho.
    - No se ve ninguna cuenta atrás, solo sonido, vibración y una mecha dibujada que chisporrotea.
 3. **Con la bomba en la mano:** sale una prueba.
