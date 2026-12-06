@@ -13,15 +13,17 @@ const Patata = {
   CLAVE: "patata_prefs",
   DIFS: [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]],   // solo cambia las pruebas, nunca la mecha
   SUBIDA: [15, 40],               // segundos que tarda el tic-tac en llegar a su máximo (al azar en cada mecha)
+  SUBIDA_LARGA: [30, 60],         // 1 de cada 5 mechas es «larga»: sube más despacio
+  LARGA: 0.2,
   MESETA_MAX: 30,                 // y luego aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho
   ANTES: 0.06,                    // muy de vez en cuando (6 %) explota antes de llegar al máximo: el tramo lento tampoco es seguro
-  // Pruebas tan rápidas que, al superarlas, piden «¡Una más!» de su misma familia antes de pasar
-  CORTAS: { vf: 1, flecha: 1, vuelta: 1, gira: 1, primera: 1, mosca: 1, sobra: 1 },
-  CORTAS_FACIL: { cuenta: 1, cable: 1, machaca: 1 },
+  NO_REPETIR: 6,                  // un tipo de prueba no vuelve hasta que han salido al menos otros 6
+  ESPERA_INI: 1000,               // preguntas con opciones: los botones no responden el primer segundo...
+  ESPERA_FALLO: 2000,             // ...y tras un fallo, los 2 primeros segundos de la siguiente
   VIDAS: [1, 2, 3, 5],
   NIVELES: [["suave", "Suave"], ["normal", "Normal"], ["atrevido", "Atrevido"]],
   FAMILIAS: [["numeros", "Números"], ["trivia", "Trivia"], ["letras", "Letras"], ["reflejos", "Reflejos y dedos"], ["movimiento", "Movimiento"], ["voz", "Voz"], ["alta", "En voz alta"]],
-  PESO: { trivia: 3 },            // la trivia sale más que las demás familias
+  PESO: { trivia: 3, movimiento: 0.5 },   // la trivia sale más que las demás familias y el movimiento, la mitad
   PASALA_MS: 1500,
   ALTA_MS: 2000,                  // en voz alta: «Hecho» se activa a los 2 segundos
   AVISO_PC: "Se juega con el móvil en la mano.",
@@ -43,6 +45,8 @@ const Patata = {
   tiene: "",             // en corro: quién tiene el móvil
   mecha: null,           // { ini, fin } en milisegundos (secreto)
   reto: null, tipoActual: "", ultimoTipo: "",
+  recientes: [],         // tipos que han salido (sin contar los reintentos tras un fallo), para no repetirlos pronto
+  usos: {},              // cuántas veces ha salido cada tipo en esta partida (para repartir dentro de cada familia)
   pasalaHasta: 0, flashHasta: 0, proxTic: 0, alt: false, ultT: 0,
   iv: null, encendiendo: false, ganador: "", resumen: "", apuntado: false,
   hw: { mov: false, mic: false, micDenegado: false, movDenegado: false },
@@ -101,7 +105,7 @@ const Patata = {
     this.limpiar();
     this.fase = "prep"; this.cfg = null; this.vidas = {}; this.ronda = 0; this.vigentes = []; this.usadasPrenda = [];
     this.usadasQ = new Set(); this.cambios = {}; this.prenda = null; this.explota = null; this.tiene = ""; this.mecha = null;
-    this.reto = null; this.tipoActual = ""; this.ultimoTipo = ""; this.pasalaHasta = 0; this.flashHasta = 0; this.proxTic = 0;
+    this.reto = null; this.tipoActual = ""; this.ultimoTipo = ""; this.recientes = []; this.usos = {}; this.pasalaHasta = 0; this.flashHasta = 0; this.proxTic = 0;
     this.encendiendo = false; this.ganador = ""; this.resumen = ""; this.apuntado = false;
   },
   init() {
@@ -267,18 +271,29 @@ const Patata = {
       if (!fams[f]) return false;
       if (f === "movimiento" && !this.hw.mov) return false;
       if (f === "voz" && !this.hw.mic) return false;
+      if (this.TIPOS[id].sonido && !this.sonidoOk()) return false;
       return true;
     });
   },
-  // Nunca el mismo tipo dos veces seguidas tras un acierto; la trivia pesa más que las demás familias
+  // Las pruebas que se oyen no salen si el sonido de la app está apagado (en el iPhone, el interruptor de silencio también las apaga)
+  sonidoOk() { try { return !(typeof window !== "undefined" && window.sound && window.sound.enabled === false); } catch (e) { return true; } },
+  // Un tipo no vuelve hasta que han salido al menos otros 6 (o, con menos tipos disponibles, el máximo posible);
+  // la trivia pesa más y el movimiento la mitad; dentro de la familia sale el tipo que menos ha salido
   elegirTipo(disp, ultimo) {
-    let cand = disp.filter(id => id !== ultimo);
+    const v = Math.max(0, Math.min(this.NO_REPETIR, disp.length - 1));
+    const fuera = new Set(v ? this.recientes.slice(-v) : []);
+    if (ultimo) fuera.add(ultimo);
+    let cand = disp.filter(id => !fuera.has(id));
+    if (!cand.length) cand = disp.filter(id => id !== ultimo);
     if (!cand.length) cand = disp;
+    const peso = f => (this.PESO[f] === undefined ? 1 : this.PESO[f]);
     const fams = [...new Set(cand.map(id => this.TIPOS[id].fam))];
-    const total = fams.reduce((s, f) => s + (this.PESO[f] || 1), 0);
+    const total = fams.reduce((s, f) => s + peso(f), 0);
     let x = Math.random() * total, fam = fams[fams.length - 1];
-    for (const f of fams) { x -= this.PESO[f] || 1; if (x < 0) { fam = f; break; } }
-    return this.elegir(cand.filter(id => this.TIPOS[id].fam === fam));
+    for (const f of fams) { x -= peso(f); if (x < 0) { fam = f; break; } }
+    const deLaFamilia = cand.filter(id => this.TIPOS[id].fam === fam);
+    const menos = Math.min(...deLaFamilia.map(id => this.usos[id] || 0));
+    return this.elegir(deLaFamilia.filter(id => (this.usos[id] || 0) === menos));
   },
   // Una pregunta del banco que no se haya visto en esta partida
   dsDe(dif) { return dif === "facil" ? [1] : dif === "normal" ? [1, 2] : [2]; },
@@ -299,10 +314,11 @@ const Patata = {
   // y después se queda a toda velocidad una «meseta» al azar hasta explotar: a veces casi nada, a veces mucho.
   // Así un tic-tac rápido dice «lleva un rato encendida», no «está a punto de estallar».
   tiemposMecha() {
-    const sub = this.SUBIDA[0] + Math.random() * (this.SUBIDA[1] - this.SUBIDA[0]);
-    if (Math.random() < this.ANTES) return { sub, total: Math.max(8, sub * (0.4 + 0.55 * Math.random())) };
+    const larga = Math.random() < this.LARGA, R = larga ? this.SUBIDA_LARGA : this.SUBIDA;
+    const sub = R[0] + Math.random() * (R[1] - R[0]);
+    if (Math.random() < this.ANTES) return { sub, larga, total: Math.max(8, sub * (0.4 + 0.55 * Math.random())) };
     const meseta = this.MESETA_MAX * Math.pow(Math.random(), 2);
-    return { sub, total: sub + meseta };
+    return { sub, larga, total: sub + meseta };
   },
   // Quien pulsa «Encender la mecha» o «Otra mecha»: aquí se piden los permisos, dentro del gesto
   encender() {
@@ -317,6 +333,7 @@ const Patata = {
       };
       this.vidas = {}; this.cfg.jugadores.forEach(n => { this.vidas[n] = this.cfg.vidas; });
       this.ronda = 0; this.vigentes = []; this.usadasPrenda = []; this.usadasQ = new Set(); this.cambios = {}; this.apuntado = false; this.ganador = "";
+      this.recientes = []; this.usos = {};
       this.tiene = this.elegir(this.cfg.jugadores);
     } else if (this.fase === "marcador") {
       this.sonar("playClick");
@@ -350,7 +367,7 @@ const Patata = {
     if (this.cfg.pase === "corro") this.tiene = this.quienEmpieza();   // nunca un frito con el móvil
     this.explota = null; this.prenda = null; this.resumen = "";
     this.pasalaHasta = 0; this.flashHasta = 0; this.proxTic = 0; this.alt = false; this.ultT = t;
-    this.ultimoTipo = ""; this.tipoActual = ""; this.reto = null; this.unaMas = false;
+    this.ultimoTipo = ""; this.tipoActual = ""; this.reto = null;
     this.pintarBomba();
     this.nuevaPrueba(false);
     this.iniciarReloj();
@@ -393,17 +410,24 @@ const Patata = {
   },
 
   // ---------- Pruebas ----------
-  nuevaPrueba(mismoTipo) {
+  // mismoTipo: tras un fallo sale otra del mismo tipo (no cuenta como una prueba más para el reparto);
+  // castigo: si el fallo fue en una pregunta con opciones, los botones de la siguiente se bloquean 2 s
+  nuevaPrueba(mismoTipo, castigo) {
     const disp = this.tiposDisponibles();
     if (!disp.length) return;
     let id;
     if (mismoTipo && this.tipoActual && disp.includes(this.tipoActual)) id = this.tipoActual;
-    else id = this.elegirTipo(disp, this.ultimoTipo);
-    this.crearReto(id);
+    else {
+      id = this.elegirTipo(disp, this.ultimoTipo);
+      this.recientes.push(id); if (this.recientes.length > 30) this.recientes.shift();
+      this.usos[id] = (this.usos[id] || 0) + 1;
+    }
+    this.crearReto(id, castigo);
   },
-  crearReto(id) {
+  crearReto(id, castigo) {
     this.tipoActual = id;
     this.reto = this.TIPOS[id].gen(this.cfg.dif);
+    if (castigo && this.reto.bloqueo) this.reto.bloqueo = this.ESPERA_FALLO;
     this.reto.id = id;
     this.reto.fam = this.TIPOS[id].fam;
     this.ultT = this.ahora();
@@ -422,24 +446,11 @@ const Patata = {
     else this.actualizar();
     return res || null;
   },
-  esCorta(id) { return !!(this.CORTAS[id] || (this.cfg.dif === "facil" && this.CORTAS_FACIL[id])); },
-  // Para «¡Una más!»: otra de la misma familia, mejor otra corta y nunca la misma (girar → dar la vuelta)
-  tipoUnaMas() {
-    const fam = this.TIPOS[this.tipoActual] && this.TIPOS[this.tipoActual].fam;
-    const misma = this.tiposDisponibles().filter(id => id !== this.tipoActual && this.TIPOS[id].fam === fam);
-    const cortas = misma.filter(id => this.esCorta(id));
-    return (cortas.length ? this.elegir(cortas) : misma.length ? this.elegir(misma) : "") || "";
-  },
   acierto() {
     this.sonar("playBip");
     this.vibrar(25);
     this.flash("ok", 350);
     this.ultimoTipo = this.tipoActual;
-    if (!this.unaMas && this.esCorta(this.tipoActual)) {
-      const otro = this.tipoUnaMas();
-      if (otro) { this.unaMas = true; this.crearReto(otro); return; }
-    }
-    this.unaMas = false;
     if (this.cfg.pase === "corro") this.tiene = this.siguienteDe(this.tiene);
     this.pasalaHasta = this.ahora() + this.PASALA_MS;
     this.reto = null;
@@ -450,7 +461,7 @@ const Patata = {
     this.sonar("playZumbido");
     this.vibrar([60, 40, 60]);
     this.flash("mal", 450);
-    this.nuevaPrueba(true);
+    this.nuevaPrueba(true, !!(this.reto && this.reto.bloqueo));
   },
   flash(c, ms) {
     this.flashHasta = c && ms ? this.ahora() + ms : 0;
@@ -700,7 +711,7 @@ Object.assign(Patata, {
   pintarPrueba() {
     const el = this.el("pt-prueba"), r = this.reto;
     if (!el || !r) return;
-    el.innerHTML = (this.unaMas ? `<p class="pt-unamas">¡Una más!</p>` : "") + r.html();
+    el.innerHTML = r.html();
     this.pintarTiene();
     if (r.actualiza && el.querySelector) r.actualiza(el);
   },
@@ -885,13 +896,23 @@ Object.assign(Patata, {
   // Botones grandes: trivia, cables, letra que falta, chispas, la que sobra…
   opciones(tipo, o) {
     const P = this;
-    const r = this.base(tipo, { kind: "opc", enun: o.enun, enunCss: o.enunCss || "", sub: o.sub || "", previo: o.previo || "", ops: o.ops, c: o.c, estilo: o.estilo || "", qid: o.qid, repinta: false });
-    r.evento = function (e) { return e.k === "opc" ? (e.v === this.c ? "ok" : "mal") : null; };
-    r.buena = function () { return this.evento({ k: "opc", v: this.c }); };
-    r.mala = function () { return this.evento({ k: "opc", v: (this.c + 1) % this.ops.length }); };
+    // bloqueo: milisegundos en los que los botones se ven pero no responden (se «entintan»); tras un fallo, el siguiente reto sube a 2 s
+    const r = this.base(tipo, { kind: "opc", enun: o.enun, enunCss: o.enunCss || "", sub: o.sub || "", previo: o.previo || "", ops: o.ops, c: o.c, estilo: o.estilo || "", qid: o.qid, repinta: false, bloqueo: this.ESPERA_INI });
+    r.espera = function () { return this.t < this.bloqueo; };
+    r.evento = function (e) { return e.k === "opc" && !this.espera() ? (e.v === this.c ? "ok" : "mal") : null; };
+    r.buena = function () { this.t = Math.max(this.t, this.bloqueo); return this.evento({ k: "opc", v: this.c }); };
+    r.mala = function () { this.t = Math.max(this.t, this.bloqueo); return this.evento({ k: "opc", v: (this.c + 1) % this.ops.length }); };
     r.html = function () {
+      const w = this.espera();
       return `<p class="pt-enun"${this.enunCss ? ` style="${this.enunCss}"` : ""}>${P.esc(this.enun)}</p>${this.sub ? `<p class="pt-sub">${P.esc(this.sub)}</p>` : ""}${this.previo}` +
-        `<div class="pt-ops pt-ops-${this.ops.length}${this.estilo ? " pt-" + this.estilo : ""}">${this.ops.map((x, i) => `<button type="button" class="pt-op" data-k="opc" data-v="${i}"${x.aria ? ` aria-label="${P.esc(x.aria)}"` : ""}>${x.html !== undefined ? x.html : P.esc(x.t)}</button>`).join("")}</div>`;
+        `<div class="pt-ops pt-ops-${this.ops.length}${this.estilo ? " pt-" + this.estilo : ""}${w ? " espera" : ""}" style="--espera:${this.bloqueo}ms">${this.ops.map((x, i) => `<button type="button" class="pt-op" data-k="opc" data-v="${i}"${w ? " disabled" : ""}${x.aria ? ` aria-label="${P.esc(x.aria)}"` : ""}${x.css ? ` style="${x.css}"` : ""}>${x.html !== undefined ? x.html : P.esc(x.t)}</button>`).join("")}</div>`;
+    };
+    r.actualiza = function (el) {
+      if (!el.querySelector) return;
+      const w = this.espera(), c = el.querySelector(".pt-ops");
+      if (c && c.classList) c.classList.toggle("espera", w);
+      const bs = el.querySelectorAll(".pt-op");
+      for (let i = 0; i < bs.length; i++) bs[i].disabled = w;
     };
     return r;
   },
@@ -902,33 +923,76 @@ Object.assign(Patata, {
     return this.opciones(tipo, { enun: q.t, ops, c: ops.findIndex(x => x.ok), qid: q.id });
   },
 
-  // Teclado propio de tinta (nunca el del móvil). Acepta solo al teclear el número correcto; «Aceptar» comprueba lo escrito.
+  // Teclado propio de tinta (nunca el del móvil), sin «Aceptar»: al teclear el número correcto se acepta solo y, si se completan
+  // tantas cifras como tiene la respuesta sin acertar, es un fallo y se borra. Solo «Más o menos» (envia) lleva un botón «Probar»,
+  // porque allí no se sabe cuántas cifras tiene la respuesta.
   teclado(tipo, o) {
     const P = this, sol = String(o.sol);
-    const r = this.base(tipo, { kind: "tec", enun: o.enun, expr: o.expr || "", exprHtml: o.exprHtml || "", sol, buf: "", ver: o.ver || 0, revuelto: !!o.revuelto, repinta: false });
-    if (o.revuelto) { const d = this.mezclar([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); r.teclas = d.slice(0, 9).concat(["b", d[9], "a"]); }
-    else r.teclas = [1, 2, 3, 4, 5, 6, 7, 8, 9, "b", 0, "a"];
+    const r = this.base(tipo, { kind: "tec", enun: o.enun, expr: o.expr || "", exprHtml: o.exprHtml || "", sol, buf: "", ver: o.ver || 0, verTxt: o.verTxt || "Memoriza", fmt: o.fmt || null, envia: !!o.envia, pista: null, limite: o.limite || 0, revuelto: !!o.revuelto, repinta: false });
+    const hueco = o.envia ? "a" : "";
+    if (o.revuelto) { const d = this.mezclar([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); r.teclas = d.slice(0, 9).concat([hueco, d[9], "b"]); }
+    else r.teclas = [1, 2, 3, 4, 5, 6, 7, 8, 9, hueco, 0, "b"];
     r.viendo = function () { return this.ver > 0 && this.t < this.ver; };
-    r.evento = function (e) {
-      if (this.viendo()) return null;
-      if (e.k === "tec") { if (this.buf.length < Math.max(6, this.sol.length + 1)) this.buf += String(e.v); return this.buf === this.sol ? "ok" : null; }
-      if (e.k === "borra") { this.buf = this.buf.slice(0, -1); return null; }
-      if (e.k === "acepta") return !this.buf ? null : this.buf === this.sol ? "ok" : "mal";
+    r.probar = function () {
+      if (!this.buf) return null;
+      const g = Number(this.buf), s = Number(this.sol);
+      this.buf = "";
+      if (g === s) return "ok";
+      this.pista = { g, d: g < s ? "mas" : "menos" };
       return null;
     };
-    r.buena = function () { if (this.ver) this.t = this.ver; this.buf = ""; let x = null; for (const ch of this.sol) x = this.evento({ k: "tec", v: ch }); return x; };
-    r.mala = function () { if (this.ver) this.t = this.ver; this.buf = ""; this.evento({ k: "tec", v: (Number(this.sol[0]) + 1) % 10 }); return this.evento({ k: "acepta" }); };
+    r.evento = function (e) {
+      if (this.viendo()) return null;
+      if (e.k === "tec") {
+        if (this.envia) { if (this.buf.length < 7) this.buf += String(e.v); return null; }
+        if (this.buf.length >= this.sol.length) this.buf = "";
+        this.buf += String(e.v);
+        if (this.buf === this.sol) return "ok";
+        if (this.buf.length >= this.sol.length) { this.buf = ""; return "mal"; }
+        return null;
+      }
+      if (e.k === "borra") { this.buf = this.buf.slice(0, -1); return null; }
+      if (e.k === "acepta" && this.envia) return this.probar();
+      return null;
+    };
+    r.buena = function () {
+      if (this.ver) this.t = this.ver;
+      this.buf = "";
+      let x = null;
+      for (const ch of this.sol) x = this.evento({ k: "tec", v: ch });
+      return this.envia ? this.evento({ k: "acepta" }) : x;
+    };
+    r.mala = function () {
+      if (this.ver) this.t = this.ver;
+      this.buf = "";
+      if (this.envia) { this.t = (this.limite || 1) + 1; return this.tic(0); }
+      let x = null;
+      for (let i = 0; i < this.sol.length; i++) x = this.evento({ k: "tec", v: i === this.sol.length - 1 ? (Number(this.sol[i]) + 1) % 10 : this.sol[i] });
+      return x;
+    };
+    r.mostrado = function () { return this.fmt ? this.fmt(this.buf) : this.buf; };
     r.html = function () {
       return `<p class="pt-enun">${P.esc(this.enun)}</p>` +
-        (this.exprHtml ? `<div class="pt-expr pt-expr-dib" id="pt-expr">${this.exprHtml}</div>` : `<p class="pt-expr" id="pt-expr">${P.esc(this.expr)}</p>`) +
+        (this.exprHtml ? `<div class="pt-expr pt-expr-dib" id="pt-expr">${this.exprHtml}</div>` : this.expr ? `<p class="pt-expr" id="pt-expr">${P.esc(this.expr)}</p>` : "") +
+        (this.envia ? `<div class="pt-pista" id="pt-pista"></div>` : "") +
         `<div class="pt-visor" id="pt-visor" role="status">&nbsp;</div>` +
-        `<div class="pt-teclado" id="pt-teclado">${this.teclas.map(k => k === "b" ? `<button type="button" class="pt-tecla pt-tecla-f" data-k="borra">Borrar</button>` : k === "a" ? `<button type="button" class="pt-tecla pt-tecla-f pt-tecla-ok" data-k="acepta">Aceptar</button>` : `<button type="button" class="pt-tecla" data-k="tec" data-v="${k}">${k}</button>`).join("")}</div>`;
+        `<div class="pt-teclado" id="pt-teclado">${this.teclas.map(k => k === "b" ? `<button type="button" class="pt-tecla pt-tecla-f" data-k="borra">Borrar</button>` : k === "a" ? `<button type="button" class="pt-tecla pt-tecla-f pt-tecla-ok" data-k="acepta">Probar</button>` : k === "" ? `<span class="pt-tecla-v" aria-hidden="true"></span>` : `<button type="button" class="pt-tecla" data-k="tec" data-v="${k}">${k}</button>`).join("")}</div>`;
     };
     r.actualiza = function (el) {
       const v = el.querySelector("#pt-visor"), x = el.querySelector("#pt-expr"), t = el.querySelector("#pt-teclado");
-      if (v) v.textContent = this.viendo() ? "Memoriza" : (this.buf || " ");
-      if (x && this.ver) x.style.visibility = this.viendo() ? "visible" : "hidden";
+      if (v) v.textContent = this.viendo() ? this.verTxt : (this.mostrado() || " ");
+      if (x && this.ver && !this.exprVisible) x.style.visibility = this.viendo() ? "visible" : "hidden";
       if (t && t.classList) t.classList.toggle("off", this.viendo());
+      const p = el.querySelector("#pt-pista");
+      if (p && this.envia) {
+        const k = this.pista ? this.pista.d + ":" + this.pista.g : "";
+        if (p.dataset && p.dataset.firma !== k) {
+          p.dataset.firma = k;
+          p.innerHTML = this.pista
+            ? `<svg viewBox="0 0 40 40" class="pt-mm-flecha ${this.pista.d}" aria-hidden="true"><path d="M20 35V8M9 19 20 7l11 12"/></svg><span class="pt-mm-t">${this.pista.d === "mas" ? "MÁS" : "MENOS"}</span><span class="pt-mm-g">que ${this.pista.g}</span>`
+            : "";
+        }
+      }
     };
     return r;
   },
@@ -1015,7 +1079,7 @@ Object.assign(Patata, {
 Patata.TIPOS = {};
 (function () {
   const P = Patata, C = PatataContenido;
-  const T = (id, fam, nombre, gen) => { P.TIPOS[id] = { id, fam, nombre, gen }; };
+  const T = (id, fam, nombre, gen, extra) => { P.TIPOS[id] = Object.assign({ id, fam, nombre, gen }, extra); };
   const COL = Object.keys(P.COLORES);
   const ART = { rojo: "el rojo", azul: "el azul", verde: "el verde", amarillo: "el amarillo", naranja: "el naranja", morado: "el morado" };
 
@@ -1106,13 +1170,16 @@ Patata.TIPOS = {};
     r.sub = "Toca el que no encaja con los demás";
     return r;
   });
-  // La palabra «ROJO» escrita en azul: hay que tocar el color de la tinta
+  // La palabra «ROJO» escrita en azul. A veces se pide el color de la tinta y a veces lo que dice la palabra:
+  // el enunciado lo deja claro y las dos cosas siempre salen entre las opciones
   T("colores", "trivia", "Colores trampa", dif => {
     const n = P.nivel(dif), k = n === 0 ? 3 : 4;
     const palabra = P.elegir(COL), tinta = P.elegir(COL.filter(c => c !== palabra));
-    const otros = P.mezclar(COL.filter(c => c !== tinta)).slice(0, k - 1);
-    const ops = P.mezclar([tinta].concat(otros)).map(c => ({ t: c.toUpperCase(), ok: c === tinta }));
-    const r = P.opciones("colores", { enun: "Toca el color de la tinta, no lo que dice", previo: `<p class="pt-colorpal" style="color:${P.COLORES[tinta]}">${palabra.toUpperCase()}</p>`, ops, c: ops.findIndex(x => x.ok) });
+    const modo = P.rand(2) ? "tinta" : "palabra", objetivo = modo === "tinta" ? tinta : palabra;
+    const otros = P.mezclar(COL.filter(c => c !== tinta && c !== palabra)).slice(0, k - 2);
+    const ops = P.mezclar([tinta, palabra].concat(otros)).map(c => ({ t: c.toUpperCase(), ok: c === objetivo }));
+    const r = P.opciones("colores", { enun: modo === "tinta" ? "¿De qué color está escrita?" : "¿Qué color dice?", sub: modo === "tinta" ? "El color de la tinta, no lo que dice" : "Lo que dice, no el color de la tinta", previo: `<p class="pt-colorpal" style="color:${P.COLORES[tinta]}">${palabra.toUpperCase()}</p>`, ops, c: ops.findIndex(x => x.ok) });
+    r.modo = modo; r.palabra = palabra; r.tinta = tinta;
     return r;
   });
 
@@ -1208,7 +1275,7 @@ Patata.TIPOS = {};
   });
 
   T("machaca", "reflejos", "Machaca", dif => {
-    const n = P.nivel(dif), meta = [8, 12, 15][n], hueco = [1500, 1200, 1000][n];
+    const n = P.nivel(dif), meta = [14, 20, 26][n], hueco = [1500, 1200, 1000][n];
     const r = P.base("machaca", { kind: "boton", enun: "¡Machaca el botón!", meta, hueco, n: 0, ult: 0, limite: 6000, repinta: false });
     r.evento = function (e) {
       if (e.k !== "toca") return null;
@@ -1543,28 +1610,89 @@ Patata.TIPOS = {};
     return r;
   });
 
-  T("cerrojo", "reflejos", "Desliza el cerrojo", dif => {
-    const n = P.nivel(dif), maxMs = [0, 3000, 1800][n];
-    const r = P.base("cerrojo", { kind: "lienzo", enun: "Arrastra el cerrojo hasta el final sin soltar", activo: false, p: 0, maxMs, t0: 0, limite: 10000, repinta: false });
+  // Cerrojos y palancas (sustituye a «Desliza el cerrojo»): de 1 a 3, cada uno con su dirección (flecha);
+  // a veces hay que abrirlos en orden, a veces tienen muelle (si sueltas antes del final, vuelve atrás)
+  // y las palancas se bajan y se vuelven a subir
+  const VEC = { der: [1, 0], izq: [-1, 0], arr: [0, -1], aba: [0, 1] };
+  const NOM_DIR = { der: "a la derecha", izq: "a la izquierda", arr: "hacia arriba", aba: "hacia abajo" };
+  T("cerrojo", "reflejos", "Cerrojos y palancas", dif => {
+    const n = P.nivel(dif), k = P.ent(...[[1, 2], [1, 3], [2, 3]][n]);
+    const celdas = P.mezclar([0, 1, 2, 3]).slice(0, k);   // cuadrantes de 2 × 2 (con uno solo, todo el lienzo)
+    const pOrden = [0, 0.35, 0.6][n], pMuelle = [0, 0.25, 0.4][n], pPalanca = [0.1, 0.25, 0.3][n];
+    const orden = k > 1 && Math.random() < pOrden;
+    const nums = P.mezclar([...Array(k).keys()]).map(i => i + 1);
+    const cerr = celdas.map((c, i) => {
+      const cx = k === 1 ? 50 : (c % 2 ? 75 : 25), cy = k === 1 ? 50 : (c < 2 ? 25 : 75), L = k === 1 ? 64 : 34;
+      const palanca = Math.random() < pPalanca;
+      const dir = palanca ? "aba" : P.elegir(["der", "izq", "arr", "aba"]), v = VEC[dir];
+      return { dir, palanca, muelle: !palanca && Math.random() < pMuelle, orden: orden ? nums[i] : 0, L, p: 0, etapa: 0, hecho: false,
+        x0: cx - (v[0] * L) / 2, y0: cy - (v[1] * L) / 2, x1: cx + (v[0] * L) / 2, y1: cy + (v[1] * L) / 2 };
+    });
+    const hay = f => cerr.some(f);
+    const sub = [orden ? "Ábrelos en el orden de los números." : "", hay(b => b.muelle) ? "Los de muelle vuelven atrás si los sueltas." : "", hay(b => b.palanca) ? "La palanca se baja y se vuelve a subir." : ""].filter(Boolean).join(" ");
+    const r = P.base("cerrojo", { kind: "lienzo", enun: k === 1 ? (cerr[0].palanca ? "Baja la palanca y súbela otra vez" : `Arrastra el cerrojo ${NOM_DIR[cerr[0].dir]}`) : "Abre todos los cerrojos", sub, cerr, orden, sig: 1, act: -1, limite: 7000 + 4000 * k, repinta: false });
+    r.pos = function (b) { return { x: b.x0 + b.p * (b.x1 - b.x0), y: b.y0 + b.p * (b.y1 - b.y0) }; };
+    // El primero que toca abrir (el que toca por orden, o cualquiera pendiente)
+    r.primero = function () { return this.cerr.find(b => !b.hecho && (!this.orden || b.orden === this.sig)); };
     r.evento = function (e) {
       if (e.k !== "dedo") return null;
-      if (e.f === "arriba") { const era = this.activo; this.activo = false; return era ? "mal" : null; }
-      if (!this.activo) { if (e.x <= 24 && Math.abs(e.y - 50) < 40) { this.activo = true; this.t0 = this.t; } return null; }
-      if (Math.abs(e.y - 50) > 42) { this.activo = false; return "mal"; }
-      this.p = Math.max(this.p, Math.max(0, Math.min(1, (e.x - 10) / 80)));
-      return this.p >= 0.97 ? "ok" : null;
+      if (e.f === "abajo") {
+        this.act = -1;
+        const i = this.cerr.findIndex(b => { const p = this.pos(b); return !b.hecho && Math.hypot(e.x - p.x, e.y - p.y) <= 13; });
+        if (i < 0) return null;
+        if (this.orden && this.cerr[i].orden !== this.sig) return "mal";
+        this.act = i;
+        return null;
+      }
+      if (e.f === "arriba") { const b = this.cerr[this.act]; this.act = -1; if (b && b.muelle && !b.hecho) b.p = 0; return null; }
+      if (this.act < 0) return null;
+      const b = this.cerr[this.act], v = VEC[b.dir], dx = e.x - b.x0, dy = e.y - b.y0;
+      const a = (dx * v[0] + dy * v[1]) / b.L, lado = Math.abs(dx * v[1] - dy * v[0]);
+      if (lado > 15) { this.act = -1; if (b.muelle) b.p = 0; return "mal"; }
+      b.p = Math.max(0, Math.min(1, a));
+      if (b.palanca) {
+        if (b.etapa === 0 && b.p >= 0.96) b.etapa = 1;
+        else if (b.etapa === 1 && b.p <= 0.04) { b.hecho = true; b.p = 0; }
+      } else if (b.p >= 0.96) { b.hecho = true; b.p = 1; }
+      if (b.hecho) { this.act = -1; if (this.orden) this.sig++; P.sonar("playTick"); }
+      return this.cerr.every(x => x.hecho) ? "ok" : null;
     };
-    r.tic = function (dt) {
-      this.t += dt;
-      if (this.activo && this.maxMs && this.t - this.t0 > this.maxMs) { this.activo = false; return "mal"; }
-      return !this.activo && this.p === 0 && this.t > this.limite ? "mal" : null;
+    r.tic = function (dt) { this.t += dt; return this.t > this.limite ? "mal" : null; };
+    r.buena = function () {
+      const lista = this.cerr.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+      let x = null;
+      lista.forEach(b => {
+        this.evento({ k: "dedo", f: "abajo", x: b.x0, y: b.y0 });
+        const paso = (s) => this.evento({ k: "dedo", f: "mueve", x: b.x0 + ((b.x1 - b.x0) * s) / 10, y: b.y0 + ((b.y1 - b.y0) * s) / 10 });
+        for (let s = 1; s <= 10; s++) x = paso(s) || x;
+        if (b.palanca) for (let s = 9; s >= 0; s--) x = paso(s) || x;
+        this.evento({ k: "dedo", f: "arriba" });
+      });
+      return x;
     };
-    r.buena = function () { this.evento({ k: "dedo", f: "abajo", x: 10, y: 50 }); this.evento({ k: "dedo", f: "mueve", x: 50, y: 50 }); return this.evento({ k: "dedo", f: "mueve", x: 96, y: 50 }); };
-    r.mala = function () { this.evento({ k: "dedo", f: "abajo", x: 10, y: 50 }); return this.evento({ k: "dedo", f: "arriba" }); };
+    r.mala = function () {
+      const b = this.primero(), v = VEC[b.dir];
+      this.evento({ k: "dedo", f: "abajo", x: b.x0, y: b.y0 });
+      return this.evento({ k: "dedo", f: "mueve", x: b.x0 + (v[1] ? 40 : 0), y: b.y0 + (v[0] ? 40 : 0) });
+    };
     r.html = function () {
-      return `<p class="pt-enun">${P.esc(this.enun)}</p><div class="pt-lienzo pt-ancho" data-ptr="dedo"><span class="pt-carril"></span><span class="pt-perilla" id="pt-perilla"></span></div>`;
+      const ranura = this.cerr.map(b => {
+        const v = VEC[b.dir], px = -v[1], py = v[0], punta = (x, y, vx, vy) => `<path d="M${x + vx * 4} ${y + vy * 4} L${x - vx * 3 + vy * 4} ${y - vy * 3 + vx * 4} L${x - vx * 3 - vy * 4} ${y - vy * 3 - vx * 4}Z" fill="#1c1917"/>`;
+        return `<line x1="${b.x0}" y1="${b.y0}" x2="${b.x1}" y2="${b.y1}" stroke="#1c1917" stroke-width="9" stroke-linecap="round" opacity=".2"/><line x1="${b.x0}" y1="${b.y0}" x2="${b.x1}" y2="${b.y1}" stroke="#1c1917" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/>` +
+          punta(b.x1 + v[0] * 7, b.y1 + v[1] * 7, v[0], v[1]) + (b.palanca ? punta(b.x0 - v[0] * 7, b.y0 - v[1] * 7, -v[0], -v[1]) : "") + (b.muelle ? `<path d="M${b.x0 + px * 8} ${b.y0 + py * 8}l${v[0] * 4 + px * 3} ${v[1] * 4 + py * 3}l${-px * 6}${-py * 6}l${v[0] * 4 + px * 6} ${v[1] * 4 + py * 6}l${-px * 6}${-py * 6}" fill="none" stroke="#1c1917" stroke-width="1.4"/>` : "");
+      }).join("");
+      return `<p class="pt-enun">${P.esc(this.enun)}</p>${this.sub ? `<p class="pt-sub">${P.esc(this.sub)}</p>` : ""}<div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true">${ranura}</svg>` +
+        this.cerr.map((b, i) => `<span class="pt-knob${b.palanca ? " palanca" : ""}${b.muelle ? " muelle" : ""}" data-b="${i}" style="left:${b.x0}%;top:${b.y0}%">${b.orden || ""}</span>`).join("") + `</div>`;
     };
-    r.actualiza = function (el) { const b = el.querySelector("#pt-perilla"); if (b) b.style.left = 10 + this.p * 80 + "%"; };
+    r.actualiza = function (el) {
+      if (!el.querySelectorAll) return;
+      const bs = el.querySelectorAll(".pt-knob");
+      for (let i = 0; i < bs.length && i < this.cerr.length; i++) {
+        const b = this.cerr[i], p = this.pos(b);
+        bs[i].style.left = p.x + "%"; bs[i].style.top = p.y + "%";
+        if (bs[i].classList) bs[i].classList.toggle("hecha", b.hecho);
+      }
+    };
     return r;
   });
 
@@ -1656,17 +1784,21 @@ Patata.TIPOS = {};
     r.actualiza = function (el) { const b = el.querySelector("#pt-llena"); if (b) b.style.width = Math.min(100, (this.e / this.meta) * 100) + "%"; };
     return r;
   });
+  // Las repeticiones van dentro de la propia prueba: dale la vuelta 3 a 5 veces y gira 4 veces
+  const contador = (r, el) => { const c = el.querySelector("#pt-cuenta"); if (c) c.textContent = `${r.hechas} de ${r.veces}`; };
   T("vuelta", "movimiento", "Dale la vuelta", dif => {
-    const r = P.mov("vuelta", { enun: "Ponlo boca abajo y otra vez boca arriba", s0: 0, fase: 0 });
+    const veces = [3, 4, 5][P.nivel(dif)];
+    const r = P.mov("vuelta", { enun: `Dale la vuelta al móvil ${veces} veces`, s0: 0, fase: 0, hechas: 0, veces, limite: 6000 + 3500 * veces });
     r.paso = function (e) {
       if (!this.s0) { if (Math.abs(e.z) > 5) this.s0 = Math.sign(e.z); return null; }
       const z = e.z * this.s0;
       if (this.fase === 0 && z < -6) this.fase = 1;
-      else if (this.fase === 1 && z > 6) return "ok";
+      else if (this.fase === 1 && z > 6) { this.hechas++; this.fase = 0; return this.hechas >= this.veces ? "ok" : null; }
       return null;
     };
-    r.buena = function () { let x = null; [9.8, 9.8, -9.8, -9.8, 9.8].forEach(z => { x = this.evento({ k: "acel", x: 0, y: 0, z, dt: 100 }); }); return x; };
-    r.html = function () { return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">Sujétalo bien: si lo sueltas, falla.</p>`; };
+    r.buena = function () { let x = this.evento({ k: "acel", x: 0, y: 0, z: 9.8, dt: 100 }); for (let i = 0; i < this.veces; i++) [-9.8, -9.8, 9.8].forEach(z => { x = this.evento({ k: "acel", x: 0, y: 0, z, dt: 100 }); }); return x; };
+    r.html = function () { return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">Boca abajo y otra vez boca arriba. Sujétalo bien: si lo sueltas, falla.</p><p class="pt-contador" id="pt-cuenta">${this.hechas} de ${this.veces}</p>`; };
+    r.actualiza = function (el) { contador(this, el); };
     return r;
   });
   T("bola", "movimiento", "Bola al agujero", dif => {
@@ -1714,15 +1846,17 @@ Patata.TIPOS = {};
     return r;
   });
   T("gira", "movimiento", "Gira", dif => {
-    const r = P.mov("gira", { enun: "Gira el móvil de lado y vuelve a ponerlo recto", fase: 0 });
+    const veces = 4;
+    const r = P.mov("gira", { enun: `Gira el móvil de lado y vuélvelo a poner recto, ${veces} veces`, fase: 0, hechas: 0, veces, limite: 20000 });
     r.paso = function (e) {
       if (this.fase === 0 && Math.abs(e.y) > 6) this.fase = 1;
       else if (this.fase === 1 && Math.abs(e.x) > 6.5) this.fase = 2;
-      else if (this.fase === 2 && Math.abs(e.y) > 6 && Math.abs(e.x) < 3) return "ok";
+      else if (this.fase === 2 && Math.abs(e.y) > 6 && Math.abs(e.x) < 3) { this.hechas++; this.fase = 1; return this.hechas >= this.veces ? "ok" : null; }
       return null;
     };
-    r.buena = function () { let x = null; [[0, 9.8], [9.8, 0], [0, 9.8]].forEach(a => { x = this.evento({ k: "acel", x: a[0], y: a[1], z: 0.5, dt: 100 }); }); return x; };
-    r.html = function () { return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">Cualquier lado vale.</p>`; };
+    r.buena = function () { let x = this.evento({ k: "acel", x: 0, y: 9.8, z: 0.5, dt: 100 }); for (let i = 0; i < this.veces; i++) [[9.8, 0], [0, 9.8]].forEach(a => { x = this.evento({ k: "acel", x: a[0], y: a[1], z: 0.5, dt: 100 }); }); return x; };
+    r.html = function () { return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">Cualquier lado vale.</p><p class="pt-contador" id="pt-cuenta">${this.hechas} de ${this.veces}</p>`; };
+    r.actualiza = function (el) { contador(this, el); };
     return r;
   });
 
@@ -1777,5 +1911,697 @@ Patata.TIPOS = {};
   T("cuentaatras", "alta", "Cuenta atrás", dif => {
     const n = P.nivel(dif), idioma = P.elegir(C.CUENTA_ATRAS);
     return P.alta("cuentaatras", `Cuenta del ${n === 0 ? 5 : 10} al 1 en ${idioma}`, "");
+  });
+
+  // =====================================================================
+  // Pruebas nuevas (v3). Dibujos propios de trazo de tinta, generados en código: nada de emojis ni de imágenes copiadas.
+  // =====================================================================
+  const TINTA = `stroke="#1c1917" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  // Objetos sencillos en una caja de 40 × 40; f = color de relleno
+  const ICONOS = {
+    paraguas: f => `<path d="M4 21C4 9 36 9 36 21c-3-3-5-3-8 0-3-3-5-3-8 0-3-3-5-3-8 0-3-3-5-3-8 0z" fill="${f}" ${TINTA}/><path d="M20 21v12c0 3-5 3-5 0" fill="none" ${TINTA}/>`,
+    sombrero: f => `<ellipse cx="20" cy="28" rx="17" ry="5" fill="${f}" ${TINTA}/><path d="M10 28c0-14 20-14 20 0" fill="${f}" ${TINTA}/><path d="M11 24.5c5 2 13 2 18 0" fill="none" ${TINTA}/>`,
+    globo: f => `<ellipse cx="20" cy="16" rx="12" ry="14" fill="${f}" ${TINTA}/><path d="M20 30l-3 4h6z" fill="${f}" ${TINTA}/><path d="M20 34c-3 3 3 4 0 6" fill="none" ${TINTA}/>`,
+    flor: f => `<g fill="${f}" ${TINTA}><circle cx="20" cy="10" r="6"/><circle cx="29" cy="17" r="6"/><circle cx="26" cy="27" r="6"/><circle cx="14" cy="27" r="6"/><circle cx="11" cy="17" r="6"/></g><circle cx="20" cy="19" r="4" fill="#f2c94c" ${TINTA}/>`,
+    pez: f => `<path d="M5 20c6-9 17-9 22 0-5 9-16 9-22 0z" fill="${f}" ${TINTA}/><path d="M27 20l9-7v14z" fill="${f}" ${TINTA}/><circle cx="12" cy="18" r="1.4" fill="#1c1917"/>`,
+    casa: f => `<path d="M7 20h26v15H7z" fill="${f}" ${TINTA}/><path d="M4 21 20 6l16 15z" fill="#e8dcc0" ${TINTA}/><path d="M17 35V26h6v9" fill="#fbf0db" ${TINTA}/>`,
+    taza: f => `<path d="M8 12h20v13a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="${f}" ${TINTA}/><path d="M28 16h3a4 4 0 0 1 0 9h-3" fill="none" ${TINTA}/><path d="M14 6c-2 2 2 3 0 5M20 6c-2 2 2 3 0 5" fill="none" ${TINTA}/>`,
+    estrella: f => `<path d="m20 5 4.6 10.5 11.4 1-8.7 7.5 2.7 11L20 29l-10 6 2.7-11L4 16.5l11.4-1z" fill="${f}" ${TINTA}/>`,
+    gato: () => `<path d="M9 22 7 7l8 6h10l8-6-2 15c0 8-6 12-11 12S9 30 9 22z" fill="#d9cfb8" ${TINTA}/><circle cx="15" cy="22" r="1.6" fill="#1c1917"/><circle cx="25" cy="22" r="1.6" fill="#1c1917"/><path d="M18.5 26.5h3l-1.5 2z" fill="#1c1917"/><path d="M4 25h8M4 29l8-2M36 25h-8M36 29l-8-2" fill="none" ${TINTA}/>`,
+    llave: () => `<circle cx="12" cy="14" r="6" fill="#f2c94c" ${TINTA}/><path d="M17 18 33 34M27 28l4-4M31 32l3-3" fill="none" ${TINTA}/>`,
+    persona: f => `<circle cx="20" cy="10" r="6" fill="#f3d9b1" ${TINTA}/><path d="M9 36c0-12 4-18 11-18s11 6 11 18z" fill="${f}" ${TINTA}/><path d="M12 24 6 30M28 24l6 6" fill="none" ${TINTA}/>`
+  };
+  // [artículo, nombre, femenino]
+  const ART_ICO = { paraguas: ["el", "paraguas", 0], sombrero: ["el", "sombrero", 0], globo: ["el", "globo", 0], flor: ["la", "flor", 1], pez: ["el", "pez", 0], casa: ["la", "casa", 1], taza: ["la", "taza", 1], estrella: ["la", "estrella", 1], gato: ["el", "gato", 0], llave: ["la", "llave", 1] };
+  const COLORABLES = ["paraguas", "sombrero", "globo", "flor", "pez", "casa", "taza", "estrella"];
+  const ADJ = { rojo: ["rojo", "roja"], azul: ["azul", "azul"], verde: ["verde", "verde"], amarillo: ["amarillo", "amarilla"], naranja: ["naranja", "naranja"], morado: ["morado", "morada"] };
+  const icono = (id, color, cls) => `<svg viewBox="0 0 40 40" class="pt-dib${cls ? " " + cls : ""}" aria-hidden="true">${ICONOS[id](color ? P.COLORES[color] : "")}</svg>`;
+  P.ICONOS = ICONOS;
+
+  // ----- ¿De qué color es…? -----
+  T("colorde", "trivia", "¿De qué color es…?", dif => {
+    const n = P.nivel(dif), k = [3, 4, 5][n];
+    const tipos = P.mezclar(COLORABLES).slice(0, k), cols = P.mezclar(COL).slice(0, k);
+    const obj = P.rand(k), [art, nom] = ART_ICO[tipos[obj]];
+    const escena = `<div class="pt-escena">${tipos.map((t, i) => icono(t, cols[i])).join("")}</div>`;
+    const otros = P.mezclar(COL.filter(c => c !== cols[obj])).slice(0, n === 0 ? 2 : 3);
+    const ops = P.mezclar([cols[obj]].concat(otros)).map(c => ({ t: c.toUpperCase(), css: `background:${P.COLORES[c]};color:#fff`, ok: c === cols[obj] }));
+    const r = P.opciones("colorde", { enun: `¿De qué color es ${art} ${nom}?`, previo: escena, ops, c: ops.findIndex(x => x.ok), estilo: "colores" });
+    r.objetivo = { tipo: tipos[obj], color: cols[obj] };
+    return r;
+  });
+
+  // ----- ¿Dónde está…? (escena abarrotada, original y generada) -----
+  T("donde", "reflejos", "¿Dónde está…?", dif => {
+    const n = P.nivel(dif), total = [10, 16, 24][n], tam = [17, 13, 10][n], gente = [3, 6, 9][n];
+    const tiposTodos = COLORABLES.concat(["gato", "llave"]);
+    const tipoObj = P.elegir(tiposTodos), conColor = COLORABLES.includes(tipoObj) && Math.random() < 0.6;
+    const colObj = conColor ? P.elegir(COL) : "";
+    const items = [{ tipo: tipoObj, color: colObj, obj: true, pinta: colObj || (COLORABLES.includes(tipoObj) ? P.elegir(COL) : "") }];
+    const usados = new Set([tipoObj + "|" + colObj]);
+    let guard = 0;
+    while (items.length < total - gente && guard++ < 400) {
+      const tipo = P.elegir(tiposTodos);
+      if (!COLORABLES.includes(tipo)) { if (tipo === tipoObj || items.some(x => x.tipo === tipo)) continue; items.push({ tipo, color: "", pinta: "" }); continue; }
+      const color = P.elegir(COL), clave = tipo + "|" + color;
+      if (usados.has(clave)) continue;
+      if (tipo === tipoObj && !conColor) continue;   // si piden «la flor», solo hay una
+      usados.add(clave); items.push({ tipo, color, pinta: color });
+    }
+    for (let i = 0; i < gente; i++) { const c = P.elegir(COL); items.push({ tipo: "persona", color: c, pinta: c }); }
+    // Posiciones: sin amontonarse del todo
+    const pos = [];
+    items.forEach(it => {
+      let mejor = null;
+      for (let t = 0; t < 60; t++) {
+        const p = { x: tam / 2 + Math.random() * (100 - tam), y: tam / 2 + Math.random() * (100 - tam) };
+        const d = pos.length ? Math.min(...pos.map(q => Math.hypot(q.x - p.x, q.y - p.y))) : 99;
+        if (!mejor || d > mejor.d) mejor = { p, d };
+        if (d >= tam * 0.9) break;
+      }
+      pos.push(mejor.p);
+    });
+    const orden = P.mezclar(items.map((_, i) => i));
+    orden.forEach((i, z) => { items[i].id = i + 1; items[i].z = z; items[i].x = pos[i].x; items[i].y = pos[i].y; });
+    const [art, nom, fem] = ART_ICO[tipoObj];
+    const desc = `${art} ${nom}${colObj ? " " + ADJ[colObj][fem] : ""}`;
+    const obj = items.find(x => x.obj);
+    const r = P.base("donde", { kind: "lienzo", enun: `¿Dónde está ${desc}?`, items, tam, objetivo: obj.id, desc, tipoObj, colObj, limite: [14000, 17000, 20000][n], repinta: false });
+    r.evento = function (e) { return e.k === "toca" ? (e.v === this.objetivo ? "ok" : "mal") : null; };
+    r.buena = function () { return this.evento({ k: "toca", v: this.objetivo }); };
+    r.mala = function () { return this.evento({ k: "toca", v: this.items.find(x => !x.obj).id }); };
+    r.html = function () {
+      const s = this.tam / 40;
+      const g = this.items.slice().sort((a, b) => a.z - b.z).map(it => `<g transform="translate(${(it.x - this.tam / 2).toFixed(1)} ${(it.y - this.tam / 2).toFixed(1)}) scale(${s.toFixed(3)})" data-k="toca" data-v="${it.id}" data-pd="1"><rect width="40" height="40" fill="transparent"/>${ICONOS[it.tipo](it.pinta ? P.COLORES[it.pinta] : "")}</g>`).join("");
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><div class="pt-lienzo pt-escena-g"><svg viewBox="0 0 100 100" class="pt-escena-svg" role="img" aria-label="Escena con muchos objetos">${g}</svg></div>`;
+    };
+    return r;
+  });
+
+  // ----- Más o menos (banco de ~90 cifras exactas) -----
+  T("masomenos", "numeros", "Más o menos", dif => {
+    const todas = C.MAS_O_MENOS.map((q, i) => ({ q, id: "mm" + i }));
+    let libres = todas.filter(x => !P.usadasQ.has(x.id));
+    if (!libres.length) { todas.forEach(x => P.usadasQ.delete(x.id)); libres = todas; }
+    const x = P.elegir(libres);
+    P.usadasQ.add(x.id);
+    return P.teclado("masomenos", { enun: x.q[0], sol: x.q[1], envia: true, limite: 60000 });
+  });
+
+  // ----- Recorridos con el dedo -----
+  // Pasar el dedo por una línea guía sin separarse: sale de la marca verde y llega a la roja
+  const recorrido = (tipo, o) => {
+    const pts = o.pts, k = pts.length, fin = pts[k - 1], cerrada = Math.hypot(fin.x - pts[0].x, fin.y - pts[0].y) < 1;
+    let largo = 0;
+    for (let i = 1; i < k; i++) largo += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    const r = P.base(tipo, { kind: "lienzo", enun: o.enun, sub: o.sub || "", pts, tol: o.tol, largo, activo: false, max: 0, limite: o.limite || 15000, repinta: false });
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "arriba") { const era = this.activo; this.activo = false; return era ? "mal" : null; }
+      if (!this.activo) { if (Math.hypot(e.x - this.pts[0].x, e.y - this.pts[0].y) <= 11) { this.activo = true; this.max = 0; } return null; }
+      const p = P.proyPol(this.pts, e.x, e.y, false);
+      if (p.d > this.tol) { this.activo = false; return "mal"; }
+      if (p.along <= this.max + 22) this.max = Math.max(this.max, p.along);
+      return this.max >= this.largo - 12 && Math.hypot(e.x - fin.x, e.y - fin.y) <= 9 ? "ok" : null;
+    };
+    r.buena = function () {
+      this.evento({ k: "dedo", f: "abajo", x: pts[0].x, y: pts[0].y });
+      let x = null;
+      for (let i = 1; i < k; i++) for (let s = 1; s <= 4; s++) x = this.evento({ k: "dedo", f: "mueve", x: pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * s) / 4, y: pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * s) / 4 }) || x;
+      return x;
+    };
+    r.mala = function () { this.evento({ k: "dedo", f: "abajo", x: pts[0].x, y: pts[0].y }); return this.evento({ k: "dedo", f: "mueve", x: 50, y: 99 }); };
+    r.html = function () {
+      const d = this.pts.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+      return `<p class="pt-enun">${P.esc(this.enun)}</p>${this.sub ? `<p class="pt-sub">${P.esc(this.sub)}</p>` : ""}<div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true">${o.fondo ? o.fondo(this) : `<path d="${d}" fill="none" stroke="#1c1917" stroke-width="${this.tol * 2}" stroke-linecap="round" stroke-linejoin="round" opacity=".12"/>`}<path d="${d}" fill="none" stroke="#1c1917" stroke-width="${o.grueso || 1.6}" ${o.grueso ? "" : `stroke-dasharray="3 3"`} stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="5" fill="#2f6b4f" stroke="#1c1917" stroke-width="1.5"/>${cerrada ? "" : `<circle cx="${fin.x.toFixed(1)}" cy="${fin.y.toFixed(1)}" r="4" fill="#b4231a" stroke="#1c1917" stroke-width="1.5"/>`}</svg></div>`;
+    };
+    return r;
+  };
+
+  T("alambre", "reflejos", "Alambre", dif => {
+    const n = P.nivel(dif), ondas = [1.25, 1.75, 2.25][n], amp = P.ent(17, 24), fase = Math.random() * 6.28, tol = [9, 7.5, 6][n];
+    const pts = Array.from({ length: 31 }, (_, i) => { const u = i / 30; return { x: 8 + 84 * u, y: 50 + amp * Math.sin(fase + ondas * 6.283 * u) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 1.6 + 0.2))) }; });
+    pts[0].y = 50; pts[0].x = 8;
+    return recorrido("alambre", { enun: "Lleva el aro por el alambre sin tocarlo", sub: "Del círculo verde al rojo", pts, tol, grueso: 3.2 });
+  });
+
+  T("figura", "reflejos", "Dibuja la figura", dif => {
+    const n = P.nivel(dif), tol = [9, 7.5, 6.5][n];
+    const quien = P.elegir([["circulo"], ["circulo", "estrella"], ["estrella", "espiral"]][n]);
+    let pts, nombre;
+    if (quien === "circulo") {
+      nombre = "el círculo";
+      pts = Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * 6.283 - 1.5708; return { x: 50 + 34 * Math.cos(a), y: 50 + 34 * Math.sin(a) }; });
+    } else if (quien === "estrella") {
+      nombre = "la estrella";
+      pts = Array.from({ length: 11 }, (_, i) => { const a = (i % 10) * 0.6283 - 1.5708, rad = i % 2 ? 17 : 40; return { x: 50 + rad * Math.cos(a), y: 52 + rad * Math.sin(a) }; });
+    } else {
+      nombre = "la espiral";
+      pts = Array.from({ length: 41 }, (_, i) => { const u = i / 40, a = u * 9.42 - 1.5708, rad = 8 + 33 * u; return { x: 50 + rad * Math.cos(a), y: 50 + rad * Math.sin(a) }; });
+    }
+    const r = recorrido("figura", { enun: `Repasa ${nombre} de un solo trazo`, sub: "Empieza en el círculo verde y sigue la línea", pts, tol, limite: 16000 });
+    r.figura = quien;
+    return r;
+  });
+
+  // ----- Laberinto mini: sacar una chispa sin rozar las paredes (siempre tiene salida) -----
+  T("laberinto", "reflejos", "Laberinto mini", dif => {
+    const n = P.nivel(dif), N = [5, 6, 7][n], W = 100 / N;
+    const cel = Array.from({ length: N * N }, () => ({ n: true, s: true, e: true, o: true, vis: false }));
+    const ix = (c, r) => r * N + c;
+    const pila = [[0, 0]];
+    cel[0].vis = true;
+    while (pila.length) {
+      const [c, r] = pila[pila.length - 1], vec = [];
+      if (r > 0 && !cel[ix(c, r - 1)].vis) vec.push([c, r - 1, "n", "s"]);
+      if (r < N - 1 && !cel[ix(c, r + 1)].vis) vec.push([c, r + 1, "s", "n"]);
+      if (c > 0 && !cel[ix(c - 1, r)].vis) vec.push([c - 1, r, "o", "e"]);
+      if (c < N - 1 && !cel[ix(c + 1, r)].vis) vec.push([c + 1, r, "e", "o"]);
+      if (!vec.length) { pila.pop(); continue; }
+      const [c2, r2, a, b] = P.elegir(vec);
+      cel[ix(c, r)][a] = false; cel[ix(c2, r2)][b] = false; cel[ix(c2, r2)].vis = true;
+      pila.push([c2, r2]);
+    }
+    // Camino de la entrada a la salida (el del propio recorrido del generador)
+    const previo = { [ix(0, 0)]: -1 }, cola = [[0, 0]];
+    while (cola.length) {
+      const [c, r] = cola.shift(), me = cel[ix(c, r)];
+      [["n", 0, -1], ["s", 0, 1], ["o", -1, 0], ["e", 1, 0]].forEach(([w, dc, dr]) => {
+        const c2 = c + dc, r2 = r + dr;
+        if (!me[w] && c2 >= 0 && r2 >= 0 && c2 < N && r2 < N && previo[ix(c2, r2)] === undefined) { previo[ix(c2, r2)] = ix(c, r); cola.push([c2, r2]); }
+      });
+    }
+    const camino = [];
+    for (let i = ix(N - 1, N - 1); i !== -1; i = previo[i]) camino.unshift({ c: i % N, r: Math.floor(i / N) });
+    const r = P.base("laberinto", { kind: "lienzo", enun: "Saca la chispa del laberinto sin rozar las paredes", sub: "Empieza en el círculo verde", N, W, cel, camino, activo: false, cur: null, fx: 0, fy: 0, limite: 22000, repinta: false });
+    r.celda = function (x, y) { return { c: Math.max(0, Math.min(N - 1, Math.floor(x / W))), r: Math.max(0, Math.min(N - 1, Math.floor(y / W))) }; };
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "arriba") { this.activo = false; this.cur = null; return null; }
+      this.fx = e.x; this.fy = e.y;
+      if (!this.activo) { if (Math.hypot(e.x - W / 2, e.y - W / 2) <= W * 0.8) { this.activo = true; this.cur = { c: 0, r: 0 }; } return null; }
+      const q = this.celda(e.x, e.y), dc = q.c - this.cur.c, dr = q.r - this.cur.r;
+      if (dc || dr) {
+        const me = this.cel[ix(this.cur.c, this.cur.r)];
+        if (Math.abs(dc) + Math.abs(dr) !== 1) return this.choca();
+        if ((dc === 1 && me.e) || (dc === -1 && me.o) || (dr === 1 && me.s) || (dr === -1 && me.n)) return this.choca();
+        this.cur = q;
+      }
+      const m = W * 0.12, lx = e.x - q.c * W, ly = e.y - q.r * W, ca = this.cel[ix(q.c, q.r)];
+      if ((ca.n && ly < m) || (ca.s && ly > W - m) || (ca.o && lx < m) || (ca.e && lx > W - m)) return this.choca();
+      return q.c === N - 1 && q.r === N - 1 ? "ok" : null;
+    };
+    r.choca = function () { this.activo = false; this.cur = null; return "mal"; };
+    r.buena = function () {
+      this.evento({ k: "dedo", f: "abajo", x: W / 2, y: W / 2 });
+      let x = null;
+      for (let i = 1; i < this.camino.length; i++) {
+        const a = this.camino[i - 1], b = this.camino[i];
+        for (let s = 1; s <= 4; s++) x = this.evento({ k: "dedo", f: "mueve", x: (a.c + 0.5 + ((b.c - a.c) * s) / 4) * W, y: (a.r + 0.5 + ((b.r - a.r) * s) / 4) * W }) || x;
+      }
+      return x;
+    };
+    r.mala = function () { this.evento({ k: "dedo", f: "abajo", x: W / 2, y: W / 2 }); return this.evento({ k: "dedo", f: "mueve", x: W / 2, y: 0.1 }); };
+    r.html = function () {
+      let l = `<path d="M0 0H100M0 0V100" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/>`;
+      this.cel.forEach((c, i) => {
+        const x = (i % N) * W, y = Math.floor(i / N) * W;
+        if (c.s) l += `<path d="M${x.toFixed(1)} ${(y + W).toFixed(1)}h${W.toFixed(1)}" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/>`;
+        if (c.e) l += `<path d="M${(x + W).toFixed(1)} ${y.toFixed(1)}v${W.toFixed(1)}" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/>`;
+      });
+      const sx = (N - 0.5) * W;
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true">${l}<circle cx="${W / 2}" cy="${W / 2}" r="${W * 0.28}" fill="#2f6b4f" stroke="#1c1917" stroke-width="1.5"/><circle cx="${sx}" cy="${sx}" r="${W * 0.26}" fill="#b4231a" stroke="#1c1917" stroke-width="1.5"/></svg><span class="pt-chispa-m" id="pt-chispa-m" style="left:${W / 2}%;top:${W / 2}%"></span></div>`;
+    };
+    r.actualiza = function (el) { const c = el.querySelector("#pt-chispa-m"); if (c) { c.style.left = (this.activo ? this.fx : W / 2) + "%"; c.style.top = (this.activo ? this.fy : W / 2) + "%"; } };
+    return r;
+  });
+
+  // ----- El ratón y el queso: guiar al ratón esquivando gatos que patrullan -----
+  T("raton", "reflejos", "El ratón y el queso", dif => {
+    const n = P.nivel(dif), filas = [[38, 62], [28, 50, 72], [28, 50, 72]][n], vel = [0.0011, 0.0015, 0.0021][n];
+    const gatos = filas.map((y, i) => ({ y, ph: Math.random() * 6.28, w: vel * (0.8 + Math.random() * 0.5) * (i % 2 ? 1 : -1) }));
+    const r = P.base("raton", { kind: "lienzo", enun: "Lleva al ratón hasta el queso sin que lo pille un gato", sub: "Empieza en el círculo verde", gatos, activo: false, fx: 8, fy: 92, limite: 22000, repinta: false });
+    r.gx = function (g) { return 50 + 38 * Math.sin(g.ph + g.w * this.t); };
+    r.pilla = function () { return this.gatos.some(g => Math.abs(this.fx - this.gx(g)) < 11 && Math.abs(this.fy - g.y) < 9); };
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "arriba") { this.activo = false; this.fx = 8; this.fy = 92; return null; }
+      if (!this.activo) { if (Math.hypot(e.x - 8, e.y - 92) <= 14) { this.activo = true; this.fx = e.x; this.fy = e.y; } return null; }
+      this.fx = e.x; this.fy = e.y;
+      if (this.pilla()) { this.activo = false; this.fx = 8; this.fy = 92; return "mal"; }
+      return Math.hypot(e.x - 90, e.y - 10) <= 10 ? "ok" : null;
+    };
+    r.tic = function (dt) {
+      this.t += dt;
+      if (this.activo && this.pilla()) { this.activo = false; this.fx = 8; this.fy = 92; return "mal"; }
+      return this.t > this.limite ? "mal" : null;
+    };
+    r.buena = function () {
+      // Espera a un momento en que ningún gato esté cerca del pasillo de la izquierda
+      for (let t = this.t; t < this.t + 60000; t += 40) { this.t = t; if (this.gatos.every(g => this.gx(g) > 32)) break; }
+      this.evento({ k: "dedo", f: "abajo", x: 8, y: 92 });
+      let x = null;
+      for (let s = 1; s <= 20; s++) x = this.evento({ k: "dedo", f: "mueve", x: 8, y: 92 - (82 * s) / 20 }) || x;
+      for (let s = 1; s <= 16; s++) x = this.evento({ k: "dedo", f: "mueve", x: 8 + (82 * s) / 16, y: 10 }) || x;
+      return x;
+    };
+    r.mala = function () {
+      const g = this.gatos[0];
+      this.t = 0; g.ph = 0; g.w = 0.0001;   // el gato se queda quieto en el centro de su fila
+      this.evento({ k: "dedo", f: "abajo", x: 8, y: 92 });
+      return this.evento({ k: "dedo", f: "mueve", x: this.gx(g), y: g.y });
+    };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true"><circle cx="8" cy="92" r="6" fill="#2f6b4f" stroke="#1c1917" stroke-width="1.5"/><path d="M82 18h16l-2-14z" fill="#f2c94c" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round" transform="translate(-8 4)"/><circle cx="88" cy="12" r="1.6" fill="#1c1917"/>` +
+        this.gatos.map((g, i) => `<g class="pt-gato" data-g="${i}" transform="translate(${(this.gx(g) - 8).toFixed(1)} ${g.y - 8})"><g transform="scale(.4)">${ICONOS.gato()}</g></g>`).join("") +
+        `</svg><span class="pt-raton" id="pt-raton" style="left:8%;top:92%"></span></div>`;
+    };
+    r.actualiza = function (el) {
+      const gs = el.querySelectorAll(".pt-gato");
+      for (let i = 0; i < gs.length && i < this.gatos.length; i++) if (gs[i].setAttribute) gs[i].setAttribute("transform", `translate(${(this.gx(this.gatos[i]) - 8).toFixed(1)} ${this.gatos[i].y - 8})`);
+      const m = el.querySelector("#pt-raton");
+      if (m) { m.style.left = this.fx + "%"; m.style.top = this.fy + "%"; }
+    };
+    return r;
+  });
+
+  // ----- Hilo y aguja: pasar el hilo por el ojo de una aguja que se balancea -----
+  T("hilo", "reflejos", "Hilo y aguja", dif => {
+    const n = P.nivel(dif), ojo = [8, 6.5, 5][n], w = [0.0013, 0.0019, 0.0026][n];
+    const r = P.base("hilo", { kind: "lienzo", enun: "Pasa el hilo por el ojo de la aguja", sub: "Sube con el dedo y cruza justo por el hueco", ojo, w, ph: Math.random() * 6.28, activo: false, px: 0, py: 0, fx: 50, fy: 96, limite: 20000, repinta: false });
+    r.nx = function () { return 50 + 18 * Math.sin(this.ph + this.w * this.t); };
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "arriba") { this.activo = false; this.fx = 50; this.fy = 96; return null; }
+      if (e.f === "abajo") { if (e.y > 50) { this.activo = true; this.px = e.x; this.py = e.y; this.fx = e.x; this.fy = e.y; } return null; }
+      if (!this.activo) return null;
+      const px = this.px, py = this.py;
+      this.px = e.x; this.py = e.y; this.fx = e.x; this.fy = e.y;
+      if (py > 30 && e.y <= 30) {
+        const xc = px + ((e.x - px) * (py - 30)) / Math.max(0.001, py - e.y);
+        if (Math.abs(xc - this.nx()) <= this.ojo) return "ok";
+        this.activo = false; this.fx = 50; this.fy = 96;
+        return "mal";
+      }
+      return null;
+    };
+    r.tic = function (dt) { this.t += dt; return this.t > this.limite ? "mal" : null; };
+    r.buena = function () {
+      // Se espera a que el ojo pase por el centro
+      for (let t = this.t; t < this.t + 60000; t += 20) { this.t = t; if (Math.abs(this.nx() - 50) < this.ojo * 0.4) break; }
+      this.evento({ k: "dedo", f: "abajo", x: 50, y: 90 });
+      this.evento({ k: "dedo", f: "mueve", x: 50, y: 60 });
+      this.evento({ k: "dedo", f: "mueve", x: 50, y: 40 });
+      return this.evento({ k: "dedo", f: "mueve", x: 50, y: 20 });
+    };
+    r.mala = function () {
+      this.t = 0; this.ph = 0;   // el ojo está en el centro: se cruza lejos de él
+      this.evento({ k: "dedo", f: "abajo", x: 6, y: 90 });
+      this.evento({ k: "dedo", f: "mueve", x: 6, y: 60 });
+      return this.evento({ k: "dedo", f: "mueve", x: 6, y: 20 });
+    };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true"><g id="pt-aguja2" transform="translate(${this.nx().toFixed(1)} 0)"><path d="M-36 30H${-this.ojo - 3}M${this.ojo + 3} 30H36" stroke="#1c1917" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="0" cy="30" rx="${this.ojo + 2.5}" ry="6.5" fill="none" stroke="#1c1917" stroke-width="1.6"/></g><line id="pt-hilo-l" x1="50" y1="100" x2="50" y2="96" stroke="#b4231a" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="100" r="3" fill="#b4231a"/></svg></div>`;
+    };
+    r.actualiza = function (el) {
+      const a = el.querySelector("#pt-aguja2"), l = el.querySelector("#pt-hilo-l");
+      if (a && a.setAttribute) a.setAttribute("transform", `translate(${this.nx().toFixed(1)} 0)`);
+      if (l && l.setAttribute) { l.setAttribute("x2", this.activo ? this.fx.toFixed(1) : "50"); l.setAttribute("y2", this.activo ? this.fy.toFixed(1) : "96"); }
+    };
+    return r;
+  });
+
+  // ----- Caja fuerte: girar la rueda hasta la combinación; al soltar en cada número se comprueba -----
+  T("caja", "reflejos", "Caja fuerte", dif => {
+    const n = P.nivel(dif), k = [2, 3, 4][n];
+    const comb = [];
+    while (comb.length < k) { const d = P.rand(10); if (!comb.length || comb[comb.length - 1] !== d) comb.push(d); }
+    const r = P.base("caja", { kind: "lienzo", enun: "Abre la caja fuerte", sub: "Gira la rueda hasta cada número y suelta el dedo", comb, paso: 0, ang: 0, prev: null, ult: 0, limite: 18000, repinta: false });
+    r.num = function () { return (((Math.round(-this.ang / 36) % 10) + 10) % 10); };
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "arriba") {
+        this.prev = null;
+        if (this.num() !== this.comb[this.paso]) return "mal";
+        this.paso++;
+        P.sonar("playTick");
+        return this.paso >= this.comb.length ? "ok" : null;
+      }
+      if (Math.hypot(e.x - 50, e.y - 50) < 8) return null;
+      const a = (Math.atan2(e.y - 50, e.x - 50) * 180) / Math.PI;
+      if (e.f === "abajo" || this.prev === null) { this.prev = a; return null; }
+      let d = a - this.prev;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      this.prev = a; this.ang += d;
+      const num = this.num();
+      if (num !== this.ult) { this.ult = num; P.sonar("playTick"); P.vibrar(6); }   // un clic al pasar por cada número
+      return null;
+    };
+    const punto = a => ({ x: 50 + 34 * Math.cos((a * Math.PI) / 180), y: 50 + 34 * Math.sin((a * Math.PI) / 180) });
+    r.llevarA = function (n) {
+      let d = ((-n * 36 - this.ang) % 360 + 540) % 360 - 180;   // el camino más corto, entre -180 y 180
+      this.evento(Object.assign({ k: "dedo", f: "abajo" }, punto(0)));
+      let a = 0;
+      const pasos = Math.max(1, Math.ceil(Math.abs(d) / 9));
+      for (let i = 1; i <= pasos; i++) { a = (d * i) / pasos; this.evento(Object.assign({ k: "dedo", f: "mueve" }, punto(a))); }
+      return this.evento({ k: "dedo", f: "arriba" });
+    };
+    r.buena = function () { let x = null; while (this.paso < this.comb.length) x = this.llevarA(this.comb[this.paso]); return x; };
+    r.mala = function () { return this.llevarA((this.comb[this.paso] + 1) % 10); };
+    r.html = function () {
+      let nums = "";
+      for (let i = 0; i < 10; i++) { const a = (i * 36 * Math.PI) / 180; nums += `<text x="${(50 + 30 * Math.sin(a)).toFixed(1)}" y="${(53.5 - 30 * Math.cos(a)).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#1c1917" transform="rotate(${i * 36} ${(50 + 30 * Math.sin(a)).toFixed(1)} ${(50 - 30 * Math.cos(a)).toFixed(1)})">${i}</text>`; }
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><p class="pt-comb" id="pt-comb"></p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-grifo" aria-hidden="true"><g id="pt-dial"><circle cx="50" cy="50" r="42" fill="#fbf0db" stroke="#1c1917" stroke-width="3"/><circle cx="50" cy="50" r="12" fill="none" stroke="#1c1917" stroke-width="2"/>${nums}</g><path d="M44 2h12l-6 10z" fill="#b4231a" stroke="#1c1917" stroke-width="1.5" stroke-linejoin="round"/></svg></div>`;
+    };
+    r.actualiza = function (el) {
+      const d = el.querySelector("#pt-dial"), c = el.querySelector("#pt-comb");
+      if (d && d.setAttribute) d.setAttribute("transform", `rotate(${this.ang.toFixed(1)} 50 50)`);
+      if (c) c.innerHTML = this.comb.map((x, i) => `<span class="${i < this.paso ? "hecho" : i === this.paso ? "ahora" : ""}">${x}</span>`).join(" · ");
+    };
+    return r;
+  });
+
+  // ----- Pesca: esperar con el dedo preparado y tocar justo cuando el corcho se hunde -----
+  T("pesca", "reflejos", "Pesca", dif => {
+    const n = P.nivel(dif), ventana = [1400, 1000, 750][n], hundir = 1300 + Math.random() * 3200;
+    const r = P.base("pesca", { kind: "lienzo", enun: "Espera… y toca cuando el corcho se hunda", sub: "Si tocas antes, se escapa", hundir, ventana, hundido: false, limite: 0, repinta: false });
+    r.evento = function (e) {
+      if (e.k !== "toca") return null;
+      return this.t >= this.hundir && this.t <= this.hundir + this.ventana ? "ok" : "mal";
+    };
+    r.tic = function (dt) {
+      this.t += dt;
+      if (!this.hundido && this.t >= this.hundir) { this.hundido = true; P.sonar("playPlop"); P.vibrar([60, 30, 60]); }
+      return this.t > this.hundir + this.ventana ? "mal" : null;
+    };
+    r.buena = function () { this.t = this.hundir + 50; return this.evento({ k: "toca" }); };
+    r.mala = function () { this.t = 0; return this.evento({ k: "toca" }); };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-pesca" data-k="toca" data-pd="1" role="button" aria-label="Tocar"><svg viewBox="0 0 100 70" class="pt-pesca-svg" aria-hidden="true"><path d="M0 28c12-5 20 5 32 0s20 5 32 0 24 5 36 0V70H0z" fill="#9db9c8" stroke="#1c1917" stroke-width="2"/><path d="M0 40c12-5 20 5 32 0s20 5 32 0 24 5 36 0" fill="none" stroke="#1c1917" stroke-width="1.4" opacity=".5"/><g id="pt-corcho"><path d="M50 0V22" stroke="#1c1917" stroke-width="1.6"/><ellipse cx="50" cy="27" rx="7" ry="8" fill="#b4231a" stroke="#1c1917" stroke-width="2"/><path d="M43 27h14" stroke="#fbf0db" stroke-width="3"/></g></svg></div>`;
+    };
+    r.actualiza = function (el) { const c = el.querySelector("#pt-corcho"); if (c && c.classList) c.classList.toggle("hundido", this.hundido); };
+    return r;
+  });
+
+  // ----- Rasca: rascar la pantalla para descubrir un número o una palabra y tocarlo entre las opciones -----
+  T("rasca", "reflejos", "Rasca", dif => {
+    const n = P.nivel(dif), N = 7;
+    let texto, falsos;
+    if (n < 2) {
+      const a = P.ent(10, 99);
+      texto = String(a);
+      falsos = [];
+      while (falsos.length < 2) { const f = P.ent(10, 99); if (f !== a && !falsos.includes(String(f)) && f !== Number(String(a).split("").reverse().join(""))) falsos.push(String(f)); }
+    } else {
+      const todas = C.SOPA.map(x => x[0]), a = P.elegir(todas);
+      texto = a;
+      falsos = P.mezclar(todas.filter(x => x !== a)).slice(0, 2);
+    }
+    const ops = P.mezclar([texto].concat(falsos)).map(t => ({ t, ok: t === texto }));
+    const cel = Array.from({ length: N * N }, () => false);
+    const r = P.base("rasca", { kind: "lienzo", enun: "Rasca para ver qué hay debajo", sub: "Luego toca lo que has descubierto", texto, ops, c: ops.findIndex(x => x.ok), N, cel, limite: 20000, repinta: false });
+    r.visto = function () { return this.cel.filter(Boolean).length / this.cel.length; };
+    r.raspa = function (x, y) { const W = 100 / this.N; this.cel.forEach((v, i) => { if (!v && Math.hypot(((i % this.N) + 0.5) * W - x, (Math.floor(i / this.N) + 0.5) * W - y) <= 15) this.cel[i] = true; }); };
+    r.evento = function (e) {
+      if (e.k === "dedo") { if (e.f !== "arriba") this.raspa(e.x, e.y); return null; }
+      if (e.k !== "opc" || this.visto() < 0.4) return null;
+      return e.v === this.c ? "ok" : "mal";
+    };
+    r.todo = function () { for (let y = 5; y <= 95; y += 10) for (let x = 5; x <= 95; x += 10) this.evento({ k: "dedo", f: "mueve", x, y }); };
+    r.buena = function () { this.todo(); return this.evento({ k: "opc", v: this.c }); };
+    r.mala = function () { this.todo(); return this.evento({ k: "opc", v: (this.c + 1) % this.ops.length }); };
+    r.html = function () {
+      const W = 100 / this.N;
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><span class="pt-rasca-t">${P.esc(this.texto)}</span>${this.cel.map((_, i) => `<span class="pt-rasca-c" style="left:${((i % this.N) * W).toFixed(2)}%;top:${(Math.floor(i / this.N) * W).toFixed(2)}%;width:${W.toFixed(2)}%;height:${W.toFixed(2)}%"></span>`).join("")}</div>` +
+        `<div class="pt-ops pt-ops-r3">${this.ops.map((x, i) => `<button type="button" class="pt-op" data-k="opc" data-v="${i}">${P.esc(x.t)}</button>`).join("")}</div>`;
+    };
+    r.actualiza = function (el) {
+      if (!el.querySelectorAll) return;
+      const cs = el.querySelectorAll(".pt-rasca-c");
+      for (let i = 0; i < cs.length && i < this.cel.length; i++) if (cs[i].classList) cs[i].classList.toggle("quitada", this.cel[i]);
+    };
+    return r;
+  });
+
+  // ----- Cuenta los pitidos -----
+  T("pitidos", "numeros", "Cuenta los pitidos", dif => {
+    const n = P.nivel(dif), k = [P.ent(2, 4), P.ent(3, 6), P.ent(5, 9)][n], gap = [650, 480, 340][n];
+    const marcas = Array.from({ length: k }, (_, i) => 500 + i * gap + P.rand(Math.floor(gap * 0.25)));
+    const exprHtml = `<svg viewBox="0 0 60 40" class="pt-altavoz" id="pt-pit" aria-hidden="true"><path d="M6 15h9l10-9v28l-10-9H6z" fill="#fbf0db" stroke="#1c1917" stroke-width="2.4" stroke-linejoin="round"/><path class="o1" d="M32 14c3 3 3 9 0 12" fill="none" stroke="#1c1917" stroke-width="2.4" stroke-linecap="round"/><path class="o2" d="M38 9c6 6 6 16 0 22" fill="none" stroke="#1c1917" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    const r = P.teclado("pitidos", { enun: "Cuenta los pitidos", exprHtml, sol: k, ver: marcas[k - 1] + 800, verTxt: "Escucha…" });
+    r.marcas = marcas; r.sonados = 0; r.luz = 0;
+    r.tic = function (dt) {
+      this.t += dt;
+      while (this.sonados < this.marcas.length && this.t >= this.marcas[this.sonados]) { this.sonados++; this.luz = 160; P.sonar("playPitido"); P.vibrar(8); }
+      if (this.luz > 0) this.luz -= dt;
+      return null;
+    };
+    const a0 = r.actualiza;
+    r.actualiza = function (el) { a0.call(this, el); const s = el.querySelector("#pt-pit"); if (s && s.classList) s.classList.toggle("on", this.luz > 0); };
+    return r;
+  }, { sonido: true });
+
+  // ----- ¿Qué hora es? -----
+  T("hora", "numeros", "¿Qué hora es?", dif => {
+    const n = P.nivel(dif), h = P.ent(1, 12);
+    const m = n === 0 ? P.elegir([0, 15, 30, 45]) : n === 1 ? 5 * P.rand(12) : P.rand(60);
+    const sol = String(h) + String(m).padStart(2, "0");
+    const ah = ((h % 12) + m / 60) * 30, am = m * 6, hand = (a, l, w) => `<line x1="50" y1="50" x2="${(50 + l * Math.sin((a * Math.PI) / 180)).toFixed(2)}" y2="${(50 - l * Math.cos((a * Math.PI) / 180)).toFixed(2)}" stroke="#1c1917" stroke-width="${w}" stroke-linecap="round"/>`;
+    let marcas = "";
+    for (let i = 0; i < 12; i++) { const a = (i * 30 * Math.PI) / 180; marcas += `<line x1="${(50 + 38 * Math.sin(a)).toFixed(2)}" y1="${(50 - 38 * Math.cos(a)).toFixed(2)}" x2="${(50 + (i % 3 ? 42 : 45) * Math.sin(a)).toFixed(2)}" y2="${(50 - (i % 3 ? 42 : 45) * Math.cos(a)).toFixed(2)}" stroke="#1c1917" stroke-width="${i % 3 ? 1.6 : 3}" stroke-linecap="round"/>`; }
+    const reloj = `<svg viewBox="0 0 100 100" class="pt-reloj" role="img" aria-label="Reloj de agujas"><circle cx="50" cy="50" r="47" fill="#fbf0db" stroke="#1c1917" stroke-width="3"/>${marcas}${hand(ah, 24, 5)}${hand(am, 35, 3)}<circle cx="50" cy="50" r="3" fill="#1c1917"/></svg><p class="pt-sub">Sin los dos puntos: las 3:15 se escriben 315</p>`;
+    const r = P.teclado("hora", { enun: "¿Qué hora es?", exprHtml: reloj, sol, fmt: b => (b.length > 2 ? b.slice(0, -2) + ":" + b.slice(-2) : b) });
+    r.h = h; r.m = m;
+    return r;
+  });
+
+  // ----- Ordena: arrastrar las cosas hasta ponerlas de menor a mayor y pulsar «Listo» -----
+  T("menor", "reflejos", "Ordena", dif => {
+    const n = P.nivel(dif), k = [3, 4, 5][n];
+    const modo = P.elegir(["animal", "numeros", "fechas", "otro"]);
+    let items, que;
+    if (modo === "numeros") {
+      const vs = new Set();
+      while (vs.size < k) vs.add(n === 0 ? P.ent(1, 99) : n === 1 ? P.ent(10, 999) : P.ent(100, 9999));
+      items = [...vs].map(v => ({ t: String(v), v }));
+      que = "de menor a mayor";
+    } else if (modo === "fechas") {
+      const ev = P.mezclar(C.EVENTOS.filter(x => x[3] !== "s"));
+      items = [];
+      ev.forEach(x => { if (items.length < k && items.every(y => Math.abs(y.v - x[1]) >= 20)) items.push({ t: x[0].charAt(0).toUpperCase() + x[0].slice(1), v: x[1] }); });
+      que = "del hecho más antiguo al más reciente";
+    } else {
+      const lista = modo === "animal" ? C.ORDENAR[0] : P.elegir(C.ORDENAR);
+      const sel = P.mezclar(lista[1]).slice(0, Math.min(k, lista[1].length));
+      items = sel.map(x => ({ t: x[0], v: x[1] }));
+      que = lista[0];
+    }
+    // Siempre sale desordenado
+    const ok = a => a.every((x, i) => !i || a[i - 1].v < x.v);
+    items = P.mezclar(items);
+    for (let i = 0; i < 20 && ok(items); i++) items = P.mezclar(items);
+    if (ok(items)) items.push(items.shift());
+    const r = P.base("menor", { kind: "lienzo", enun: "Ordena " + que, sub: "Arrastra para cambiar de sitio y pulsa «Listo»", items, sel: -1, limite: 25000, repinta: false });
+    r.ordenado = function () { return ok(this.items); };
+    r.fila = function (y) { return Math.max(0, Math.min(this.items.length - 1, Math.floor(y / (100 / this.items.length)))); };
+    r.evento = function (e) {
+      if (e.k === "listo") return this.ordenado() ? "ok" : "mal";
+      if (e.k !== "dedo") return null;
+      if (e.f === "abajo") { this.sel = this.fila(e.y); return null; }
+      if (e.f === "arriba") { this.sel = -1; return null; }
+      if (this.sel < 0) return null;
+      const j = this.fila(e.y);
+      if (j !== this.sel) { const [x] = this.items.splice(this.sel, 1); this.items.splice(j, 0, x); this.sel = j; }
+      return null;
+    };
+    r.buena = function () {
+      const alto = 100 / this.items.length;
+      for (let pos = 0; pos < this.items.length; pos++) {
+        let minI = pos;
+        for (let i = pos; i < this.items.length; i++) if (this.items[i].v < this.items[minI].v) minI = i;
+        if (minI !== pos) {
+          this.evento({ k: "dedo", f: "abajo", x: 50, y: (minI + 0.5) * alto });
+          this.evento({ k: "dedo", f: "mueve", x: 50, y: (pos + 0.5) * alto });
+          this.evento({ k: "dedo", f: "arriba" });
+        }
+      }
+      return this.evento({ k: "listo" });
+    };
+    r.mala = function () { return this.evento({ k: "listo" }); };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-ord" data-ptr="dedo" style="--n:${this.items.length}">${this.items.map((x, i) => `<div class="pt-fila" style="top:${(i * 100) / this.items.length}%;height:${100 / this.items.length}%"><span>${P.esc(x.t)}</span></div>`).join("")}</div><button type="button" class="btn btn-primary pt-boton" data-k="listo">Listo</button>`;
+    };
+    r.actualiza = function (el) {
+      if (!el.querySelectorAll) return;
+      const fs = el.querySelectorAll(".pt-fila");
+      for (let i = 0; i < fs.length && i < this.items.length; i++) {
+        const s = fs[i].querySelector("span");
+        if (s) s.textContent = this.items[i].t;
+        if (fs[i].classList) fs[i].classList.toggle("sel", i === this.sel);
+      }
+    };
+    return r;
+  });
+
+  // ----- Espejo: tocar la figura que es el reflejo exacto de la de arriba (siluetas sin simetría) -----
+  const FORMAS_ESP = {
+    L: [[0, 0], [0, 1], [0, 2], [1, 2]],
+    P: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]],
+    F: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
+    N: [[1, 0], [1, 1], [0, 2], [1, 2], [0, 3]],
+    Y: [[1, 0], [0, 1], [1, 1], [1, 2], [1, 3]]
+  };
+  const norm = cs => { const mc = Math.min(...cs.map(c => c[0])), mr = Math.min(...cs.map(c => c[1])); return cs.map(c => [c[0] - mc, c[1] - mr]); };
+  const rot = cs => norm(cs.map(([c, r]) => [-r, c]));
+  const espejoH = cs => norm(cs.map(([c, r]) => [-c, r]));
+  const clave = cs => cs.map(c => c.join(",")).sort().join(";");
+  P.espejos = { FORMAS: FORMAS_ESP, rot, espejoH, clave };
+  const figSvg = cs => {
+    const w = Math.max(...cs.map(c => c[0])) + 1, h = Math.max(...cs.map(c => c[1])) + 1;
+    return `<svg viewBox="-1 -1 ${w * 10 + 2} ${h * 10 + 2}" class="pt-fig" aria-hidden="true">${cs.map(([c, r]) => `<rect x="${c * 10}" y="${r * 10}" width="10" height="10" fill="#1c1917" stroke="#fbf0db" stroke-width="1.2"/>`).join("")}</svg>`;
+  };
+  T("espejo", "reflejos", "Espejo", dif => {
+    const n = P.nivel(dif), k = n === 0 ? 3 : 4;
+    const id = P.elegir([["L", "P"], ["P", "N", "Y", "L"], ["F", "N", "Y"]][n]);
+    const base = FORMAS_ESP[id];
+    const giros = [base, rot(base), rot(rot(base)), rot(rot(rot(base)))];
+    const buena = espejoH(base);
+    const ops = P.mezclar(P.mezclar(giros).slice(0, k - 1).map(cs => ({ cs, ok: false })).concat([{ cs: buena, ok: true }])).map((x, i) => ({ t: undefined, html: figSvg(x.cs), aria: "Figura " + (i + 1), ok: x.ok, cs: x.cs }));
+    const previo = `<div class="pt-espejo"><div class="pt-esp-fig">${figSvg(base)}</div><span class="pt-esp-linea" aria-hidden="true"></span><span class="pt-esp-t">espejo</span></div>`;
+    const r = P.opciones("espejo", { enun: "Toca su reflejo en el espejo", sub: "El espejo está a la derecha de la figura", previo, ops, c: ops.findIndex(x => x.ok), estilo: "dibujos" });
+    r.base = base; r.forma = id;
+    return r;
+  });
+
+  // ----- Sopa de letras mini: una palabra de 4 letras en una cuadrícula de 4 × 4 (aparece una sola vez) -----
+  const LINEAS_SOPA = (() => {
+    const l = [];
+    for (let i = 0; i < 4; i++) {
+      l.push([0, 1, 2, 3].map(j => [j, i]));   // fila
+      l.push([0, 1, 2, 3].map(j => [i, j]));   // columna
+    }
+    l.push([0, 1, 2, 3].map(j => [j, j]), [0, 1, 2, 3].map(j => [3 - j, j]));   // diagonales
+    return l;
+  })();
+  P.LINEAS_SOPA = LINEAS_SOPA;
+  T("sopa", "letras", "Sopa de letras", dif => {
+    const n = P.nivel(dif), pal = C.SOPA;
+    const dic = new Set(pal.map(x => x[0]));
+    const [w, pista] = P.elegir(pal);
+    const permitidas = LINEAS_SOPA.filter((_, i) => n === 2 || i < 8);   // en difícil, también las diagonales
+    let grid, linea, rev;
+    for (let intento = 0; intento < 400; intento++) {
+      linea = P.elegir(permitidas); rev = n > 0 && P.rand(2) === 1;
+      grid = Array.from({ length: 4 }, () => Array(4).fill(""));
+      const letras = (rev ? w.split("").reverse() : w.split(""));
+      linea.forEach(([c, r], i) => { grid[r][c] = letras[i]; });
+      const ABC = "ABCDEFGHILMNOPRSTUV";
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!grid[r][c]) grid[r][c] = ABC[P.rand(ABC.length)];
+      // La palabra tiene que salir una sola vez (y ninguna otra palabra del banco, ni al revés)
+      let hay = 0;
+      LINEAS_SOPA.forEach(L => { const s = L.map(([c, r]) => grid[r][c]).join(""); if (dic.has(s)) hay++; if (dic.has(s.split("").reverse().join(""))) hay++; });
+      if (hay === 1) break;
+      grid = null;
+    }
+    if (!grid) { grid = [[..."PATO"], [..."XQXQ"], [..."QXQX"], [..."XQXQ"]]; linea = LINEAS_SOPA[0]; }
+    const r = P.base("sopa", { kind: "lienzo", enun: n < 2 ? `Busca la palabra ${w}` : "Busca la palabra escondida", sub: n < 2 ? "Arrastra el dedo de su primera a su última letra" : `Pista: ${pista}. Arrastra el dedo de una punta a la otra`, palabra: w, grid, linea, a: null, b: null, limite: 18000, repinta: false });
+    r.celda = function (x, y) { return [Math.max(0, Math.min(3, Math.floor(x / 25))), Math.max(0, Math.min(3, Math.floor(y / 25)))]; };
+    r.evento = function (e) {
+      if (e.k !== "dedo") return null;
+      if (e.f === "abajo") { this.a = this.celda(e.x, e.y); this.b = this.a; return null; }
+      if (!this.a) return null;
+      if (e.f !== "arriba") { this.b = this.celda(e.x, e.y); return null; }
+      const [a, b] = [this.a, this.b], dc = b[0] - a[0], dr = b[1] - a[1];
+      this.a = null; this.b = null;
+      if (!((Math.abs(dc) === 3 || dc === 0) && (Math.abs(dr) === 3 || dr === 0) && (dc || dr))) return null;   // no es una línea de 4
+      const ids = [a, b].map(p => p.join(","));
+      const ext = [this.linea[0].join(","), this.linea[3].join(",")];
+      return ids.every(x => ext.includes(x)) && ids[0] !== ids[1] ? "ok" : "mal";
+    };
+    const centro = p => ({ x: (p[0] + 0.5) * 25, y: (p[1] + 0.5) * 25 });
+    r.arrastra = function (p, q) {
+      const A = centro(p), B = centro(q);
+      this.evento({ k: "dedo", f: "abajo", x: A.x, y: A.y });
+      this.evento({ k: "dedo", f: "mueve", x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 });
+      this.evento({ k: "dedo", f: "mueve", x: B.x, y: B.y });
+      return this.evento({ k: "dedo", f: "arriba" });
+    };
+    r.buena = function () { return this.arrastra(this.linea[0], this.linea[3]); };
+    r.mala = function () {
+      const otra = LINEAS_SOPA.find((L, i) => i < 8 && L[0].join() !== this.linea[0].join() && L[3].join() !== this.linea[3].join() && !(L[0].join() === this.linea[3].join() && L[3].join() === this.linea[0].join()));
+      return this.arrastra(otra[0], otra[3]);
+    };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo pt-sopa" data-ptr="dedo">${this.grid.map((fila, rr) => fila.map((ch, cc) => `<span class="pt-sopa-c" data-c="${cc},${rr}" style="left:${cc * 25}%;top:${rr * 25}%">${P.esc(ch)}</span>`).join("")).join("")}</div>`;
+    };
+    r.actualiza = function (el) {
+      if (!el.querySelectorAll) return;
+      const cs = el.querySelectorAll(".pt-sopa-c");
+      let en = null;
+      if (this.a && this.b) {
+        const dc = this.b[0] - this.a[0], dr = this.b[1] - this.a[1];
+        if ((Math.abs(dc) === 3 || dc === 0) && (Math.abs(dr) === 3 || dr === 0)) en = [0, 1, 2, 3].map(i => (this.a[0] + Math.sign(dc) * i * (dc ? 1 : 0)) + "," + (this.a[1] + Math.sign(dr) * i * (dr ? 1 : 0)));
+        else en = [this.a.join(",")];
+      }
+      for (let i = 0; i < cs.length; i++) if (cs[i].classList) cs[i].classList.toggle("sel", !!en && !!cs[i].dataset && en.includes(cs[i].dataset.c));
+    };
+    return r;
+  });
+
+  // ----- Ruleta: parar la flecha giratoria en el color pedido -----
+  T("ruleta", "reflejos", "Ruleta", dif => {
+    const n = P.nivel(dif), k = [4, 5, 6][n], w = [0.12, 0.2, 0.3][n], S = 360 / k;
+    const cols = P.mezclar(COL).slice(0, k), obj = P.rand(k), a0 = Math.random() * 360;
+    const r = P.base("ruleta", { kind: "lienzo", enun: `Para la flecha en el ${cols[obj].toUpperCase()}`, cols, obj, w, a0, S, limite: 15000, repinta: false });
+    r.angulo = function () { return (this.a0 + this.w * this.t) % 360; };
+    r.sector = function () { return Math.floor(this.angulo() / this.S) % this.cols.length; };
+    r.evento = function (e) { return e.k === "toca" ? (this.sector() === this.obj ? "ok" : "mal") : null; };
+    r.centrar = function (i) { const meta = (i + 0.5) * this.S; let t = (meta - this.a0) / this.w; const T0 = 360 / this.w; while (t < this.t) t += T0; while (t - T0 >= this.t) t -= T0; this.t = t; };
+    r.buena = function () { this.centrar(this.obj); return this.evento({ k: "toca" }); };
+    r.mala = function () { this.centrar((this.obj + 1) % this.cols.length); return this.evento({ k: "toca" }); };
+    r.html = function () {
+      const R = 44, p = a => `${(50 + R * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(50 - R * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
+      const sec = this.cols.map((c, i) => `<path d="M50 50L${p(i * this.S)}A${R} ${R} 0 0 1 ${p((i + 1) * this.S)}Z" fill="${P.COLORES[c]}" stroke="#1c1917" stroke-width="2" stroke-linejoin="round"/>`).join("");
+      return `<p class="pt-enun" style="color:${P.COLORES[this.cols[this.obj]]}">${P.esc(this.enun)}</p><div class="pt-lienzo pt-ruleta"><svg viewBox="0 0 100 100" class="pt-grifo" aria-hidden="true">${sec}<g id="pt-flecha-r"><path d="M50 50V9" stroke="#1c1917" stroke-width="4" stroke-linecap="round"/><path d="M43 17 50 4l7 13z" fill="#1c1917"/></g><circle cx="50" cy="50" r="6" fill="#fbf0db" stroke="#1c1917" stroke-width="2"/></svg></div><button type="button" class="pt-gordo" data-k="toca" data-pd="1">¡Para!</button>`;
+    };
+    r.actualiza = function (el) { const f = el.querySelector("#pt-flecha-r"); if (f && f.setAttribute) f.setAttribute("transform", `rotate(${this.angulo().toFixed(1)} 50 50)`); };
+    return r;
+  });
+
+  // ----- Bandeja (movimiento): llevar un vaso hasta la mesa verde sin que se caiga de la bandeja -----
+  T("bandeja", "movimiento", "Bandeja", dif => {
+    const n = P.nivel(dif), R = [44, 42, 40][n], gr = [12, 10, 8][n];
+    const a = Math.random() * 6.28, d = 24;
+    const meta = { x: 50 + Math.cos(a) * d, y: 50 + Math.sin(a) * d, r: gr };
+    const r = P.mov("bandeja", { enun: "Lleva el vaso a la mesa verde sin que se caiga de la bandeja", sub: "Inclina el móvil con suavidad", R, meta, bx: 50 - Math.cos(a) * d, by: 50 - Math.sin(a) * d, vx: 0, vy: 0, limite: 22000 });
+    r.paso = function (e) {
+      const dt = Math.min(0.1, e.dt / 1000);
+      this.vx += -e.x * 10 * dt; this.vy += e.y * 10 * dt;
+      this.vx *= Math.max(0, 1 - 1.6 * dt); this.vy *= Math.max(0, 1 - 1.6 * dt);
+      this.bx += this.vx * dt; this.by += this.vy * dt;
+      if (Math.hypot(this.bx - 50, this.by - 50) > this.R - 3) return "mal";   // se cae
+      return Math.hypot(this.bx - this.meta.x, this.by - this.meta.y) < this.meta.r * 0.8 ? "ok" : null;
+    };
+    r.buena = function () {
+      let x = null;
+      for (let i = 0; i < 900 && !x; i++) {
+        const ax = Math.max(-60, Math.min(60, 9 * (this.meta.x - this.bx) - 7 * this.vx)), ay = Math.max(-60, Math.min(60, 9 * (this.meta.y - this.by) - 7 * this.vy));
+        x = this.evento({ k: "acel", x: -ax / 10, y: ay / 10, z: 5, dt: 33 });
+      }
+      return x;
+    };
+    r.mala = function () {
+      // Se inclina hacia el lado contrario a la mesa: el vaso se sale de la bandeja
+      const dx = this.bx - this.meta.x, dy = this.by - this.meta.y, d = Math.hypot(dx, dy) || 1;
+      let x = null;
+      for (let i = 0; i < 300 && !x; i++) x = this.evento({ k: "acel", x: (-dx / d) * 9, y: (dy / d) * 9, z: 5, dt: 33 });
+      return x;
+    };
+    r.html = function () {
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo"><span class="pt-bandeja" style="width:${this.R * 2}%;height:${this.R * 2}%"></span><span class="pt-mesa" style="left:${this.meta.x}%;top:${this.meta.y}%;width:${this.meta.r * 2}%;height:${this.meta.r * 2}%"></span><span class="pt-vaso" id="pt-vaso"></span></div>`;
+    };
+    r.actualiza = function (el) { const b = el.querySelector("#pt-vaso"); if (b) { b.style.left = this.bx + "%"; b.style.top = this.by + "%"; } };
+    return r;
   });
 })();

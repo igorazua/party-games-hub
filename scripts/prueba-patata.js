@@ -181,8 +181,8 @@ const ronda = async (r, nombre) => {
     const P = P0;
     const fam = {};
     Object.values(P.TIPOS).forEach(t => { fam[t.fam] = (fam[t.fam] || 0) + 1; });
-    const esperado = { numeros: 8, trivia: 7, letras: 5, reflejos: 17, movimiento: 5, voz: 3, alta: 4 };
-    ok(Object.keys(P.TIPOS).length >= 45, `Hay al menos 45 tipos de prueba (${Object.keys(P.TIPOS).length})`);
+    const esperado = { numeros: 11, trivia: 8, letras: 6, reflejos: 29, movimiento: 6, voz: 3, alta: 4 };
+    ok(Object.keys(P.TIPOS).length >= 65, `Hay al menos 65 tipos de prueba (${Object.keys(P.TIPOS).length})`);
     ok(JSON.stringify(Object.keys(esperado).sort().map(k => fam[k])) === JSON.stringify(Object.keys(esperado).sort().map(k => esperado[k])), "Tipos por familia como en la ficha: " + JSON.stringify(fam));
     ok(P.FAMILIAS.length === 7 && P.FAMILIAS.every(f => fam[f[0]] > 0), "Las 7 familias tienen pruebas");
     ok(P.porDefecto().fams.voz === false && Object.keys(P.porDefecto().fams).filter(k => P.porDefecto().fams[k]).length === 6, "Por defecto todas las familias marcadas salvo voz");
@@ -230,6 +230,7 @@ const ronda = async (r, nombre) => {
           if (q.kind !== "opc") continue;
           revisadas++;
           const n = q.ops.length;
+          q.t = q.bloqueo || 0;
           const buenas = q.ops.map((_, i) => q.evento({ k: "opc", v: i })).filter(x => x === "ok").length;
           if (n < 2 || n > 6 || buenas !== 1 || q.ops.filter(x => x.ok).length !== 1 || q.ops[q.c].ok !== true) mal.push(id + "/" + dif);
           const textos = q.ops.map(x => (x.t !== undefined ? x.t : x.aria || x.html));
@@ -246,14 +247,18 @@ const ronda = async (r, nombre) => {
     }
     ok([...ops.vf].join() === "2" && [...ops.mas].join() === "2" && [...ops.siglo_op].join() === "3" && [...ops.capital].join() === "4" && [...ops.quien].join() === "4" && [...ops.intruso].join() === "4", "Trivia con 2, 3 o 4 opciones según el tipo: " + JSON.stringify(Object.fromEntries(Object.entries(ops).map(([k, v]) => [k, [...v].join()]))));
     // La palabra «ROJO» escrita en azul: hay que tocar el color de la tinta
-    let tinta = true;
-    for (let k = 0; k < 100; k++) {
-      const q = P.TIPOS.colores.gen("normal");
+    let tinta = true, visto = { tinta: 0, palabra: 0 };
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.colores.gen(["facil", "normal", "dificil"][k % 3]);
       const m = q.previo.match(/color:(#[0-9a-f]{6})">([A-ZÁÉÍÓÚ]+)</i);
-      const nombreTinta = Object.keys(P.COLORES).find(c => P.COLORES[c] === m[1]);
-      if (!m || nombreTinta.toUpperCase() === m[2] || q.ops[q.c].t !== nombreTinta.toUpperCase()) tinta = false;
+      const nombreTinta = Object.keys(P.COLORES).find(c => P.COLORES[c] === m[1]).toUpperCase();
+      const pedido = q.modo === "tinta" ? nombreTinta : m[2];
+      visto[q.modo]++;
+      const textos = q.ops.map(x => x.t);
+      if (!m || nombreTinta === m[2] || q.ops[q.c].t !== pedido || !textos.includes(nombreTinta) || !textos.includes(m[2])) tinta = false;
+      if (q.modo === "tinta" ? !/¿De qué color está escrita\?/.test(q.enun) : !/¿Qué color dice\?/.test(q.enun)) tinta = false;
     }
-    ok(tinta, "Colores trampa: la palabra nunca coincide con la tinta y la correcta es el color de la tinta");
+    ok(tinta && visto.tinta > 80 && visto.palabra > 80, "Colores trampa en las dos direcciones: «¿De qué color está escrita?» (la tinta) y «¿Qué color dice?» (la palabra); la palabra nunca coincide con la tinta, el enunciado lo deja claro y las dos opciones que despistan siempre salen (" + visto.tinta + " y " + visto.palabra + ")");
     // Corta el cable: en difícil el texto despista con otro color
     let cable = true;
     for (let k = 0; k < 60; k++) {
@@ -286,21 +291,21 @@ const ronda = async (r, nombre) => {
     ok(t.evento({ k: "tec", v: 1 }) === null && t.buf === "1", "El teclado no acepta con un 1 (la respuesta es 15)");
     ok(t.evento({ k: "tec", v: 5 }) === "ok", "Se acepta solo al teclear el número correcto, sin pulsar Aceptar");
     const u = P.teclado("cuenta", { enun: "x", expr: "x", sol: 56 });
-    u.evento({ k: "tec", v: 5 }); u.evento({ k: "tec", v: 7 });
-    ok(u.buf === "57" && u.evento({ k: "acepta" }) === "mal", "Un número equivocado con Aceptar falla");
-    const w = P.teclado("cuenta", { enun: "x", expr: "x", sol: 56 });
-    w.evento({ k: "tec", v: 5 }); w.evento({ k: "tec", v: 7 });
-    w.evento({ k: "borra" });
-    ok(w.buf === "5" && w.evento({ k: "tec", v: 6 }) === "ok", "Borrar corrige el último dígito");
-    ok(P.teclado("c", { enun: "x", expr: "x", sol: 5 }).evento({ k: "acepta" }) === null, "Aceptar sin escribir nada no cuenta como fallo");
+    ok(u.evento({ k: "tec", v: 5 }) === null && u.evento({ k: "tec", v: 7 }) === "mal" && u.buf === "", "Al escribir tantas cifras como la respuesta sin acertar (57 en vez de 56): fallo y se borra");
+    const w = P.teclado("cuenta", { enun: "x", expr: "x", sol: 156 });
+    w.evento({ k: "tec", v: 1 }); w.evento({ k: "tec", v: 5 }); w.evento({ k: "tec", v: 9 });
+    ok(w.buf === "" , "Con tres cifras y 159 en vez de 156 también falla");
+    w.evento({ k: "tec", v: 1 }); w.evento({ k: "tec", v: 4 }); w.evento({ k: "borra" });
+    ok(w.buf === "1" && w.evento({ k: "tec", v: 5 }) === null && w.evento({ k: "tec", v: 6 }) === "ok", "Borrar corrige el último dígito");
+    ok(P.teclado("c", { enun: "x", expr: "x", sol: 5 }).evento({ k: "acepta" }) === null, "El teclado normal no tiene «Aceptar»: pulsarlo no hace nada");
     const largo = P.teclado("c", { enun: "x", expr: "x", sol: 12 });
     for (let i = 0; i < 20; i++) largo.evento({ k: "tec", v: 9 });
     ok(largo.buf.length <= 6, "No se puede escribir un número interminable");
     // Teclas
     const h = P.teclado("c", { enun: "x", expr: "x", sol: 5 }).html();
-    ok(/data-k="tec" data-v="0"/.test(h) && /data-k="tec" data-v="9"/.test(h) && /data-k="borra"/.test(h) && /data-k="acepta"/.test(h) && !/<input/.test(h), "El teclado dibujado tiene del 0 al 9, borrar y aceptar (y ningún input)");
+    ok(/data-k="tec" data-v="0"/.test(h) && /data-k="tec" data-v="9"/.test(h) && /data-k="borra"/.test(h) && !/data-k="acepta"/.test(h) && !/Aceptar|Probar/.test(h) && !/<input/.test(h), "El teclado dibujado tiene del 0 al 9 y borrar, sin «Aceptar» (y ningún input)");
     const normal = P.teclado("c", { enun: "x", expr: "x", sol: 5 }).teclas.join();
-    ok(normal === "1,2,3,4,5,6,7,8,9,b,0,a", "Teclado normal en su orden de siempre");
+    ok(normal === "1,2,3,4,5,6,7,8,9,,0,b", "Teclado normal en su orden de siempre");
     let distinto = 0, completo = true;
     for (let k = 0; k < 30; k++) {
       const v = P.TIPOS.revuelto.gen("dificil");
@@ -339,16 +344,18 @@ const ronda = async (r, nombre) => {
   // ============ 4. Mecha secreta ============
   {
     const r = cargar(4), P = r.P;
-    let subOk = true, totOk = true, minSub = 1e9, maxSub = 0, mes = [], antes = 0;
+    let subOk = true, totOk = true, minSub = 1e9, maxSub = 0, mes = [], antes = 0, mechasLargas = 0;
     for (let k = 0; k < 5000; k++) {
       const m = P.tiemposMecha();
-      if (m.sub < 15 || m.sub > 40) subOk = false;
+      if (m.sub < 15 || m.sub > 60 || (m.larga && m.sub < 30) || (!m.larga && m.sub > 40)) subOk = false;
+      if (m.larga) mechasLargas++;
       if (m.total < m.sub) { antes++; if (m.total < 8) totOk = false; continue; }
       if (m.total > m.sub + 30) totOk = false;
       minSub = Math.min(minSub, m.sub); maxSub = Math.max(maxSub, m.sub); mes.push(m.total - m.sub);
     }
     ok(antes > 5000 * 0.03 && antes < 5000 * 0.10, `Muy de vez en cuando explota antes de llegar al máximo (${(antes / 50).toFixed(1)} % de las mechas), nunca antes de 8 s`);
-    ok(subOk && minSub < 17 && maxSub > 38, "La subida del tic-tac dura entre 15 y 40 s al azar y recorre todo el tramo");
+    ok(subOk && minSub < 17 && maxSub > 58, "La subida del tic-tac dura entre 15 y 40 s al azar y recorre todo el tramo (las largas, entre 30 y 60)");
+    ok(mechasLargas > 5000 * 0.17 && mechasLargas < 5000 * 0.23, `1 de cada 5 mechas es larga, con una subida de 30 a 60 s (${(mechasLargas / 50).toFixed(1)} %)`);
     const cortas = mes.filter(x => x < 7.5).length / mes.length, largas = mes.filter(x => x > 20).length / mes.length;
     ok(totOk && cortas > 0.4 && largas > 0.05 && largas < 0.3, `Tras la subida aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho (${Math.round(cortas * 100)} % menos de 7,5 s, ${Math.round(largas * 100)} % más de 20 s)`);
     const durs = {};
@@ -356,7 +363,7 @@ const ronda = async (r, nombre) => {
       const q = cargar(4);
       await encender(q, { dif: d });
       const sub = q.P.mecha.sub / 1000, dur = (q.P.mecha.fin - q.P.mecha.ini) / 1000;
-      durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 40 && dur >= 8 && dur <= sub + 30;
+      durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 60 && dur >= 8 && dur <= sub + 30;
     }
     ok(Object.values(durs).every(Boolean), "La mecha funciona igual en fácil, normal y difícil");
   }
@@ -414,7 +421,7 @@ const ronda = async (r, nombre) => {
       r.reloj.t = P.pasalaHasta + 1; P.tic();
       seq.push(P.tipoActual);
     }
-    ok(seq.every((x, i) => i === 0 || x !== seq[i - 1]), `Nunca el mismo tipo dos veces seguidas tras un acierto (${new Set(seq).size} tipos distintos en 400 pruebas)`);
+    ok(seq.every((x, i) => !seq.slice(Math.max(0, i - 6), i).includes(x)), `Un tipo no vuelve a salir hasta que han salido otros 6 (${new Set(seq).size} tipos distintos en 400 pruebas)`);
     ok(new Set(seq).size >= 30, "Sale mucha variedad de tipos");
     // Familias: nunca voz, y movimiento sí
     const famsVistas = new Set(seq.map(id => P.TIPOS[id].fam));
@@ -441,9 +448,9 @@ const ronda = async (r, nombre) => {
     P.hw.mov = false; P.hw.mic = false;
     ok(P.tiposDisponibles(fams).length === 0, "Movimiento y voz marcados pero sin permiso: no sale ninguna prueba");
     P.hw.mov = true;
-    ok(P.tiposDisponibles(fams).every(id => P.TIPOS[id].fam === "movimiento") && P.tiposDisponibles(fams).length === 5, "Con permiso de movimiento salen las 5 pruebas de movimiento y ninguna de voz");
+    ok(P.tiposDisponibles(fams).every(id => P.TIPOS[id].fam === "movimiento") && P.tiposDisponibles(fams).length === 6, "Con permiso de movimiento salen las 6 pruebas de movimiento (con la bandeja) y ninguna de voz");
     P.hw.mic = true;
-    ok(P.tiposDisponibles(fams).length === 8, "Con micrófono y movimiento: 5 + 3");
+    ok(P.tiposDisponibles(fams).length === 9, "Con micrófono y movimiento: 6 + 3");
     const sin = Object.assign({}, fams, { movimiento: false });
     ok(P.tiposDisponibles(sin).every(id => P.TIPOS[id].fam === "voz"), "Desmarcado movimiento, nunca sale movimiento aunque haya sensor");
     P.hw.mov = false; P.hw.mic = false;
@@ -577,8 +584,6 @@ const ronda = async (r, nombre) => {
     alta.tic(1100);
     ok(alta.evento({ k: "hecho" }) === "ok", "En voz alta: «Hecho» vale a los 2 segundos");
     ok(/disabled/.test(P.TIPOS.tres.gen("normal").html()), "En voz alta: los botones salen desactivados");
-    const co = P.TIPOS.cerrojo.gen("dificil");
-    ok(co.evento({ k: "dedo", f: "abajo", x: 10, y: 50 }) === null && co.evento({ k: "dedo", f: "arriba" }) === "mal", "Cerrojo: soltar a medias falla");
     const dq = P.TIPOS.quieto.gen("facil");
     ok(dq.tic(10000) === "mal", "Dedo quieto: si no pones el dedo, falla");
     const sp = P.TIPOS.simon.gen("normal");
@@ -597,7 +602,7 @@ const ronda = async (r, nombre) => {
     const ord = P.TIPOS.orden.gen("dificil");
     ok(ord.k === 6 && P.TIPOS.orden.gen("facil").k === 4, "Números en orden: del 1 al 4 y al 6 en difícil");
     ok(ord.items.some(i => i.vx !== 0), "Números en orden difícil: los números se mueven");
-    ok(P.TIPOS.machaca.gen("facil").meta === 8 && P.TIPOS.machaca.gen("dificil").meta === 15, "Machaca: 8 toques (15 en difícil)");
+    ok(P.TIPOS.machaca.gen("facil").meta === 14 && P.TIPOS.machaca.gen("normal").meta === 20 && P.TIPOS.machaca.gen("dificil").meta === 26, "Machaca: con más toques (14, 20 y 26)");
     ok(P.TIPOS.simon.gen("facil").seq.length === 3 && P.TIPOS.simon.gen("dificil").seq.length === 5, "Simón: 3 colores (5 en difícil)");
     ok(P.TIPOS.puntos.gen("facil").pts.length === 4 && P.TIPOS.puntos.gen("dificil").pts.length === 6, "Une los puntos: de 4 a 6 puntos");
     ok(P.TIPOS.globos.gen("facil").items.length === 6, "Revienta globos: 5 para reventar y el de la mecha");
@@ -668,33 +673,20 @@ const ronda = async (r, nombre) => {
     ok(/al menos 3/.test(m.html()), "Se explica que hacen falta 3");
     ok(/Se juega con el móvil en la mano/.test(base.html()), "La preparación avisa: «Se juega con el móvil en la mano»");
   }
-  // «¡Una más!»: las pruebas muy rápidas piden otra de su familia antes de pasar
+  // Fuera «¡Una más!»: nunca se encadenan dos pruebas distintas; al acertar, siempre «¡Pásala!»
   {
     const r = cargar(4), P = r.P;
-    await encender(r, { dif: "normal" });
+    await encender(r, { dif: "facil" });
     P.mecha.fin = 1e15;
-    P.crearReto("vf");
-    P.resolver(P.reto.buena());
-    const segunda = P.tipoActual;
-    ok(P.unaMas && !P.pasalaHasta && segunda !== "vf" && P.TIPOS[segunda].fam === "trivia" && /¡Una más!/.test(r.el("pt-prueba").innerHTML), `Verdadero o falso acertada: sale «¡Una más!» de trivia (${segunda}) y aún no se pasa`);
-    P.resolver(P.reto.mala());
-    ok(P.unaMas && P.tipoActual === segunda && !P.pasalaHasta, "Si falla la de «¡Una más!», sale otra igual y sigue sin poder pasar");
-    P.resolver(P.reto.buena());
-    ok(!P.unaMas && P.pasalaHasta > 0, "Al acertar la segunda ya sale «¡Pásala!»");
-    r.reloj.t = P.pasalaHasta + 1; P.tic();
-    P.crearReto("simon");
-    P.resolver(P.reto.buena());
-    ok(P.pasalaHasta > 0 && !P.unaMas, "Una prueba larga (Simón) deja pasar a la primera");
-    r.reloj.t = P.pasalaHasta + 1; P.tic();
-    P.crearReto("machaca");
-    P.resolver(P.reto.buena());
-    ok(P.pasalaHasta > 0, "Machaca solo pide «¡Una más!» en fácil");
-    const f = cargar(4);
-    await encender(f, { dif: "facil" });
-    f.P.mecha.fin = 1e15;
-    f.P.crearReto("machaca");
-    f.P.resolver(f.P.reto.buena());
-    ok(f.P.unaMas && !f.P.pasalaHasta && f.P.TIPOS[f.P.tipoActual].fam === "reflejos", "En fácil, Machaca pide «¡Una más!» de reflejos");
+    let siempre = true;
+    for (const id of ["vf", "flecha", "vuelta", "gira", "primera", "mosca", "sobra", "cuenta", "cable", "machaca", "simon"]) {
+      P.crearReto(id);
+      P.resolver(P.reto.buena());
+      if (!(P.pasalaHasta > 0) || P.reto !== null) siempre = false;
+      r.reloj.t = P.pasalaHasta + 1; P.tic();
+    }
+    ok(siempre, "Al acertar cualquiera de las pruebas antes «cortas» sale directamente «¡Pásala!»");
+    ok(!/Una más|unaMas|CORTAS|tipoUnaMas|esCorta/.test(srcJuego) && P.unaMas === undefined && P.CORTAS === undefined, "No queda nada de «¡Una más!» en el juego");
   }
   // En corro
   {
@@ -703,7 +695,7 @@ const ronda = async (r, nombre) => {
     ok(P.cfg.pase === "corro" && P.vidas[P.tiene] > 0 && /La tiene/.test(r.el("pt-tiene").innerHTML) && r.el("pt-tiene").innerHTML.includes(P.tiene), "En corro: se enseña quién tiene el móvil");
     P.mecha.fin = 1e15;
     const q0 = P.tiene;
-    for (let i = 0; i < 3 && !P.pasalaHasta; i++) P.resolver(P.reto.buena());   // con «¡Una más!» hacen falta dos
+    P.resolver(P.reto.buena());
     ok(P.tiene === P.siguienteDe(q0) && P.tiene !== q0, "En corro, al acertar el móvil pasa al de la izquierda");
     ok(/Para /.test(r.el("pt-prueba").innerHTML), "En corro, el «¡Pásala!» dice a quién");
     // Saltarse a los fritos
@@ -900,7 +892,7 @@ const ronda = async (r, nombre) => {
     ok(/'\.\/patata-contenido\.js'/.test(sw) && /'\.\/patata\.js'/.test(sw), "sw.js: precachea los dos JS");
     ok(/assets\/juegos\/patata\.webp/.test(sw) && /assets\/juegos\/ico\/patata\.webp/.test(sw), "sw.js: precachea las imágenes de la tarjeta");
     const v = Number((sw.match(/party-games-hub-v(\d+)/) || [])[1]);
-    ok(v >= 73, `sw.js: caché subida (v${v})`);
+    ok(v >= 78, `sw.js: caché subida (v${v})`);
     ok(/patata: \[\s*\{ key: "pase"/.test(aj) && /key: "prendas"/.test(aj) && /En corro/.test(aj) && /Sin prendas/.test(aj), "ajustes.js: «en corro» y «Sin prendas»");
     ok(/patata: "Patata bomba"/.test(liga) && /"patata"/.test(liga.match(/ORDEN = \[[^\]]*\]/)[0]), "liga.js: Ganadores incluye Patata bomba");
     ok(/body\[data-game="patata"\]/.test(css) && /\.pt-bomba \{[^}]*position: fixed/.test(css), "style.css: estilos del juego y pantalla completa en la mecha");
@@ -912,6 +904,7 @@ const ronda = async (r, nombre) => {
     const nuevos = ["patata.js", "patata-contenido.js", "scripts/prueba-patata.js", "docs/FICHA_PATATA_BOMBA.md"];
     const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1F2FF}]/u;
     const css = leer("style.css"), parte = css.slice(css.indexOf("Patata bomba: el móvil es la bomba"));
+    ok(!/pt-unamas|Una más/.test(css) && !/Una más/.test(leer("app.js")), "style.css y app.js: sin «¡Una más!»");
     ok(nuevos.every(f => !emoji.test(f === "docs/FICHA_PATATA_BOMBA.md" ? "" : leer(f))) && !emoji.test(parte), "Sin emojis en los archivos del juego");
     const sinCRLF = ["patata.js", "patata-contenido.js", "scripts/prueba-patata.js", "sound.js", "app.js", "index.html", "ajustes.js", "liga.js", "sw.js", "style.css"].filter(f => /(^|[^\r])\n/.test(leer(f)));
     ok(sinCRLF.length === 0, "Finales de línea CRLF conservados" + (sinCRLF.length ? " -> " + sinCRLF.join(", ") : ""));
