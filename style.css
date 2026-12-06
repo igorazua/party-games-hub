@@ -2409,6 +2409,14 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .gan-who { font-weight: 700; }
 .gan-t { grid-row: 1; grid-column: 2; color: var(--text-muted); font-size: 0.78rem; }
 .gan-text { grid-column: 1 / -1; color: var(--print-soft); font-size: 0.82rem; }
+/* Podio de cada juego en su pantalla de ajustes (debajo del botón de empezar) */
+.liga-podio-hueco:empty { display: none; }
+.liga-podio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; padding: 8px 10px; border: 2px dashed var(--line); border-radius: 12px; }
+.liga-podio-t { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--print-soft); flex-basis: 100%; }
+.liga-podio-l { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.liga-podio-ver { margin-left: auto; font-size: 0.85rem; }
+.liga-podio .gan-p { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.gan-juego { scroll-margin-top: 12px; }
 
 /* ---- Ajustes sin nombres ---- */
 .jug-sin { display: grid; gap: 10px; justify-items: start; }

@@ -3356,9 +3356,15 @@ const JustOne = {
     App.persist();
   },
 
+  // Récord del grupo: el mejor número de aciertos con ese número de cartas (9 de 10 y 9 de 13 no se comparan)
+  recordKey(r) { return "justone_record_" + r; },
+  record(r) { try { return r ? Number(localStorage.getItem(this.recordKey(r))) || 0 : 0; } catch (e) { return 0; } },
+
   // Fin de las cartas: nota según la tabla del juego original
   async finPartida(r) {
     const s = this.score, p = s / r;
+    const antes = this.record(r), nuevo = s > antes;
+    if (nuevo) try { localStorage.setItem(this.recordKey(r), String(s)); } catch (e) {}
     const nota = p >= 1 ? "¡Perfecto! ¿Lo intentáis otra vez?"
       : p >= 0.92 ? "Increíble: vuestros amigos alucinan."
       : p >= 0.84 ? "Genial: buena señal de equipo."
@@ -3367,7 +3373,8 @@ const JustOne = {
       : p >= 0.3 ? "Es un comienzo. A por otra."
       : "Probad con otra partida…";
     window.sound.playFanfare();
-    await Dialogo.aviso({ sello: { texto: `${s} de ${r}`, tono: p >= 0.69 ? "ok" : "ink" }, titulo: "Fin de la partida", texto: nota, boton: "Nueva partida" });
+    const rec = nuevo ? `¡Nuevo récord del grupo!${antes ? ` (antes ${antes} de ${r})` : ""}` : `Récord del grupo: ${antes} de ${r}.`;
+    await Dialogo.aviso({ sello: { texto: `${s} de ${r}`, tono: p >= 0.69 ? "ok" : "ink" }, titulo: nuevo ? "¡Nuevo récord!" : "Fin de la partida", texto: `${nota} ${rec}`, boton: "Nueva partida" });
     this.score = 0;
     this.played = 0;
     Saved.clear("justone");
@@ -3449,6 +3456,7 @@ const JustOne = {
         <button class="btn btn-primary jo-btn" data-foco onclick="JustOne.newRound()">${prox ? `Nueva carta · adivina ${this.esc(prox)}` : "Nueva carta"}</button>
         ${this.played || this.score ? `<button class="btn btn-secondary" onclick="JustOne.resetScore()">Empezar de cero</button>` : ""}
       </div>
+      ${this.record(this.RONDAS) ? `<p class="liga-podio"><span class="liga-podio-t">🏆 Récord del grupo</span><span>${this.record(this.RONDAS)} de ${this.RONDAS} cartas</span></p>` : ""}
     </div>`;
   },
 

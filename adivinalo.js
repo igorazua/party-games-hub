@@ -587,6 +587,7 @@ const Adivinalo = {
         <p class="ad-pc-aviso">${this.AVISO_PC}</p>
         <button type="button" class="btn btn-primary ad-boton" ${this.puedeEmpezar() ? "" : "disabled"} onclick="Adivinalo.empezar()">Empezar</button>
         <button type="button" class="link-btn ad-ajuste" onclick="Ajustes.open('adivinalo')">Fallo: ${this.castigoActual() ? "resta 1 punto" : "sin castigo"} · cambiar en Ajustes</button>
+        ${typeof Liga !== "undefined" && Liga.podioHtml ? Liga.podioHtml("adivinalo") : ""}
       </div>
     </div>`;
   },

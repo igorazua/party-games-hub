@@ -394,6 +394,7 @@
             </fieldset>
 
             <button class="btn btn-primary" onclick="Spyfall.startReveal()">Repartir los papeles</button>
+            <div class="liga-podio-hueco" data-liga="spyfall"></div>
           </div>
 
           <!-- Reparto secreto, de uno en uno -->
@@ -473,6 +474,7 @@
           <p class="choice-hint">Con 5 o más jugadores, Mr. White lo hace más difícil.</p>
         </fieldset>
         <button class="btn btn-primary" onclick="Undercover.startReveal()">Repartir las palabras</button>
+        <div class="liga-podio-hueco" data-liga="undercover"></div>
       </div>
 
       <div id="undercover-reveal" class="card stage-card" style="display:none;">
@@ -543,6 +545,7 @@
           <p id="wave-goal" class="wave-goal"></p>
           <button id="wave-start-btn" class="btn btn-primary" onclick="Wavelength.newRound()">Empezar ronda</button>
           <button class="btn btn-secondary" onclick="Wavelength.resetScore()">Poner el marcador a cero</button>
+          <div class="liga-podio-hueco" data-liga="wavelength"></div>
           <div class="wave-feed" hidden><p class="wave-feed-h">Lo que va pasando</p><ol id="wave-feed-setup" class="wave-feed-list" aria-live="polite"></ol></div>
         </div>
       </div>
@@ -640,6 +643,7 @@
           <div id="tu-marcador-setup" class="marcador"></div>
           <button class="btn btn-primary" onclick="TimesUp.startGame()">Empezar la ronda 1</button>
           <button class="btn btn-secondary" onclick="Ajustes.open('timesup')">Tiempo y pases por turno</button>
+          <div class="liga-podio-hueco" data-liga="timesup"></div>
         </div>
       </div>
 
@@ -760,6 +764,7 @@
         </div>
 
         <button class="btn btn-primary" onclick="Smart10.startCard()">Sacar tarjeta y jugar</button>
+        <div class="liga-podio-hueco" data-liga="smart10"></div>
       </div>
 
       <!-- Pantalla de juego -->

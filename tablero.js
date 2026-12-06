@@ -136,6 +136,7 @@ const Tablero = {
             ${Object.entries(this.LEVELS).map(([v, l]) => chip("level", v, l)).join("")}
           </div>` : this.jugadoresHtml(game, opts, labels || { 1: "Juega primero", 2: "Contra" })}
         <button class="btn btn-primary" onclick="${game}.start()">Empezar</button>
+        ${typeof Liga !== "undefined" && Liga.podioHtml ? Liga.podioHtml(String(game).toLowerCase()) : ""}
       </div>`;
   },
 

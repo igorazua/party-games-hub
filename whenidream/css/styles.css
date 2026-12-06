@@ -2599,3 +2599,11 @@ h3 { color: var(--blue); }
   .scoreboard-table th:first-child, .scoreboard-table td:first-child { min-width: 0; max-width: 120px; padding-left: 0.35rem; padding-right: 0.3rem; }
 }
 
+
+/* Ganadores: podio en la portada y «lleva N victorias» en la pantalla final */
+.wid-podio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border: 1px dashed rgba(246, 211, 101, 0.5); border-radius: 12px; }
+.wid-podio-t { flex-basis: 100%; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-gold); }
+.wid-podio-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.wid-podio-p { padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); font-weight: 700; font-size: 0.9rem; }
+.wid-podio-p.lead { background: rgba(246, 211, 101, 0.22); }
+.wid-llevan { margin-top: 6px; font-weight: 700; color: var(--accent-gold); }

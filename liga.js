@@ -9,7 +9,13 @@
     blackstories: "Black Stories", cuatro: "4 en raya", tres: "3 en raya infinito", whenidream: "When I Dream",
     logic: "Lógica y Series", adivinalo: "Adivínalo", patata: "Patata bomba"
   };
-  const ORDEN = ["spyfall", "undercover", "wavelength", "timesup", "adivinalo", "patata", "smart10", "logic", "cuatro", "tres"];
+  const ORDEN = ["spyfall", "undercover", "wavelength", "timesup", "adivinalo", "patata", "smart10", "whenidream", "cuatro", "tres"];
+  // Cómo se gana cada uno (para el texto de la lista vacía)
+  const COMO = {
+    spyfall: "El Espía", undercover: "El Impostor", wavelength: "Wavelength por equipos", timesup: "Time's Up",
+    adivinalo: "Adivínalo", patata: "Patata bomba", smart10: "Smart 10 con meta", whenidream: "When I Dream",
+    cuatro: "4 en raya", tres: "3 en raya"
+  };
   const MAX = 300;
 
   const Liga = {
@@ -35,8 +41,7 @@
       d.log.unshift({ t: Date.now(), game, who: winners, text: text || "" });
       this.guardar(d);
       this.renderHub();
-      const quien = winners.length > 2 ? winners.slice(0, 2).join(", ") + " y " + (winners.length - 2) + " más" : winners.join(" y ");
-      if (window.Dialogo && Dialogo.nota) Dialogo.nota({ titulo: "Apuntado en Ganadores", texto: quien });
+      if (window.Dialogo && Dialogo.nota) Dialogo.nota({ titulo: "Apuntado en Ganadores", texto: this.llevan(game, winners, d.log) });
     },
 
     // Deshace el último apunte igual (al deshacer la jugada que ganó una partida de tablero)
@@ -51,6 +56,33 @@
       this.renderHub();
     },
 
+    // «Ana lleva 5 victorias» / «Ana y Luis: 3 y 1 victorias» (contando la que se acaba de apuntar)
+    llevan(game, winners, log) {
+      const c = Object.fromEntries(this.cuenta(game, log || this.datos().log));
+      const vic = n => `${n} ${n === 1 ? "victoria" : "victorias"}`;
+      if (winners.length === 1) return `${winners[0]} lleva ${vic(c[winners[0]] || 1)} en ${NOMBRE[game] || game}`;
+      const lista = winners.slice(0, 3).map(w => `${w} ${c[w] || 1}`).join(" · ");
+      return `Victorias en ${NOMBRE[game] || game}: ${lista}${winners.length > 3 ? ` y ${winners.length - 3} más` : ""}`;
+    },
+
+    // Podio de un juego para su pantalla de ajustes: los 3 que más ganan y «Ver todo».
+    // Vacío si aún no hay victorias (no se pinta una línea sin nada).
+    podioHtml(game) {
+      const top = this.cuenta(game, this.datos().log).slice(0, 3);
+      if (!top.length) return "";
+      const f = n => (typeof App !== "undefined" && App.ficha ? App.ficha(n, { tam: "s" }) : esc(n));
+      return `<div class="liga-podio" aria-label="Quién gana más a ${esc(NOMBRE[game] || game)}">
+        <span class="liga-podio-t">🏆 Quién gana más</span>
+        <span class="liga-podio-l">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${f(n)} <b>${v}</b></span>`).join("")}</span>
+        <button type="button" class="link-btn liga-podio-ver" onclick="Liga.open('${game}')">Ver todo</button>
+      </div>`;
+    },
+    // Rellena los huecos fijos <div data-liga="juego"> de las pantallas de ajustes
+    pintarPodios() {
+      if (typeof document === "undefined") return;
+      document.querySelectorAll("[data-liga]").forEach(el => { el.innerHTML = this.podioHtml(el.dataset.liga); });
+    },
+
     // Victorias por persona en un juego
     cuenta(game, log) {
       const c = {};
@@ -59,6 +91,7 @@
     },
 
     renderHub() {
+      this.pintarPodios();
       const el = document.getElementById("hub-liga-lead");
       if (!el) return;
       const e = this.datos().log[0];
@@ -69,10 +102,13 @@
         : App.grupo ? "Aquí se apunta quién gana cada juego" : "Poned nombres y se apunta quién gana cada juego";
     },
 
-    open() {
+    open(game) {
       window.sound.playClick();
       this.render();
       document.getElementById("modal-liga").classList.add("active");
+      // Desde el podio de un juego, se va directo a su apartado
+      const sec = game && document.querySelector(`#liga-juegos [data-juego="${game}"]`);
+      if (sec) setTimeout(() => sec.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
     },
     close() {
       window.sound.playClick();
@@ -84,15 +120,17 @@
       const box = document.getElementById("liga-juegos");
       const juegos = [...new Set([...ORDEN.filter(g => log.some(e => e.game === g)), ...log.map(e => e.game)])];
       if (!juegos.length) {
+        const juegosTxt = ORDEN.map(g => COMO[g]);
+        const lista = juegosTxt.slice(0, -1).join(", ") + " o " + juegosTxt[juegosTxt.length - 1];
         box.innerHTML = `<p class="liga-empty">${App.grupo
-          ? "Todavía no hay ganadores. Cuando alguien gane a El Espía, El Impostor, Wavelength por equipos, Time's Up, Smart 10 con meta, Lógica por turnos o 4 y 3 en raya con nombres, se apunta aquí."
+          ? `Todavía no hay ganadores. Cuando alguien gane a ${lista} con nombres, se apunta aquí.`
           : "Ahora jugáis sin nombres. Si ponéis nombres (o añadís invitados), aquí se apunta quién gana cada juego."}</p>`;
         return;
       }
       box.innerHTML = juegos.map(g => {
         const filas = log.filter(e => e.game === g);
         const top = this.cuenta(g, log).slice(0, 4);
-        return `<section class="gan-juego">
+        return `<section class="gan-juego" data-juego="${esc(g)}">
           <h4 class="gan-h">${esc(NOMBRE[g] || g)} <span class="gan-n">${filas.length} ${filas.length === 1 ? "partida" : "partidas"}</span></h4>
           <p class="gan-top">${top.map(([n, v], i) => `<span class="gan-p${i === 0 ? " lead" : ""}">${App.ficha(n, { tam: "s" })} <b>${v}</b></span>`).join("")}</p>
           <ul class="gan-log">${filas.slice(0, 5).map(e => `

@@ -641,3 +641,36 @@ function removePlayerMidGame(index) {
     }
     return true;
 }
+
+// ---------- Ganadores (el historial compartido con la app: localStorage «ganadores_viaje») ----------
+// Mismo formato que liga.js: { log: [{ t, game, who: [nombres], text }] }, lo más nuevo primero, máximo 300.
+// Los «Jugador N» / «Player N» sin nombre no se apuntan, igual que en la app.
+function leerGanadores() {
+    try {
+        const d = JSON.parse(localStorage.getItem('ganadores_viaje'));
+        if (d && Array.isArray(d.log)) return d;
+    } catch (e) { }
+    return { log: [] };
+}
+
+// Victorias por persona en When I Dream, de más a menos
+function cuentaGanadoresWid(log) {
+    const c = {};
+    (log || leerGanadores().log).filter(e => e.game === 'whenidream').forEach(e => e.who.forEach(w => { c[w] = (c[w] || 0) + 1; }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+// Se apunta una sola vez por partida (la pantalla final se vuelve a pintar al recargar o retomar)
+function apuntarGanadores() {
+    if (gameState.apuntado) return;
+    gameState.apuntado = true;
+    saveGame();
+    const win = getWinners();
+    const who = win.map(p => p.name).filter(n => n && !/^(Jugador|Player) \d+$/.test(n));
+    if (!who.length) return;
+    const d = leerGanadores();
+    const pts = win[0].totalScore;
+    d.log.unshift({ t: Date.now(), game: 'whenidream', who, text: `${who.length > 1 ? 'Empatan' : 'Gana'} con ${pts} punto${pts === 1 ? '' : 's'}` });
+    d.log = d.log.slice(0, 300);
+    try { localStorage.setItem('ganadores_viaje', JSON.stringify(d)); } catch (e) { }
+}

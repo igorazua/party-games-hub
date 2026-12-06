@@ -677,6 +677,7 @@ Object.assign(Patata, {
         <p class="pt-pc-aviso">${this.AVISO_PC}</p>
         <button type="button" class="btn btn-primary pt-boton" ${this.puedeEncender() && !this.encendiendo ? "" : "disabled"} onclick="Patata.encender()">${this.encendiendo ? "Preparando…" : "Encender la mecha"}</button>
         <button type="button" class="link-btn pt-ajuste" onclick="Ajustes.open('patata')">Pasar: ${this.ajuste("pase") === "corro" ? "en corro" : "a quien quieras"} · cambiar en Ajustes</button>
+        ${typeof Liga !== "undefined" && Liga.podioHtml ? Liga.podioHtml("patata") : ""}
       </div>
     </div>`;
   },

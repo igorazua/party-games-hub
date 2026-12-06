@@ -34,6 +34,14 @@ Para cada uno de los 13 juegos: El Espía, Impostor, Wavelength, Time's Up, Just
 | Puntos y final | cuándo se gana algo y cuándo acaba la partida |
 | Ordenador | qué enseña la pantalla grande que el móvil no enseña, y cómo se reparte |
 
+## Ganadores y récords en cada juego (aprobado el 6/12/2026)
+
+- **Juegos con ganador** (El Espía, El Impostor, Wavelength, Time's Up, Adivínalo, Patata bomba, Smart 10 con meta, When I Dream, 4 y 3 en raya): al acabar, se apunta en Ganadores (solo con nombres; los «Jugador N» no cuentan) y sale un aviso con «Ana lleva 5 victorias en …».
+- **En la pantalla de ajustes de cada uno, debajo de empezar:** el podio de ese juego (los 3 que más ganan) y «Ver todo», que abre Ganadores en su apartado. Si aún no hay victorias, no se enseña nada.
+- **When I Dream** vive en su propia página: apunta en el mismo historial, enseña el podio en su portada y «lleva N victorias» en la pantalla final.
+- **Récords en vez de ganador:** Just One guarda el récord del grupo según el número de cartas (9 de 10 y 9 de 13 no se comparan); Lógica y Series ya tenía «Tu récord» por categoría.
+- **Sin ganador ni récord:** ¿Quién es más probable?, Acertijos y Black Stories.
+
 ## Ejemplo hecho: Just One
 
 ### Fallos en el código actual

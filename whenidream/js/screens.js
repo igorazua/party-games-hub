@@ -159,6 +159,7 @@ function renderHomeScreen() {
                         ${t('buttons.continue')}
                     </button>
                 ` : ''}
+                ${podioWid()}
                 <button class="btn btn-secondary" onclick="showRulesModal()">
                     ${t('buttons.rules')}
                 </button>
@@ -207,6 +208,16 @@ function startNewGame() {
         if (enLaApp()) { allowUnload = true; location.href = '../?jugar=whenidream'; return; }
         navigateTo('config');
     });
+}
+
+// Podio de When I Dream en la portada: los 3 que más ganan (nada si aún no hay victorias)
+function podioWid() {
+    const top = cuentaGanadoresWid().slice(0, 3);
+    if (!top.length) return '';
+    return `<div class="wid-podio" aria-label="Quién gana más">
+        <span class="wid-podio-t">🏆 Quién gana más</span>
+        <span class="wid-podio-l">${top.map(([n, v], i) => `<span class="wid-podio-p${i === 0 ? ' lead' : ''}">${escapeHtml(n)} <b>${v}</b></span>`).join('')}</span>
+    </div>`;
 }
 
 // Ficha con el avatar de la app (solo si la partida viene de «¿Quién juega?»)
@@ -1536,7 +1547,10 @@ function proceedAfterRanking() {
  * Results Screen
  */
 function renderResultsScreen() {
+    apuntarGanadores();
     const winners = getWinners();
+    const cuenta = Object.fromEntries(cuentaGanadoresWid());
+    const llevan = winners.filter(w => cuenta[w.name]).map(w => `${escapeHtml(w.name)} lleva ${cuenta[w.name]} ${cuenta[w.name] === 1 ? 'victoria' : 'victorias'}`).join(' · ');
     const ranking = getPlayerRanking();
 
     // Generate simple table rows for all players
@@ -1561,6 +1575,7 @@ function renderResultsScreen() {
         verb: winners.length > 1 ? t('screens.results.verbPlural') : t('screens.results.verbSingular'),
         points: winners[0].totalScore
     })}</p>
+                ${llevan ? `<p class="wid-llevan">🏆 ${llevan}</p>` : ''}
             </div>
             
             <!-- Centered Ranking Table -->
