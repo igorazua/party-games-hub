@@ -146,7 +146,7 @@ Sale el reto y el botón «Hecho» se activa a los 2 segundos.
 - **Palabras:** unas 150 para las pruebas de letras, más retos de voz alta. Se aprovechan las listas de Adivínalo.
 - **Generadas al azar** (sin escribir): cuentas, series, códigos, cables, colores, globos, Simón, trazos y figuras.
 
-## Cambios v3 (6/12/2026) — pendientes de aprobación
+## Cambios v3 (6/12/2026) — aprobados por Igor el 6/12/2026
 
 Tras probarla en el móvil. Sustituyen a lo que diga el resto de la ficha donde choquen.
 
@@ -199,6 +199,9 @@ Tras probarla en el móvil. Sustituyen a lo que diga el resto de la ficha donde 
 - **Espejo:** toca la figura que es el reflejo exacto de la de arriba.
 - **Sopa de letras mini:** encuentra una palabra de 4 letras en una cuadrícula de 4×4.
 - **Ruleta:** para la flecha giratoria en el color que te piden.
+- **Colores trampa, en las dos direcciones:** a veces piden el color de la tinta y a veces lo que dice la palabra; el enunciado lo deja claro («¿De qué color está escrita?» / «¿Qué color dice?»).
+- **¿De qué color es…?:** un dibujo de tinta con varias cosas coloreadas; «¿de qué color es el paraguas?», con botones de colores.
+- **¿Dónde está…?:** una escena dibujada y abarrotada; toca el objeto que te piden (el gato, la llave, el sombrero rojo). En difícil, más gente y objetos más pequeños. Escenas originales, nada copiado de libros conocidos.
 - **Bandeja:** inclina el móvil para llevar un vaso por la bandeja sin que se caiga (con un vaso, cuenta como movimiento).
 
 ### Pruebas sin navegador nuevas
