@@ -49,34 +49,37 @@ El juego pregunta «¿de qué color es el paraguas?» y pinta cada objeto de roj
 
 - contorno negro grueso y cerrado (sin huecos por los que «se escape» el relleno);
 - **interior blanco liso, sin rayado ni sombreado** encima de la zona que se colorea;
-- solo unas pocas líneas negras de detalle (las varillas del paraguas, la cinta del sombrero…).
+- solo unas pocas líneas negras de detalle (las varillas del paraguas, la cinta del sombrero…);
+- las partes que **no** se colorean van en **gris claro liso** (`#CCCCCC`), nunca en blanco: así se distinguen de la zona que sí se pinta. Están indicadas en la tabla.
 
 | Archivo | Dibujo |
 |---|---|
-| `paraguas` | Paraguas abierto con mango curvo |
-| `sombrero` | Sombrero de ala ancha con cinta |
+| `paraguas` | Paraguas abierto con mango curvo. La tela en blanco; el mango, en gris |
+| `sombrero` | Sombrero de ala ancha con cinta. Todo en blanco; la cinta, en gris |
 | `globo` | Globo de fiesta con su cordel |
-| `flor` | Flor de cinco pétalos, vista de frente, sin tallo |
-| `pez` | Pez de perfil mirando a la izquierda |
-| `casa` | Casita con tejado a dos aguas y puerta |
+| `flor` | Flor de cinco pétalos, vista de frente, sin tallo. Los pétalos en blanco; el centro, en gris |
+| `pez` | Pez de perfil mirando a la izquierda. Todo en blanco, con el ojo negro |
+| `casa` | Casita con tejado a dos aguas y puerta. Las paredes en blanco; el tejado y la puerta, en gris |
 | `taza` | Taza con asa y dos hilos de vapor |
 | `estrella` | Estrella de cinco puntas |
-| `persona` | Personaje de cuerpo entero y de frente, simpático, con una camiseta lisa bien grande (la camiseta es lo que se colorea) |
+| `persona` | Personaje de cuerpo entero y de frente, simpático, con una camiseta lisa bien grande. La camiseta en blanco; la cara, las manos, el pelo y los pantalones, en gris |
 
 ### B. Objetos de tinta (15)
 
 Estos sí llevan el grabado completo, con su rayado y su volumen, en negro sobre el fondo blanco.
 
+Ojo con `luna`, `hoja`, `rayo` y `llave`: una prueba del juego los compara con su reflejo en un espejo, así que tienen que ser **claramente asimétricos de izquierda a derecha** (si se voltean, se tiene que notar).
+
 | Archivo | Dibujo |
 |---|---|
 | `patata` | Una patata con un par de ojos de patata (los hoyuelos), sin cara |
-| `luna` | Luna en cuarto creciente |
-| `hoja` | Hoja de árbol con su nervio central |
+| `luna` | Luna en cuarto creciente, con las puntas hacia la derecha |
+| `hoja` | Hoja de árbol con su nervio central, inclinada en diagonal: el rabito abajo a la izquierda y la punta arriba a la derecha |
 | `corazon` | Corazón |
 | `gota` | Gota de agua |
-| `rayo` | Rayo en zigzag |
+| `rayo` | Rayo en zigzag, que baja de arriba a la derecha hacia abajo a la izquierda |
 | `ancla` | Ancla de barco |
-| `llave` | Llave antigua |
+| `llave` | Llave antigua en diagonal: la cabeza arriba a la izquierda y los dientes abajo a la derecha |
 | `nube` | Nube redondeada |
 | `gato` | Cabeza de gato de frente, con bigotes |
 | `mosca` | Mosca vista desde arriba, con las alas abiertas |
