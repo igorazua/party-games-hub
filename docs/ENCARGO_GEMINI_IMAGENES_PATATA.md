@@ -12,6 +12,38 @@ marca/patata-gemini/
 
 Nada más. **No toques el código, no conviertas las imágenes y no hagas commit.** La carpeta no se sube a git.
 
+## Versión rápida: 5 imágenes en vez de 96 (la buena)
+
+Sirve para ChatGPT, Gemini o cualquier generador gratuito. En vez de un archivo por dibujo, se piden **láminas de 3 × 3**: nueve dibujos en una sola imagen, y Claude los recorta después. Son cuatro láminas y el estallido aparte, que va grande.
+
+Guárdalas en `marca/patata-gemini/` como `lamina-1.png` … `lamina-4.png` y `estallido.png`. Si una lámina sale mal, se repite solo esa.
+
+Empieza cada petición con este párrafo de estilo y añade debajo el de la lámina:
+
+> Imagen cuadrada. Lámina de ilustraciones al estilo de un grabado antiguo a tinta negra: contorno grueso y seguro, algo de rayado cruzado, con humor y encanto. Fondo blanco puro y liso, sin textura de papel, sin sombras en el suelo, sin marcos ni líneas de separación. Nueve dibujos sueltos colocados en una cuadrícula de 3 × 3, cada uno centrado en su casilla, del mismo tamaño, con mucho aire alrededor y sin tocarse entre sí. Siluetas rotundas y poco detalle interior, porque se verán muy pequeños. Sin ningún texto, letra, número ni firma.
+
+**Lámina 1** (los que el juego colorea):
+
+> Los dibujos van SIN color: interior blanco liso sin rayado, contorno negro cerrado, y en gris claro liso las partes que indico. Fila 1: un paraguas abierto (mango gris), un sombrero de ala ancha (cinta gris), un globo de fiesta con cordel. Fila 2: una flor de cinco pétalos vista de frente (centro gris), un pez de perfil mirando a la izquierda, una casita con tejado a dos aguas (tejado y puerta grises). Fila 3: una taza con asa y vapor, una estrella de cinco puntas, un personaje de cuerpo entero con una camiseta lisa blanca muy grande (cara, manos, pelo y pantalones grises).
+
+**Lámina 2** (tinta):
+
+> Solo tinta negra. Fila 1: una patata con hoyuelos y sin cara, una luna en cuarto creciente con las puntas hacia la derecha, una hoja de árbol inclinada en diagonal con la punta arriba a la derecha. Fila 2: un corazón, una gota de agua, un rayo en zigzag que baja de arriba a la derecha hacia abajo a la izquierda. Fila 3: un ancla de barco, una llave antigua en diagonal con la cabeza arriba a la izquierda, una nube redondeada.
+
+**Lámina 3** (tinta):
+
+> Solo tinta negra. Fila 1: una cabeza de gato de frente con bigotes, una mosca vista desde arriba con las alas abiertas, un ratón de cuerpo entero de perfil mirando a la derecha. Fila 2: una cuña de queso con agujeros, un globo redondo y negro con una mecha arriba, un gato agazapado con cara de malo, de perfil. Fila 3: una patata convertida en bomba, con tapa metálica y una mecha hacia arriba a la derecha, sin fuego; la misma patata-bomba con cara de pánico y gotas de sudor; la misma patata-bomba ya explotada, chamuscada, con ojos en espiral y humo.
+
+**Lámina 4** (piezas de la explosión, con color):
+
+> Tinta negra con fuego naranja y amarillo. Fila 1: una chispa de mecha con rayos, una bocanada de humo negro y gris, otra bocanada de humo distinta. Fila 2: un trozo de patata chamuscada con bordes rotos, otro trozo de patata más alargado, una tapa metálica de bomba abollada. Fila 3: una llamarada pequeña, un tramo corto de mecha trenzada, un puñado de cascotes y astillas.
+
+**Estallido** (imagen aparte, un solo dibujo que ocupe casi todo):
+
+> Imagen cuadrada, grabado antiguo a tinta. Una nube de explosión de cómic antiguo vista de frente: estrella irregular con muchos picos, fuego naranja y amarillo dentro y contorno negro grueso. El centro vacío, sin letras. Fondo blanco puro y liso, sin texto ni firma.
+
+Lo que sigue en este documento es la versión larga (un archivo por dibujo), por si algún día se quieren a más calidad.
+
 ## Para qué son
 
 «Patata bomba» es un juego de la app Modo Avión: el móvil es una bomba que pasa de mano en mano y, para soltarla, hay que superar mini pruebas de pocos segundos. Hoy los dibujos de esas pruebas están hechos en código y quedan pobres. Hay que sustituirlos por dibujos con el estilo del resto de la app.
