@@ -389,6 +389,8 @@ const Patata = {
     this.alt = !this.alt;
     this.sonar("playTictac", this.alt);
     this.vibrar(12 + Math.round(f * 40));
+    // Con el tic-tac ya al máximo, a la patata se le pone cara de susto (no dice cuánto falta: puede aguantar mucho)
+    if (f >= 1 && !this._susto) { this._susto = true; const b = this.el("pt-bomba"), d = b && b.querySelector ? b.querySelector(".pt-b-img") : null; if (d && d.setAttribute) d.setAttribute("src", this.IMG + "bomba-susto.webp"); }
     this.proxTic = t + cada;
   },
   tic() {
@@ -630,14 +632,12 @@ Object.assign(Patata, {
     return `<span class="pt-corazones" role="img" aria-label="${n} de ${total} vidas">${Array.from({ length: total }, (_, i) => this.corazon(i < n)).join("")}</span>`;
   },
   // La bomba: cuerpo, tapa y una mecha de largo fijo con una chispa que chisporrotea (nunca se acorta: no enseña el tiempo)
+  // Los dibujos del juego: imágenes propias en assets/patata/ (salen de scripts/laminas-patata.py)
+  IMG: "assets/patata/",
+  img(nombre, cls) { return `<img class="${cls || "pt-img"}" src="${this.IMG}${nombre}.webp" alt="" draggable="false">`; },
+  // La bomba: una patata con mecha de largo fijo y una chispa que chisporrotea (nunca se acorta: no enseña el tiempo)
   bombaSvg() {
-    return `<svg class="pt-bomba-dib" viewBox="0 0 120 120" aria-hidden="true">
-      <circle class="pt-b-cuerpo" cx="56" cy="74" r="38"/>
-      <path class="pt-b-brillo" d="M36 58c4-9 12-13 21-13" fill="none"/>
-      <rect class="pt-b-tapa" x="45" y="30" width="23" height="13" rx="3"/>
-      <path class="pt-b-mecha" d="M62 30c2-11 12-14 19-22" fill="none"/>
-      <g transform="translate(84 6)"><g class="pt-chispa"><path d="M0-9V9M-9 0H9M-6.4-6.4 6.4 6.4M6.4-6.4-6.4 6.4"/></g></g>
-    </svg>`;
+    return `<span class="pt-bomba-dib" aria-hidden="true">${this.img("bomba", "pt-b-img")}${this.img("chispa", "pt-chispa")}</span>`;
   },
   estallidoSvg() {
     const p = [];
@@ -663,7 +663,8 @@ Object.assign(Patata, {
   // Solo adorna: la partida ya está en «¿A quién le ha explotado?». La pantalla de la prueba no se borra: pasa a una capa
   // por encima y cada parte (las palabras de la pregunta, los botones, las teclas, el dibujo hecho añicos) sale volando.
   // La capa tapa los toques mientras dura, para que el dedo que iba a responder no marque a nadie sin querer.
-  ARTE: { estallido: "", humo: "", trozos: [] },   // imágenes (.webp) cuando las haya; mientras, dibujo en código
+  // Imágenes de la explosión; si falta alguna, se usa el dibujo hecho en código
+  ARTE: { estallido: "assets/patata/estallido.webp", humo: ["assets/patata/humo-1.webp", "assets/patata/humo-2.webp"], trozos: ["assets/patata/trozo-1.webp", "assets/patata/trozo-2.webp", "assets/patata/tapa.webp", "assets/patata/cascotes.webp"] },
   BOOM_MS: 1500,
   TROZOS: ["M6 14 17 5l14 6 4 14-11 10-15-3z", "M4 20 12 7l17 2 7 12-9 13-16-2z", "M8 9l20-3 7 13-6 15-18-2-6-12z"],
   quitarEstallido() {
@@ -783,7 +784,7 @@ Object.assign(Patata, {
     let h = `<span class="pt-boom-onda"></span><span class="pt-boom-onda b"></span><div class="pt-boom-nube">${this.estallidoHtml()}</div>`;
     for (let i = 0; i < 7; i++) {
       const a = az(0, Math.PI * 2), d = az(0.12, 0.34) * M, w = az(0.3, 0.55) * Math.min(W, H);
-      const dentro = this.ARTE.humo ? `<img src="${this.esc(this.ARTE.humo)}" alt="" draggable="false">` : "";
+      const dentro = this.ARTE.humo.length ? `<img src="${this.esc(this.ARTE.humo[i % this.ARTE.humo.length])}" alt="" draggable="false">` : "";
       h += `<span class="pt-boom-humo${dentro ? " img" : ""}" style="--w:${w.toFixed(0)}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - M * 0.14).toFixed(0)}px;--t:${az(1100, 1450).toFixed(0)}ms;--d:${az(40, 220).toFixed(0)}ms">${dentro}</span>`;
     }
     for (let i = 0; i < 30; i++) {
@@ -851,6 +852,7 @@ Object.assign(Patata, {
     const root = this.raiz();
     if (!root) return;
     this.quitarEstallido();
+    this._susto = false;
     root.innerHTML = `<div class="pt-bomba" id="pt-bomba" data-fase="mecha">
       <div class="pt-cabeza">${this.bombaSvg()}${this.cfg.pase === "corro" ? `<div class="pt-tiene" id="pt-tiene"></div>` : ""}</div>
       <p class="pt-pc-aviso">${this.AVISO_PC}</p>
@@ -997,7 +999,7 @@ Object.assign(Patata, {
     flor: `<circle cx="20" cy="20" r="4"/><circle cx="20" cy="10" r="5"/><circle cx="30" cy="20" r="5"/><circle cx="20" cy="30" r="5"/><circle cx="10" cy="20" r="5"/>`
   },
   ASIMETRICAS: ["rayo", "llave", "hoja", "luna"],
-  forma(id, cls) { return `<svg viewBox="0 0 40 40" class="pt-sv${cls ? " " + cls : ""}" aria-hidden="true">${this.FORMAS[id]}</svg>`; },
+  forma(id, cls) { return this.img(id, "pt-sv-img" + (cls ? " " + cls : "")); },
   // n posiciones distintas en una cuadrícula (cada una con un pequeño desvío)
   celdas(n, cols, rows) {
     return this.mezclar([...Array(cols * rows).keys()]).slice(0, n).map(i => ({
@@ -1290,8 +1292,8 @@ Patata.TIPOS = {};
     const n = P.nivel(dif), k = [P.ent(3, 7), P.ent(5, 10), P.ent(8, 14)][n], otras = [0, 3, 8][n];
     const pos = P.celdas(k + otras, 6, 5);
     const resto = Object.keys(P.FORMAS).filter(x => x !== "patata");
-    const g = pos.map((p, i) => `<g transform="translate(${(p.x - 6).toFixed(1)} ${(p.y * 0.8 - 6).toFixed(1)}) scale(.3)">${P.FORMAS[i < k ? "patata" : P.elegir(resto)]}</g>`).join("");
-    return { k, html: `<svg viewBox="0 0 100 80" class="pt-sv pt-sv-dib" role="img" aria-label="Dibujos">${g}</svg>` };
+    const g = pos.map((p, i) => `<image href="${P.IMG}${i < k ? "patata" : P.elegir(resto)}.webp" x="${(p.x - 6.5).toFixed(1)}" y="${(p.y * 0.8 - 6.5).toFixed(1)}" width="13" height="13"/>`).join("");
+    return { k, html: `<svg viewBox="0 0 100 80" class="pt-sv-dib" role="img" aria-label="Dibujos">${g}</svg>` };
   };
   T("dibujos", "numeros", "Cuenta los dibujos", dif => {
     const d = dibujos(dif);
@@ -1520,7 +1522,7 @@ Patata.TIPOS = {};
   T("mosca", "reflejos", "Atrapa la mosca", dif => {
     const n = P.nivel(dif), vel = [0.02, 0.035, 0.055][n];
     const a = Math.random() * 6.28;
-    const it = { id: 1, x: P.ent(25, 75), y: P.ent(25, 75), vx: Math.cos(a) * vel, vy: Math.sin(a) * vel, html: `<svg viewBox="0 0 40 40" class="pt-sv pt-mosca" aria-hidden="true"><ellipse cx="20" cy="22" rx="6" ry="9"/><ellipse class="f" cx="20" cy="13" rx="4" ry="3.5"/><ellipse cx="11" cy="17" rx="7" ry="4" transform="rotate(-30 11 17)"/><ellipse cx="29" cy="17" rx="7" ry="4" transform="rotate(30 29 17)"/></svg>`, aria: "Mosca", cls: "pt-it-mosca" };
+    const it = { id: 1, x: P.ent(25, 75), y: P.ent(25, 75), vx: Math.cos(a) * vel, vy: Math.sin(a) * vel, html: P.img("mosca", "pt-mosca"), aria: "Mosca", cls: "pt-it-mosca" };
     const r = P.base("mosca", { kind: "lienzo", enun: "¡Toca la mosca!", items: [it], vel, cambio: 0, limite: 9000, repinta: false });
     r.evento = function (e) { return e.k === "toca" ? "ok" : e.k === "fondo" ? "mal" : null; };
     r.tic = function (dt) {
@@ -1545,7 +1547,7 @@ Patata.TIPOS = {};
     const cel = P.celdas(k, 3, 3), mecha = P.rand(k);
     const items = cel.map((c, i) => ({
       id: i + 1, x: c.x, y: c.y, mecha: i === mecha, aria: i === mecha ? "Globo con mecha" : "Globo", cls: i === mecha ? "pt-it-mecha" : "",
-      html: `<svg viewBox="0 -6 40 56" class="pt-sv pt-globo" aria-hidden="true"><ellipse cx="20" cy="20" rx="13" ry="16"${i === mecha ? ` class="f"` : ""}/><path d="M20 36l-3 5h6zM20 41c-3 4 3 6 0 8"/>${i === mecha ? `<path d="M20 4c1-4 4-6 7-7"/><path d="M28-4l3-3M28-4l4 1M28-4v-4"/>` : ""}</svg>`
+      html: P.img(i === mecha ? "globo-mecha" : "globo-" + P.elegir(["rojo", "azul", "verde", "amarillo", "naranja", "morado"]), "pt-globo")
     }));
     const r = P.base("globos", { kind: "lienzo", enun: `Revienta los ${k - 1} globos, pero no el de la mecha`, items, k, limite: 12000, repinta: false });
     r.evento = function (e) {
@@ -2089,7 +2091,7 @@ Patata.TIPOS = {};
   const ART_ICO = { paraguas: ["el", "paraguas", 0], sombrero: ["el", "sombrero", 0], globo: ["el", "globo", 0], flor: ["la", "flor", 1], pez: ["el", "pez", 0], casa: ["la", "casa", 1], taza: ["la", "taza", 1], estrella: ["la", "estrella", 1], gato: ["el", "gato", 0], llave: ["la", "llave", 1] };
   const COLORABLES = ["paraguas", "sombrero", "globo", "flor", "pez", "casa", "taza", "estrella"];
   const ADJ = { rojo: ["rojo", "roja"], azul: ["azul", "azul"], verde: ["verde", "verde"], amarillo: ["amarillo", "amarilla"], naranja: ["naranja", "naranja"], morado: ["morado", "morada"] };
-  const icono = (id, color, cls) => `<svg viewBox="0 0 40 40" class="pt-dib${cls ? " " + cls : ""}" aria-hidden="true">${ICONOS[id](color ? P.COLORES[color] : "")}</svg>`;
+  const icono = (id, color, cls) => P.img(id + (color ? "-" + color : ""), "pt-dib" + (cls ? " " + cls : ""));
   P.ICONOS = ICONOS;
   // Una escena son datos: { fuente: { tipo: "svg" } o { tipo: "img", src: "…webp" }, objetos: [{ id, nombre, color, caja: { x, y, w, h } }] }
   // con las cajas en % del ancho y del alto. Para cambiar el dibujo provisional por una imagen basta con cambiar la fuente
@@ -2098,7 +2100,7 @@ Patata.TIPOS = {};
     const f = escena.fuente;
     const fondo = f.tipo === "img"
       ? `<img class="pt-escena-img" src="${P.esc(f.src)}" alt="" draggable="false">`
-      : `<svg viewBox="0 0 100 100" class="pt-escena-svg" aria-hidden="true">${escena.objetos.map(o => `<g transform="translate(${o.caja.x.toFixed(1)} ${o.caja.y.toFixed(1)}) scale(${(o.caja.w / 40).toFixed(3)})">${ICONOS[o.nombre](o.dibujo || "")}</g>`).join("")}</svg>`;
+      : `<svg viewBox="0 0 100 100" class="pt-escena-svg" aria-hidden="true">${escena.objetos.map(o => `<image href="${P.IMG}${o.nombre}${o.pinta ? "-" + o.pinta : ""}.webp" x="${o.caja.x.toFixed(1)}" y="${o.caja.y.toFixed(1)}" width="${o.caja.w.toFixed(1)}" height="${o.caja.h.toFixed(1)}"/>`).join("")}</svg>`;
     const cajas = escena.objetos.map(o => `<span class="pt-caja" data-k="toca" data-v="${o.id}" data-pd="1" role="button" aria-label="${P.esc(o.nombre + (o.color ? " " + o.color : ""))}" style="left:${o.caja.x.toFixed(1)}%;top:${o.caja.y.toFixed(1)}%;width:${o.caja.w.toFixed(1)}%;height:${o.caja.h.toFixed(1)}%"></span>`).join("");
     return `<div class="pt-lienzo pt-escena-g${cls ? " " + cls : ""}">${fondo}${cajas}</div>`;
   };
@@ -2153,7 +2155,7 @@ Patata.TIPOS = {};
     const [art, nom, fem] = ART_ICO[tipoObj];
     const desc = `${art} ${nom}${colObj ? " " + ADJ[colObj][fem] : ""}`;
     const obj = items.find(x => x.obj);
-    const escena = { fuente: { tipo: "svg" }, objetos: items.slice().sort((a, b) => a.z - b.z).map(it => ({ id: it.id, nombre: it.tipo, color: it.color, dibujo: it.pinta ? P.COLORES[it.pinta] : "", caja: { x: it.x - tam / 2, y: it.y - tam / 2, w: tam, h: tam } })) };
+    const escena = { fuente: { tipo: "svg" }, objetos: items.slice().sort((a, b) => a.z - b.z).map(it => ({ id: it.id, nombre: it.tipo, color: it.color, pinta: it.pinta || "", caja: { x: it.x - tam / 2, y: it.y - tam / 2, w: tam, h: tam } })) };
     const r = P.base("donde", { kind: "lienzo", enun: `¿Dónde está ${desc}?`, escena, items, tam, objetivo: obj.id, desc, tipoObj, colObj, limite: [14000, 17000, 20000][n], repinta: false });
     r.evento = function (e) { return e.k === "toca" ? (e.v === this.objetivo ? "ok" : "mal") : null; };
     r.buena = function () { return this.evento({ k: "toca", v: this.objetivo }); };
@@ -2336,8 +2338,8 @@ Patata.TIPOS = {};
       return this.evento({ k: "dedo", f: "mueve", x: this.gx(g), y: g.y });
     };
     r.html = function () {
-      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true"><circle cx="8" cy="92" r="6" fill="#2f6b4f" stroke="#1c1917" stroke-width="1.5"/><path d="M82 18h16l-2-14z" fill="#f2c94c" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round" transform="translate(-8 4)"/><circle cx="88" cy="12" r="1.6" fill="#1c1917"/>` +
-        this.gatos.map((g, i) => `<g class="pt-gato" data-g="${i}" transform="translate(${(this.gx(g) - 8).toFixed(1)} ${g.y - 8})"><g transform="scale(.4)">${ICONOS.gato()}</g></g>`).join("") +
+      return `<p class="pt-enun">${P.esc(this.enun)}</p><p class="pt-sub">${P.esc(this.sub)}</p><div class="pt-lienzo" data-ptr="dedo"><svg viewBox="0 0 100 100" class="pt-trazo" aria-hidden="true"><circle cx="8" cy="92" r="6" fill="#2f6b4f" stroke="#1c1917" stroke-width="1.5"/><image href="${P.IMG}queso.webp" x="78" y="3" width="19" height="19"/>` +
+        this.gatos.map((g, i) => `<g class="pt-gato" data-g="${i}" transform="translate(${(this.gx(g) - 8).toFixed(1)} ${g.y - 8})"><image href="${P.IMG}gato-acecho.webp" x="-2" y="-2" width="20" height="20"/></g>`).join("") +
         `</svg><span class="pt-raton" id="pt-raton" style="left:8%;top:92%"></span></div>`;
     };
     r.actualiza = function (el) {

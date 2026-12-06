@@ -1162,15 +1162,15 @@ const ronda = async (r, nombre) => {
     // Dibujos propios: nada de imágenes ni emojis
     const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1F2FF}]/u;
     let limpio = true;
-    for (const id of NUEVAS) { const h = P.TIPOS[id].gen("normal").html(); if (emoji.test(h) || /<img|url\(|\.png|\.jpg|\.webp|\.svg|http/i.test(h)) limpio = false; }
-    ok(limpio, "Los dibujos son SVG propio de trazo de tinta: sin emojis ni imágenes externas");
+    for (const id of NUEVAS) { const h = P.TIPOS[id].gen("normal").html(); if (emoji.test(h) || /url\(|\.png|\.jpg|\.svg|http/i.test(h) || (h.match(/[\w\/.-]+\.webp/g) || []).some(u => !/^assets\/patata\/[a-z0-9-]+\.webp$/.test(u) || !fs.existsSync(raiz + "/" + u))) limpio = false; }
+    ok(limpio, "Los dibujos son propios (SVG o imágenes de assets/patata que existen): sin emojis ni imágenes externas");
     // ¿De qué color es…?
     let color = true;
     for (let k = 0; k < 300; k++) {
       const q = P.TIPOS.colorde.gen(["facil", "normal", "dificil"][k % 3]), o = q.objetivo;
-      const n = (q.previo.match(/<svg/g) || []).length;
+      const n = (q.previo.match(/pt-dib/g) || []).length;
       if (n !== [3, 4, 5][k % 3] || q.ops.filter(x => x.ok).length !== 1 || q.ops[q.c].t !== o.color.toUpperCase() || !new RegExp(`¿De qué color es (el|la) ${r.P.ICONOS ? "[a-zé]+" : ""}\\?`).test(q.enun) || !q.ops.every(x => /background:#/.test(x.css))) color = false;
-      if (!q.previo.includes(P.COLORES[o.color])) color = false;
+      if (!q.previo.includes(`${o.tipo}-${o.color}.webp`)) color = false;
     }
     ok(color, "¿De qué color es…?: un dibujo con 3 a 5 objetos, una sola respuesta correcta y botones de colores");
     // ¿Dónde está…?
