@@ -1074,7 +1074,7 @@ Object.assign(Patata, {
 });
 
 // ---------------------------------------------------------------------
-// Las pruebas: unas 49 en 7 familias. Cada una se registra con T(id, familia, nombre, gen(dificultad)).
+// Las pruebas: 67 tipos en 7 familias (v3). Cada una se registra con T(id, familia, nombre, gen(dificultad)).
 // ---------------------------------------------------------------------
 Patata.TIPOS = {};
 (function () {

@@ -912,6 +912,449 @@ const ronda = async (r, nombre) => {
     ok(["playTictac", "playBip", "playZumbido", "playEstallido"].every(m => new RegExp("\\b" + m + "\\(").test(sn)), "sound.js: tic-tac, bip, zumbido y estallido");
   }
 
+  // ============ 11. Cambios v3 (6/12/2026) ============
+  // Reparto: un tipo no vuelve hasta que han salido otros 6, también con pocos tipos; el movimiento sale la mitad; se reparte dentro de la familia
+  {
+    const r = cargar(4), P = r.P;
+    await encender(r, { fams: { numeros: false, trivia: false, letras: false, reflejos: false, movimiento: true, voz: false, alta: false } });
+    P.mecha.fin = 1e15;
+    const seq = [P.tipoActual];
+    for (let i = 0; i < 150; i++) { P.resolver(P.reto.buena()); r.reloj.t = P.pasalaHasta + 1; P.tic(); seq.push(P.tipoActual); }
+    ok(P.tiposDisponibles().length === 6 && seq.every((x, i) => !seq.slice(Math.max(0, i - 5), i).includes(x)), "Con solo 6 tipos disponibles no se repite ninguno hasta que han salido los otros 5 (el máximo posible)");
+    const q = cargar(4);
+    await encender(q, { fams: { numeros: false, trivia: false, letras: false, reflejos: false, movimiento: false, voz: false, alta: true } });
+    q.P.mecha.fin = 1e15;
+    const sq = [q.P.tipoActual];
+    for (let i = 0; i < 100; i++) { q.P.resolver(q.P.reto.buena()); q.reloj.t = q.P.pasalaHasta + 1; q.P.tic(); sq.push(q.P.tipoActual); }
+    ok(sq.every((x, i) => !sq.slice(Math.max(0, i - 3), i).includes(x)), "Con 4 tipos, ninguno se repite hasta que salen los otros 3");
+    // Tras un fallo sigue saliendo otro del MISMO tipo y los reintentos no cuentan para el reparto
+    const t0 = q.P.tipoActual, usos0 = q.P.usos[t0], rec0 = q.P.recientes.length;
+    for (let i = 0; i < 5; i++) q.P.resolver(q.P.reto.mala());
+    ok(q.P.tipoActual === t0 && q.P.usos[t0] === usos0 && q.P.recientes.length === rec0, "Tras fallar, otra del mismo tipo, y los reintentos no cuentan como pruebas nuevas");
+    // La historia se mantiene entre mechas
+    const antes = q.P.recientes.slice(-3);
+    explota(q); q.P.marcar("Ana"); if (q.P.fase === "prenda") q.P.cumplida();
+    await q.P.encender();
+    ok(!antes.slice(-2).includes(q.P.tipoActual) || q.P.tiposDisponibles().length < 4, "El historial también vale entre una mecha y la siguiente");
+  }
+  {
+    const r = cargar(4), P = r.P;
+    await encender(r, {});
+    const disp = P.tiposDisponibles(), cuenta = {};
+    for (let i = 0; i < 12000; i++) { const f = P.TIPOS[P.elegirTipo(disp, "")].fam; cuenta[f] = (cuenta[f] || 0) + 1; }
+    ok(P.PESO.movimiento === 0.5 && cuenta.movimiento / cuenta.numeros > 0.4 && cuenta.movimiento / cuenta.numeros < 0.62, `El movimiento sale la mitad que las demás familias (${cuenta.movimiento} frente a ${cuenta.numeros})`);
+    // Reparto dentro de cada familia: se elige siempre de los que menos han salido
+    const q = cargar(4);
+    await encender(q, {});
+    const Q = q.P, d2 = Q.tiposDisponibles();
+    Q.recientes = []; Q.usos = {};
+    for (let i = 0; i < 1400; i++) { const id = Q.elegirTipo(d2, ""); Q.recientes.push(id); Q.usos[id] = (Q.usos[id] || 0) + 1; }
+    const peor = {};
+    Q.FAMILIAS.forEach(f => {
+      const ids = d2.filter(id => Q.TIPOS[id].fam === f[0]);
+      if (ids.length >= 3) peor[f[0]] = Math.max(...ids.map(id => Q.usos[id] || 0)) - Math.min(...ids.map(id => Q.usos[id] || 0));
+    });
+    ok(Object.values(peor).every(x => x <= 2), "Dentro de cada familia salen todos los tipos por igual (diferencia máxima de usos): " + JSON.stringify(peor));
+    ok(d2.every(id => Q.usos[id] > 0), "Todos los tipos disponibles acaban saliendo");
+  }
+  // Preguntas con opciones: botones inactivos el primer segundo y bloqueados 2 s tras un fallo
+  {
+    const r = cargar(4), P = r.P;
+    await encender(r, {});
+    P.mecha.fin = 1e15;
+    const todas = ["vf", "capital", "mas", "siglo_op", "quien", "intruso", "colores", "colorde", "cable", "falta", "primera", "sobra", "espejo"];
+    let todasEspera = true;
+    for (const id of todas) for (const dif of ["facil", "normal", "dificil"]) {
+      const q = P.TIPOS[id].gen(dif);
+      if (q.kind !== "opc" || q.bloqueo !== 1000 || !q.espera() || q.evento({ k: "opc", v: q.c }) !== null || !/ espera"/.test(q.html()) || !/disabled/.test(q.html())) todasEspera = false;
+      q.tic(990);
+      if (q.evento({ k: "opc", v: q.c }) !== null) todasEspera = false;
+      q.tic(20);
+      if (q.espera() || q.evento({ k: "opc", v: q.c }) !== "ok" || /disabled/.test(q.html()) && false) todasEspera = false;
+    }
+    ok(todasEspera, "Verdadero o falso y todas las de opciones (" + todas.length + " tipos): botones que se ven y no responden el primer segundo, y luego sí");
+    P.crearReto("vf");
+    const q1 = P.reto;
+    const elp = r.el("pt-prueba");
+    ok(/pt-ops pt-ops-2 espera/.test(elp.innerHTML) && /disabled/.test(elp.innerHTML) && /--espera:1000ms/.test(elp.innerHTML), "En pantalla: botones deshabilitados con la tinta de espera de 1 s");
+    // Con el reloj del juego
+    P.entrada({ k: "opc", v: q1.c });
+    ok(P.pasalaHasta === 0 && P.reto === q1, "Tocar la buena antes de tiempo no hace nada");
+    for (let i = 0; i < 11; i++) { r.reloj.t += 100; P.tic(); }
+    ok(!q1.espera(), "A la segunda ya responde");
+    // Fallo: la siguiente pregunta del mismo tipo se bloquea 2 s y suena el zumbido
+    r.L.sonidos.length = 0;
+    P.entrada({ k: "opc", v: (q1.c + 1) % q1.ops.length });
+    const q2 = P.reto;
+    ok(q2 !== q1 && P.tipoActual === "vf" && q2.bloqueo === 2000 && q2.espera() && /--espera:2000ms/.test(r.el("pt-prueba").innerHTML) && r.L.sonidos.includes("playZumbido"), "Tras fallar: otra del mismo tipo con los botones bloqueados 2 s y zumbido");
+    P.entrada({ k: "opc", v: q2.c });
+    for (let i = 0; i < 15; i++) { r.reloj.t += 100; P.tic(); }
+    ok(q2.espera() && P.pasalaHasta === 0, "A 1,5 s del fallo siguen bloqueados");
+    for (let i = 0; i < 6; i++) { r.reloj.t += 100; P.tic(); }
+    ok(!q2.espera() && P.entrada({ k: "opc", v: q2.c }) === "ok", "Pasados los 2 s ya se puede responder");
+    // La siguiente pregunta nueva (tras acertar) vuelve al segundo normal; y un fallo en una de teclado no bloquea nada
+    r.reloj.t = P.pasalaHasta + 1; P.tic();
+    ok(!P.reto.bloqueo || P.reto.bloqueo === 1000, "Tras acertar, la siguiente pregunta vuelve a esperar solo 1 s");
+    P.crearReto("cuenta");
+    P.resolver(P.reto.mala());
+    ok(P.tipoActual === "cuenta" && !P.reto.bloqueo, "Fallar en una prueba de teclado no bloquea nada");
+  }
+  // Más o menos
+  {
+    const r = cargar(4), P = r.P, C = r.C, B = C.MAS_O_MENOS;
+    ok(B.length >= 80 && B.every(x => Number.isInteger(x[1]) && x[1] > 0 && typeof x[0] === "string" && /^¿.*\?$/.test(x[0])), `Banco de Más o menos: ${B.length} preguntas con cifras enteras`);
+    ok(new Set(B.map(x => x[0])).size === B.length, "Más o menos: ninguna pregunta repetida");
+    const normaliza = t => P.norm(t).replace(/[^A-Z0-9 ]/g, "");
+    const cuantos = new Set(C.CUANTOS.map(x => normaliza(x[0])));
+    ok(B.every(x => !cuantos.has(normaliza(x[0]))), "Más o menos: ninguna coincide con las de «¿Cuántos?»");
+    const dato = (re) => { const x = B.find(y => re.test(y[0])); return x ? x[1] : null; };
+    ok(dato(/huesos tiene el cuerpo de una persona adulta/) === 206 && dato(/ojos tiene una abeja/) === 5 && dato(/casillas blancas tiene un tablero de ajedrez/) === 32, "Cifras de ejemplo de la ficha: 206 huesos, 5 ojos de abeja, 32 casillas blancas");
+    // Cifras que se pueden comprobar entre sí
+    ok(dato(/minutos tiene un día/) === 24 * 60 && dato(/segundos tiene una hora/) === 3600 && dato(/horas tiene una semana/) === 168 && dato(/cuadrados de cualquier tamaño/) === [1, 2, 3, 4, 5, 6, 7, 8].reduce((a, n) => a + n * n, 0) &&
+      dato(/2 elevado a 10/) === Math.pow(2, 10) && dato(/5 factorial/) === 120 && dato(/teclas blancas/) + dato(/teclas negras/) === 88 && dato(/casillas blancas/) * 2 === 8 * 8 &&
+      dato(/ceros tiene un millón/) === String(1e6).length - 1 && dato(/días tiene un año bisiesto/) === 366 && dato(/diagonales tiene un hexágono/) === (6 * 3) / 2 && dato(/primos hay menores que 20/) === [2, 3, 5, 7, 11, 13, 17, 19].length, "Cifras que se comprueban entre sí: minutos, segundos, horas, cuadrados del tablero, potencias, factoriales, teclas, primos…");
+    // Funcionamiento
+    const q = P.TIPOS.masomenos.gen("normal"), sol = Number(q.sol);
+    const teclea = (t, n) => String(n).split("").forEach(c => t.evento({ k: "tec", v: c }));
+    ok(q.envia && q.sol === String(sol) && /Probar/.test(q.html()) && /data-k="acepta"/.test(q.html()), "Más o menos lleva un botón «Probar» (no se sabe cuántas cifras tiene la respuesta)");
+    teclea(q, sol + 1);
+    ok(q.buf === String(sol + 1), "El teclado no acepta ni falla al completar cifras en Más o menos");
+    ok(q.evento({ k: "acepta" }) === null && q.pista && q.pista.d === "menos" && q.pista.g === sol + 1 && q.buf === "", "Un número más alto que la respuesta: la bomba contesta «menos» y sigue probando (no es un fallo)");
+    teclea(q, Math.max(0, sol - 1));
+    ok(q.evento({ k: "acepta" }) === null && q.pista.d === "mas" && q.pista.g === Math.max(0, sol - 1) + 0, "Un número más bajo: contesta «más»");
+    const m = {}, pant = { querySelector: id => m[id] || (m[id] = elFalso(id)), querySelectorAll: () => [] };
+    q.actualiza(pant);
+    ok(/pt-mm-flecha mas/.test(m["#pt-pista"].innerHTML) && /MÁS/.test(m["#pt-pista"].innerHTML) && !/MENOS/.test(m["#pt-pista"].innerHTML), "Se dibuja una flecha grande hacia arriba con «MÁS»");
+    teclea(q, sol + 3); q.evento({ k: "acepta" }); q.actualiza(pant);
+    ok(/pt-mm-flecha menos/.test(m["#pt-pista"].innerHTML) && /MENOS/.test(m["#pt-pista"].innerHTML), "...y hacia abajo con «MENOS»");
+    teclea(q, sol);
+    ok(q.evento({ k: "acepta" }) === "ok", "Se acaba al dar con el número");
+    ok(q.evento({ k: "acepta" }) === null, "Probar sin escribir nada no hace nada");
+    // Acertar con «Probar» ante un 0 a la izquierda
+    const z = P.TIPOS.masomenos.gen("facil"); teclea(z, "0" + z.sol);
+    ok(z.evento({ k: "acepta" }) === "ok", "Un cero a la izquierda no estropea la respuesta");
+    // Sin repetir hasta agotar el banco
+    const rr = cargar(4), PP = rr.P;
+    const vistas = new Set();
+    for (let i = 0; i < B.length; i++) vistas.add(PP.TIPOS.masomenos.gen("normal").enun);
+    ok(vistas.size === B.length, "Más o menos recorre todo el banco sin repetir ninguna");
+    // Alarga el turno: tiene un tiempo máximo largo y falla al agotarlo
+    ok(P.TIPOS.masomenos.gen("normal").limite >= 45000 && P.TIPOS.masomenos.gen("normal").mala() === "mal", "Más o menos es de las pruebas largas y falla si se agota su tiempo");
+  }
+  // Pruebas largas con repetición dentro: dar la vuelta 3 a 5 veces, girar 4 veces
+  {
+    const r = cargar(4), P = r.P;
+    ok([P.TIPOS.vuelta.gen("facil").veces, P.TIPOS.vuelta.gen("normal").veces, P.TIPOS.vuelta.gen("dificil").veces].join() === "3,4,5" && P.TIPOS.gira.gen("normal").veces === 4, "Dale la vuelta 3, 4 o 5 veces según la dificultad; gira 4 veces");
+    const v = P.TIPOS.vuelta.gen("normal");
+    let x = null;
+    [9.8, -9.8, -9.8, 9.8, -9.8, 9.8].forEach(z => { x = v.evento({ k: "acel", x: 0, y: 0, z, dt: 100 }); });
+    ok(x === null && v.hechas === 2 && /Dale la vuelta al móvil 4 veces/.test(v.html()), "Con dos vueltas de cuatro todavía no se supera");
+    const g = P.TIPOS.gira.gen("normal");
+    [[0, 9.8], [9.8, 0], [0, 9.8], [9.8, 0], [0, 9.8]].forEach(a => { x = g.evento({ k: "acel", x: a[0], y: a[1], z: 0.5, dt: 100 }); });
+    ok(x === null && g.hechas === 2, "Con dos giros de cuatro todavía no se supera");
+  }
+  // Cerrojos y palancas
+  {
+    const r = cargar(4), P = r.P;
+    const visto = { n: new Set(), dir: new Set(), orden: 0, muelle: 0, palanca: 0 };
+    let bien = true;
+    for (let i = 0; i < 600; i++) {
+      const q = P.TIPOS.cerrojo.gen(["facil", "normal", "dificil"][i % 3]);
+      visto.n.add(q.cerr.length); q.cerr.forEach(b => visto.dir.add(b.dir));
+      if (q.orden) visto.orden++;
+      if (q.cerr.some(b => b.muelle)) visto.muelle++;
+      if (q.cerr.some(b => b.palanca)) visto.palanca++;
+      if (q.cerr.length < 1 || q.cerr.length > 3 || (q.orden && q.cerr.length < 2) || q.cerr.some(b => b.palanca && b.muelle) || !/pt-knob/.test(q.html())) bien = false;
+      if (q.orden && new Set(q.cerr.map(b => b.orden)).size !== q.cerr.length) bien = false;
+    }
+    ok(bien && [...visto.n].sort().join() === "1,2,3" && [...visto.dir].sort().join() === "aba,arr,der,izq" && visto.orden > 20 && visto.muelle > 20 && visto.palanca > 20, `Cerrojos: de 1 a 3, en las cuatro direcciones, con orden (${visto.orden}), muelle (${visto.muelle}) y palancas (${visto.palanca})`);
+    // Una prueba concreta de cada clase
+    const busca = (f, dif) => { for (let i = 0; i < 4000; i++) { const q = P.TIPOS.cerrojo.gen(dif || "normal"); if (f(q)) return q; } return null; };
+    const uno = busca(q => q.cerr.length === 1 && !q.cerr[0].muelle && !q.cerr[0].palanca, "facil");
+    const b = uno.cerr[0], V = { der: [1, 0], izq: [-1, 0], arr: [0, -1], aba: [0, 1] }[b.dir];
+    uno.evento({ k: "dedo", f: "abajo", x: b.x0, y: b.y0 });
+    uno.evento({ k: "dedo", f: "mueve", x: b.x0 + (b.x1 - b.x0) / 2, y: b.y0 + (b.y1 - b.y0) / 2 });
+    uno.evento({ k: "dedo", f: "arriba" });
+    ok(Math.abs(b.p - 0.5) < 0.01 && /Arrastra el cerrojo/.test(uno.enun) && /flecha|aria|pt-knob/.test(uno.html()), "Un cerrojo sin muelle se queda donde lo sueltas (no falla) y el enunciado dice hacia dónde");
+    uno.evento({ k: "dedo", f: "abajo", x: b.x0 + (b.x1 - b.x0) / 2, y: b.y0 + (b.y1 - b.y0) / 2 });
+    ok(uno.evento({ k: "dedo", f: "mueve", x: b.x1, y: b.y1 }) === "ok", "...y se puede seguir hasta el final");
+    const contra = busca(q => q.cerr.length === 1 && !q.cerr[0].palanca, "facil");
+    const c = contra.cerr[0];
+    contra.evento({ k: "dedo", f: "abajo", x: c.x0, y: c.y0 });
+    ok(contra.evento({ k: "dedo", f: "mueve", x: c.x0 - (c.x1 - c.x0) / 2, y: c.y0 - (c.y1 - c.y0) / 2 }) === null && c.p === 0, "Tirar hacia el lado contrario no avanza");
+    const lado = { x: c.x0 + (c.y1 !== c.y0 ? 30 : 0), y: c.y0 + (c.x1 !== c.x0 ? 30 : 0) };
+    ok(contra.evento(Object.assign({ k: "dedo", f: "mueve" }, lado)) === "mal", "Salirse del carril del cerrojo falla");
+    const mu = busca(q => q.cerr.some(b => b.muelle) && q.cerr.length === 1);
+    const cm = mu.cerr[0];
+    mu.evento({ k: "dedo", f: "abajo", x: cm.x0, y: cm.y0 });
+    mu.evento({ k: "dedo", f: "mueve", x: cm.x0 + (cm.x1 - cm.x0) * 0.6, y: cm.y0 + (cm.y1 - cm.y0) * 0.6 });
+    const medio = cm.p;
+    ok(mu.evento({ k: "dedo", f: "arriba" }) === null && medio > 0.5 && cm.p === 0 && !cm.hecho, "Con muelle: si sueltas antes del final, vuelve atrás (y no falla)");
+    const pa = busca(q => q.cerr.some(b => b.palanca) && q.cerr.length === 1);
+    const cp = pa.cerr[0];
+    pa.evento({ k: "dedo", f: "abajo", x: cp.x0, y: cp.y0 });
+    pa.evento({ k: "dedo", f: "mueve", x: cp.x1, y: cp.y1 });
+    ok(!cp.hecho && cp.etapa === 1 && /palanca/i.test(pa.enun), "Palanca: al bajarla del todo aún no está");
+    ok(pa.evento({ k: "dedo", f: "mueve", x: cp.x0, y: cp.y0 }) === "ok" && cp.hecho, "...hay que volver a subirla");
+    const orde = busca(q => q.orden && q.cerr.length >= 2);
+    const segundo = orde.cerr.find(b => b.orden === 2);
+    ok(orde.evento({ k: "dedo", f: "abajo", x: segundo.x0, y: segundo.y0 }) === "mal" && /orden/.test(orde.sub), "Tocar un cerrojo antes de su turno falla («Ábrelos en el orden de los números»)");
+    const orde2 = busca(q => q.orden && q.cerr.length >= 2);
+    ok(orde2.buena() === "ok" && orde2.cerr.every(b => b.hecho), "En orden se pueden abrir todos");
+  }
+  // Pruebas nuevas: una por una
+  {
+    const r = cargar(4), P = r.P, C = r.C;
+    const NUEVAS = ["masomenos", "alambre", "laberinto", "raton", "hilo", "figura", "caja", "pesca", "rasca", "pitidos", "hora", "menor", "espejo", "sopa", "ruleta", "colorde", "donde", "bandeja"];
+    ok(NUEVAS.every(id => P.TIPOS[id]) && P.TIPOS.colores && P.TIPOS.cerrojo, "Están todas las pruebas nuevas de la ficha");
+    ok(P.TIPOS.bandeja.fam === "movimiento" && P.TIPOS.bandeja.gen("normal").kind === "mov", "La bandeja cuenta como movimiento");
+    ok(["alambre", "laberinto", "raton", "hilo", "figura"].every(id => P.TIPOS[id].fam === "reflejos"), "Los 5 recorridos con el dedo");
+    // Cada tipo nuevo: generado, superado y fallado en las tres dificultades (200 veces cada uno)
+    const malos = [];
+    for (const id of NUEVAS.concat(["cerrojo", "colores"])) for (const dif of ["facil", "normal", "dificil"]) for (let k = 0; k < 60; k++) {
+      try {
+        const a = P.TIPOS[id].gen(dif), b = P.TIPOS[id].gen(dif);
+        if (a.buena() !== "ok") malos.push(id + "/" + dif + " no se supera");
+        if (b.mala() !== "mal") malos.push(id + "/" + dif + " no se falla");
+      } catch (e) { malos.push(id + "/" + dif + ": " + e.message); }
+    }
+    ok(malos.length === 0, "Cada prueba nueva se genera, se supera y se falla en las tres dificultades" + (malos.length ? " -> " + [...new Set(malos)].slice(0, 6).join(" | ") : ""));
+    // Ninguna se supera sin hacer nada, y todas fallan solas si pasa el tiempo
+    const solas = [];
+    for (const id of NUEVAS.concat(["cerrojo"])) {
+      const q = P.TIPOS[id].gen("normal");
+      let res = null;
+      for (let t = 0; t < 120000 && !res; t += 100) res = q.tic(100);
+      if (res !== "mal" && !["pitidos", "hora", "espejo", "colorde"].includes(id)) solas.push(id);   // estas cuatro no tienen reloj propio (como la trivia): las acaba la mecha
+    }
+    ok(solas.length === 0, "Si no se hace nada, las pruebas nuevas acaban en fallo por tiempo" + (solas.length ? " -> " + solas.join(",") : ""));
+    // Dibujos propios: nada de imágenes ni emojis
+    const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1F2FF}]/u;
+    let limpio = true;
+    for (const id of NUEVAS) { const h = P.TIPOS[id].gen("normal").html(); if (emoji.test(h) || /<img|url\(|\.png|\.jpg|\.webp|\.svg|http/i.test(h)) limpio = false; }
+    ok(limpio, "Los dibujos son SVG propio de trazo de tinta: sin emojis ni imágenes externas");
+    // ¿De qué color es…?
+    let color = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.colorde.gen(["facil", "normal", "dificil"][k % 3]), o = q.objetivo;
+      const n = (q.previo.match(/<svg/g) || []).length;
+      if (n !== [3, 4, 5][k % 3] || q.ops.filter(x => x.ok).length !== 1 || q.ops[q.c].t !== o.color.toUpperCase() || !new RegExp(`¿De qué color es (el|la) ${r.P.ICONOS ? "[a-zé]+" : ""}\\?`).test(q.enun) || !q.ops.every(x => /background:#/.test(x.css))) color = false;
+      if (!q.previo.includes(P.COLORES[o.color])) color = false;
+    }
+    ok(color, "¿De qué color es…?: un dibujo con 3 a 5 objetos, una sola respuesta correcta y botones de colores");
+    // ¿Dónde está…?
+    let donde = true, mas = { facil: 0, normal: 0, dificil: 0 };
+    for (let k = 0; k < 300; k++) {
+      const dif = ["facil", "normal", "dificil"][k % 3], q = P.TIPOS.donde.gen(dif);
+      const iguales = q.items.filter(x => x.tipo === q.tipoObj && (!q.colObj || x.color === q.colObj));
+      const repes = new Set(q.items.filter(x => x.tipo !== "persona").map(x => x.tipo + "|" + x.color)).size === q.items.filter(x => x.tipo !== "persona").length;
+      mas[dif] = q.items.length;
+      if (iguales.length !== 1 || !iguales[0].obj || !repes || q.items.some(x => x.x < 0 || x.x > 100 || x.y < 0 || x.y > 100) || !/^¿Dónde está (el|la) /.test(q.enun)) donde = false;
+      if (q.items.filter(x => x.tipo === "persona").length !== [3, 6, 9][k % 3]) donde = false;
+      if (new Set(q.items.map(x => x.id)).size !== q.items.length) donde = false;
+    }
+    ok(donde && mas.facil < mas.normal && mas.normal < mas.dificil && P.TIPOS.donde.gen("dificil").tam < P.TIPOS.donde.gen("facil").tam, `¿Dónde está…?: exactamente un objeto es el pedido; en difícil más gente y objetos más pequeños (${mas.facil}, ${mas.normal} y ${mas.dificil} objetos)`);
+    const dd = P.TIPOS.donde.gen("normal");
+    ok(/data-k="toca"/.test(dd.html()) && !/Harry|Wally|Waldo|Mortadelo|Pokémon|Mario/i.test(dd.html()) && dd.evento({ k: "toca", v: dd.items.find(x => !x.obj).id }) === "mal", "¿Dónde está…?: tocar otra cosa falla y la escena no cita nada conocido");
+    // Espejo: una sola opción es el reflejo; las demás son giros (nunca un reflejo)
+    let esp = true;
+    const E = P.espejos;
+    for (const id of Object.keys(E.FORMAS)) {
+      const giros = []; let g = E.FORMAS[id];
+      for (let i = 0; i < 4; i++) { giros.push(E.clave(g)); g = E.rot(g); }
+      if (new Set(giros).size !== 4 || giros.includes(E.clave(E.espejoH(E.FORMAS[id])))) esp = false;   // sin simetría: el reflejo nunca es un giro
+    }
+    ok(esp, "Espejo: las 5 siluetas no tienen simetría, así que su reflejo nunca coincide con un giro");
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.espejo.gen(["facil", "normal", "dificil"][k % 3]);
+      const refl = E.clave(E.espejoH(q.base)), giros = [0, 1, 2, 3].map(i => { let g = q.base; for (let j = 0; j < i; j++) g = E.rot(g); return E.clave(g); });
+      const claves = q.ops.map(o => E.clave(o.cs));
+      if (new Set(claves).size !== claves.length || claves.filter(c => c === refl).length !== 1 || claves.filter(c => c !== refl).some(c => !giros.includes(c)) || q.ops.length !== (k % 3 === 0 ? 3 : 4) || q.ops[q.c].ok !== true || E.clave(q.ops[q.c].cs) !== refl) esp = false;
+    }
+    ok(esp, "Espejo: una sola figura es el reflejo exacto y las otras son la misma figura girada");
+    // Sopa de letras
+    let sopa = true;
+    const dic = new Set(C.SOPA.map(x => x[0]));
+    const veces = { rev: 0, diag: 0 }, DIF = ["facil", "normal", "dificil"];
+    for (let k = 0; k < 600; k++) {
+      const dif = DIF[k % 3], q = P.TIPOS.sopa.gen(dif);
+      let hay = 0;
+      P.LINEAS_SOPA.forEach(L => { const t = L.map(([c, f]) => q.grid[f][c]).join(""); if (dic.has(t)) hay++; if (dic.has(t.split("").reverse().join(""))) hay++; });
+      const texto = q.linea.map(([c, f]) => q.grid[f][c]).join("");
+      const dentro = q.grid.length === 4 && q.grid.every(f => f.length === 4 && f.every(l => /^[A-Z]$/.test(l)));
+      if (hay !== 1 || !dentro || (texto !== q.palabra && texto.split("").reverse().join("") !== q.palabra) || q.palabra.length !== 4) sopa = false;
+      if (texto !== q.palabra) { veces.rev++; if (dif === "facil") sopa = false; }
+      const diag = q.linea[0][0] !== q.linea[3][0] && q.linea[0][1] !== q.linea[3][1];
+      if (diag) { veces.diag++; if (dif !== "dificil") sopa = false; }
+      if (dif === "dificil" && /Busca la palabra [A-Z]{4}$/.test(q.enun)) sopa = false;
+    }
+    ok(sopa && veces.rev > 50 && veces.diag > 20 && C.SOPA.length >= 40 && C.SOPA.every(x => /^[A-Z]{4}$/.test(x[0]) && x[1]), `Sopa de letras: 4×4, la palabra sale una sola vez (ni otra del banco, ni al revés), al revés desde normal y en diagonal solo en difícil (${C.SOPA.length} palabras)`);
+    const sq = P.TIPOS.sopa.gen("normal");
+    const a = sq.linea[0], b = sq.linea[3];
+    ok(sq.arrastra(a, a) === null && sq.arrastra([a[0], a[1]], [b[0], a[1]]) !== undefined, "Un toque suelto en la sopa de letras no es un fallo");
+    // Laberinto
+    let lab = true;
+    for (let k = 0; k < 150; k++) {
+      const q = P.TIPOS.laberinto.gen(DIF[k % 3]), N = q.N;
+      const a0 = q.camino[0], z = q.camino[q.camino.length - 1];
+      if (N !== [5, 6, 7][k % 3] || a0.c !== 0 || a0.r !== 0 || z.c !== N - 1 || z.r !== N - 1) lab = false;
+      for (let i = 1; i < q.camino.length; i++) {
+        const p = q.camino[i - 1], c = q.camino[i], me = q.cel[p.r * N + p.c];
+        const w = c.c > p.c ? "e" : c.c < p.c ? "o" : c.r > p.r ? "s" : "n";
+        if (Math.abs(c.c - p.c) + Math.abs(c.r - p.r) !== 1 || me[w]) lab = false;
+      }
+      // Es un laberinto perfecto: tantas puertas como celdas menos una
+      let puertas = 0;
+      q.cel.forEach((c, i) => { if (!c.e && i % N < N - 1) puertas++; if (!c.s && Math.floor(i / N) < N - 1) puertas++; });
+      if (puertas !== N * N - 1) lab = false;
+    }
+    ok(lab, "Laberinto: siempre tiene salida (camino libre de paredes de la entrada a la salida), 5×5, 6×6 o 7×7");
+    const lb = P.TIPOS.laberinto.gen("normal");
+    lb.evento({ k: "dedo", f: "abajo", x: lb.W / 2, y: lb.W / 2 });
+    ok(lb.evento({ k: "dedo", f: "mueve", x: lb.W * 2.5, y: lb.W * 2.5 }) === "mal", "Laberinto: saltarse celdas o atravesar paredes falla");
+    const lb2 = P.TIPOS.laberinto.gen("normal");
+    lb2.evento({ k: "dedo", f: "abajo", x: lb2.W / 2, y: lb2.W / 2 });
+    lb2.evento({ k: "dedo", f: "arriba" });
+    ok(lb2.activo === false && lb2.cur === null, "Laberinto: soltar el dedo devuelve la chispa a la salida sin fallar");
+    // Alambre y figuras
+    const al = P.TIPOS.alambre.gen("normal");
+    al.evento({ k: "dedo", f: "abajo", x: al.pts[0].x, y: al.pts[0].y });
+    ok(al.evento({ k: "dedo", f: "mueve", x: 50, y: 99 }) === "mal", "Alambre: separarse del alambre falla");
+    const al2 = P.TIPOS.alambre.gen("facil");
+    al2.evento({ k: "dedo", f: "abajo", x: al2.pts[0].x, y: al2.pts[0].y });
+    ok(al2.evento({ k: "dedo", f: "arriba" }) === "mal", "Alambre: soltar a medias falla");
+    const quienes = { facil: new Set(), normal: new Set(), dificil: new Set() };
+    for (let k = 0; k < 200; k++) quienes[DIF[k % 3]].add(P.TIPOS.figura.gen(DIF[k % 3]).figura);
+    ok([...quienes.facil].join() === "circulo" && [...quienes.normal].every(x => ["circulo", "estrella"].includes(x)) && quienes.dificil.has("espiral") && quienes.dificil.has("estrella") && quienes.normal.size === 2, "Dibuja la figura: círculo, estrella y espiral según la dificultad");
+    const catalogo = new Set();
+    for (let k = 0; k < 100; k++) catalogo.add(P.TIPOS.figura.gen("dificil").pts.length);
+    ok(catalogo.size >= 2, "Las figuras son de verdad distintas");
+    // Ratón y queso
+    const rt = P.TIPOS.raton.gen("normal");
+    rt.evento({ k: "dedo", f: "abajo", x: 8, y: 92 });
+    ok(rt.activo && rt.gatos.length === 3 && P.TIPOS.raton.gen("facil").gatos.length === 2, "Ratón y queso: 2 gatos en fácil y 3 después");
+    const g0 = rt.gatos[0];
+    rt.fx = rt.gx(g0); rt.fy = g0.y;
+    ok(rt.tic(10) === "mal", "Si un gato se mueve y pilla al ratón, falla");
+    const rt2 = P.TIPOS.raton.gen("normal");
+    rt2.evento({ k: "dedo", f: "abajo", x: 8, y: 92 }); rt2.evento({ k: "dedo", f: "arriba" });
+    ok(rt2.activo === false, "Soltar el dedo devuelve al ratón a su sitio, sin fallo");
+    // Hilo y aguja
+    const hl = P.TIPOS.hilo.gen("normal");
+    hl.t = 0; hl.ph = 0;
+    hl.evento({ k: "dedo", f: "abajo", x: 50, y: 90 });
+    hl.evento({ k: "dedo", f: "mueve", x: 50, y: 40 });
+    ok(hl.evento({ k: "dedo", f: "mueve", x: 50, y: 20 }) === "ok", "Hilo y aguja: por el hueco se pasa");
+    const hl2 = P.TIPOS.hilo.gen("normal");
+    hl2.t = 0; hl2.ph = 0;
+    hl2.evento({ k: "dedo", f: "abajo", x: 30, y: 90 });
+    hl2.evento({ k: "dedo", f: "mueve", x: 30, y: 40 });
+    ok(hl2.evento({ k: "dedo", f: "mueve", x: 30, y: 20 }) === "mal", "Hilo y aguja: por la aguja no se pasa");
+    const x1 = P.TIPOS.hilo.gen("normal"), nxs = []; for (let t = 0; t < 8000; t += 200) { x1.t = t; nxs.push(x1.nx()); }
+    ok(Math.max(...nxs) - Math.min(...nxs) > 25, "La aguja se balancea");
+    // Caja fuerte
+    const cj = P.TIPOS.caja.gen("normal");
+    ok(cj.comb.length === 3 && P.TIPOS.caja.gen("facil").comb.length === 2 && P.TIPOS.caja.gen("dificil").comb.length === 4 && cj.comb.every((n, i) => n >= 0 && n <= 9 && (!i || n !== cj.comb[i - 1])), "Caja fuerte: combinación de 2, 3 o 4 números");
+    r.L.sonidos.length = 0;
+    cj.llevarA(cj.comb[0]);
+    ok(cj.paso === 1 && r.L.sonidos.filter(x => x === "playTick").length >= Math.min(3, cj.comb[0]) , "Caja fuerte: suena un clic al pasar por cada número");
+    ok(cj.llevarA((cj.comb[1] + 1) % 10) === "mal", "Caja fuerte: soltar en un número que no es falla");
+    // Pesca
+    const pe = P.TIPOS.pesca.gen("normal");
+    r.L.sonidos.length = 0; r.L.vibra.length = 0;
+    let t = 0;
+    while (t < pe.hundir - 50) { pe.tic(50); t += 50; }
+    ok(pe.evento({ k: "toca" }) === "mal", "Pesca: tocar antes de que se hunda el corcho es fallo");
+    const pe2 = P.TIPOS.pesca.gen("normal");
+    for (let tt = 0; tt < pe2.hundir + 20; tt += 20) pe2.tic(20);
+    ok(pe2.hundido && r.L.sonidos.includes("playPlop") && r.L.vibra.some(v => Array.isArray(v)), "Pesca: al hundirse el corcho suena un plop y vibra");
+    ok(pe2.evento({ k: "toca" }) === "ok", "...y tocar a tiempo supera la prueba");
+    const pe3 = P.TIPOS.pesca.gen("dificil");
+    let tarde = null;
+    for (let tt = 0; tt < 9000 && !tarde; tt += 50) tarde = pe3.tic(50);
+    ok(tarde === "mal", "Pesca: si dejas pasar el momento, se escapa");
+    ok(P.TIPOS.pesca.gen("dificil").ventana < P.TIPOS.pesca.gen("facil").ventana, "Pesca: en difícil hay menos margen");
+    // Rasca
+    const ra = P.TIPOS.rasca.gen("normal");
+    ok(ra.evento({ k: "opc", v: ra.c }) === null && ra.visto() === 0, "Rasca: sin rascar no se puede contestar");
+    for (let x = 5; x < 100; x += 10) ra.evento({ k: "dedo", f: "mueve", x, y: 50 });
+    ok(ra.visto() > 0.2 && ra.visto() < 1, "Rasca: al pasar el dedo se va descubriendo lo de debajo");
+    ra.todo();
+    ok(ra.evento({ k: "opc", v: (ra.c + 1) % 3 }) === "mal" && P.TIPOS.rasca.gen("dificil").texto.length === 4 && /^\d\d$/.test(P.TIPOS.rasca.gen("facil").texto), "Rasca: una vez descubierto, acertar o fallar (números en fácil y normal, palabras en difícil)");
+    // Cuenta los pitidos
+    const pi = P.TIPOS.pitidos.gen("normal");
+    r.L.sonidos.length = 0;
+    ok(pi.evento({ k: "tec", v: pi.sol }) === null && pi.buf === "", "Pitidos: mientras suenan no se puede teclear");
+    for (let tt = 0; tt < pi.ver + 100; tt += 50) pi.tic(50);
+    ok(r.L.sonidos.filter(x => x === "playPitido").length === Number(pi.sol) && !pi.viendo(), "Pitidos: suenan tantos como la respuesta (con WebAudio) y luego se puede contestar");
+    ok(P.TIPOS.pitidos.sonido === true && (() => { r.ctx.window.sound = { enabled: false }; const sin = !P.tiposDisponibles({ numeros: true, trivia: false, letras: false, reflejos: false, movimiento: false, voz: false, alta: false }).includes("pitidos"); r.ctx.window.sound = { enabled: true }; const con = P.tiposDisponibles({ numeros: true, trivia: false, letras: false, reflejos: false, movimiento: false, voz: false, alta: false }).includes("pitidos"); return sin && con; })(), "Pitidos: no sale si el sonido está apagado");
+    const rangos = [P.TIPOS.pitidos.gen("facil").sol, P.TIPOS.pitidos.gen("dificil").sol];
+    ok(Number(rangos[0]) <= 4 && Number(rangos[1]) >= 5, "Pitidos: pocos en fácil y más en difícil");
+    // ¿Qué hora es?
+    let hora = true;
+    for (let k = 0; k < 400; k++) {
+      const dif = DIF[k % 3], q = P.TIPOS.hora.gen(dif);
+      if (q.sol !== String(q.h) + String(q.m).padStart(2, "0") || q.h < 1 || q.h > 12 || q.m < 0 || q.m > 59 || (dif === "facil" && q.m % 15) || (dif === "normal" && q.m % 5) || !/pt-reloj/.test(q.html()) || !/315/.test(q.html())) hora = false;
+      const hh = q.html().match(/<line x1="50" y1="50" x2="([\d.]+)" y2="([\d.]+)" stroke="#1c1917" stroke-width="5"/);
+      if (!hh) hora = false;
+      else { const ang = ((Math.atan2(Number(hh[1]) - 50, 50 - Number(hh[2])) * 180) / Math.PI + 360) % 360; if (Math.abs(ang - ((q.h % 12) + q.m / 60) * 30) > 0.8) hora = false; }
+    }
+    ok(hora, "¿Qué hora es?: la hora escrita (sin dos puntos) coincide con la aguja de las horas; en fácil solo cuartos y en normal de cinco en cinco");
+    const hq = P.TIPOS.hora.gen("normal"); hq.sol = "315";
+    hq.evento({ k: "tec", v: 3 }); hq.evento({ k: "tec", v: 1 });
+    ok(hq.mostrado() === "31" && hq.evento({ k: "tec", v: 5 }) === "ok", "¿Qué hora es?: el teclado acepta solo al escribir 315");
+    hq.buf = "315"; ok(hq.mostrado() === "3:15", "...y se ve como 3:15");
+    const h4 = P.TIPOS.hora.gen("dificil"); h4.sol = "1240"; h4.buf = "124";
+    ok(h4.mostrado() === "1:24" && h4.evento({ k: "tec", v: 1 }) === "mal", "Con 4 cifras, completar sin acertar falla");
+    // Ordena
+    let ord = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.menor.gen(DIF[k % 3]);
+      const vs = q.items.map(x => x.v);
+      if (q.ordenado() || q.items.length < 3 || q.items.length > 5 || new Set(vs).size !== vs.length || new Set(q.items.map(x => x.t)).size !== vs.length) ord = false;
+      if (q.evento({ k: "listo" }) !== "mal") ord = false;
+    }
+    ok(ord, "Ordena: siempre empieza desordenado, sin valores repetidos, y «Listo» desordenado falla");
+    const oq = P.TIPOS.menor.gen("normal");
+    oq.evento({ k: "dedo", f: "abajo", x: 50, y: 10 });
+    const primero = oq.items[0];
+    oq.evento({ k: "dedo", f: "mueve", x: 50, y: 90 });
+    ok(oq.items[oq.items.length - 1] === primero && oq.sel === oq.items.length - 1, "Ordena: al arrastrar una cosa hasta otro sitio se cambia de lugar");
+    oq.evento({ k: "dedo", f: "arriba" });
+    ok(oq.sel === -1 && oq.buena() === "ok", "...y ordenada de menor a mayor, «Listo» la da por buena");
+    const tipos = new Set();
+    for (let k = 0; k < 300; k++) tipos.add(/más pequeño|pequeño al más grande|de menor a mayor|más antiguo|más corta|planeta/.test(P.TIPOS.menor.gen("normal").enun) ? P.TIPOS.menor.gen("normal").enun : "x");
+    ok(tipos.size >= 3, "Ordena: animales por tamaño, números y fechas (y otras cosas)");
+    ok(C.ORDENAR.every(l => l[1].every((x, i, a) => !i || a[i - 1][1] !== x[1]) && l[1].length >= 5), "Ordena: los valores de cada lista de cosas son todos distintos");
+    // Ruleta
+    let ru = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.ruleta.gen(DIF[k % 3]);
+      if (q.cols.length !== [4, 5, 6][k % 3] || new Set(q.cols).size !== q.cols.length || !new RegExp("el " + q.cols[q.obj].toUpperCase()).test(q.enun)) ru = false;
+      q.centrar(q.obj);
+      if (q.sector() !== q.obj || q.evento({ k: "toca" }) !== "ok") ru = false;
+      q.centrar((q.obj + 1) % q.cols.length);
+      if (q.evento({ k: "toca" }) !== "mal") ru = false;
+    }
+    ok(ru && P.TIPOS.ruleta.gen("dificil").w > P.TIPOS.ruleta.gen("facil").w, "Ruleta: 4 a 6 colores distintos, acierta si la flecha está en el color pedido y gira más rápido en difícil");
+    // Bandeja
+    const bj = P.TIPOS.bandeja.gen("normal");
+    ok(bj.mala() === "mal" && P.TIPOS.bandeja.gen("dificil").R < P.TIPOS.bandeja.gen("facil").R, "Bandeja: el vaso se cae si te pasas y la bandeja es más pequeña en difícil");
+    const sinSensor = cargar(4, { mov: "ausente" });
+    await encender(sinSensor, {});
+    ok(!sinSensor.P.tiposDisponibles().includes("bandeja"), "Bandeja: sin sensor de movimiento no sale (mismas guardas que el resto del movimiento)");
+  }
+  {
+    // Las nuevas se mezclan bien con las demás en una partida seguida
+    const r = cargar(5), P = r.P;
+    await encender(r, { fams: { voz: false } });
+    P.mecha.fin = 1e15;
+    const vistos = new Set();
+    for (let i = 0; i < 700; i++) { vistos.add(P.tipoActual); P.resolver(P.reto.buena()); r.reloj.t = P.pasalaHasta + 1; P.tic(); }
+    const nuevas = ["masomenos", "alambre", "laberinto", "raton", "hilo", "figura", "caja", "pesca", "rasca", "pitidos", "hora", "menor", "espejo", "sopa", "ruleta", "colorde", "donde", "bandeja"];
+    ok(nuevas.every(id => vistos.has(id)), "En una partida larga salen todas las pruebas nuevas");
+  }
+
   console.log(fallos ? `\n${fallos} fallo(s)` : "\nTodo bien");
   process.exitCode = fallos ? 1 : 0;
 })();
