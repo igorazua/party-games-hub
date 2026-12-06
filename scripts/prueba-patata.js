@@ -970,7 +970,7 @@ const ronda = async (r, nombre) => {
       q.tic(990);
       if (q.evento({ k: "opc", v: q.c }) !== null) todasEspera = false;
       q.tic(20);
-      if (q.espera() || q.evento({ k: "opc", v: q.c }) !== "ok" || /disabled/.test(q.html()) && false) todasEspera = false;
+      if (q.espera() || q.evento({ k: "opc", v: q.c }) !== "ok" || /disabled/.test(q.html()) || / espera"/.test(q.html())) todasEspera = false;
     }
     ok(todasEspera, "Verdadero o falso y todas las de opciones (" + todas.length + " tipos): botones que se ven y no responden el primer segundo, y luego sí");
     P.crearReto("vf");
@@ -1191,7 +1191,7 @@ const ronda = async (r, nombre) => {
     ok(sopa && veces.rev > 50 && veces.diag > 20 && C.SOPA.length >= 40 && C.SOPA.every(x => /^[A-Z]{4}$/.test(x[0]) && x[1]), `Sopa de letras: 4×4, la palabra sale una sola vez (ni otra del banco, ni al revés), al revés desde normal y en diagonal solo en difícil (${C.SOPA.length} palabras)`);
     const sq = P.TIPOS.sopa.gen("normal");
     const a = sq.linea[0], b = sq.linea[3];
-    ok(sq.arrastra(a, a) === null && sq.arrastra([a[0], a[1]], [b[0], a[1]]) !== undefined, "Un toque suelto en la sopa de letras no es un fallo");
+    ok(sq.arrastra(a, a) === null && sq.arrastra([0, 0], [1, 0]) === null && sq.arrastra([0, 0], [3, 1]) === null, "Un toque suelto o una línea que no es de 4 letras en la sopa de letras no es un fallo");
     // Laberinto
     let lab = true;
     for (let k = 0; k < 150; k++) {

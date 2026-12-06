@@ -1937,6 +1937,17 @@ Patata.TIPOS = {};
   const ADJ = { rojo: ["rojo", "roja"], azul: ["azul", "azul"], verde: ["verde", "verde"], amarillo: ["amarillo", "amarilla"], naranja: ["naranja", "naranja"], morado: ["morado", "morada"] };
   const icono = (id, color, cls) => `<svg viewBox="0 0 40 40" class="pt-dib${cls ? " " + cls : ""}" aria-hidden="true">${ICONOS[id](color ? P.COLORES[color] : "")}</svg>`;
   P.ICONOS = ICONOS;
+  // Una escena son datos: { fuente: { tipo: "svg" } o { tipo: "img", src: "…webp" }, objetos: [{ id, nombre, color, caja: { x, y, w, h } }] }
+  // con las cajas en % del ancho y del alto. Para cambiar el dibujo provisional por una imagen basta con cambiar la fuente
+  // (y las cajas de los objetos): el juego solo mira las cajas, nunca el dibujo.
+  P.pintaEscena = (escena, cls) => {
+    const f = escena.fuente;
+    const fondo = f.tipo === "img"
+      ? `<img class="pt-escena-img" src="${P.esc(f.src)}" alt="" draggable="false">`
+      : `<svg viewBox="0 0 100 100" class="pt-escena-svg" aria-hidden="true">${escena.objetos.map(o => `<g transform="translate(${o.caja.x.toFixed(1)} ${o.caja.y.toFixed(1)}) scale(${(o.caja.w / 40).toFixed(3)})">${ICONOS[o.nombre](o.dibujo || "")}</g>`).join("")}</svg>`;
+    const cajas = escena.objetos.map(o => `<span class="pt-caja" data-k="toca" data-v="${o.id}" data-pd="1" role="button" aria-label="${P.esc(o.nombre + (o.color ? " " + o.color : ""))}" style="left:${o.caja.x.toFixed(1)}%;top:${o.caja.y.toFixed(1)}%;width:${o.caja.w.toFixed(1)}%;height:${o.caja.h.toFixed(1)}%"></span>`).join("");
+    return `<div class="pt-lienzo pt-escena-g${cls ? " " + cls : ""}">${fondo}${cajas}</div>`;
+  };
 
   // ----- ¿De qué color es…? -----
   T("colorde", "trivia", "¿De qué color es…?", dif => {
@@ -1948,6 +1959,8 @@ Patata.TIPOS = {};
     const ops = P.mezclar([cols[obj]].concat(otros)).map(c => ({ t: c.toUpperCase(), css: `background:${P.COLORES[c]};color:#fff`, ok: c === cols[obj] }));
     const r = P.opciones("colorde", { enun: `¿De qué color es ${art} ${nom}?`, previo: escena, ops, c: ops.findIndex(x => x.ok), estilo: "colores" });
     r.objetivo = { tipo: tipos[obj], color: cols[obj] };
+    // La escena como datos (el dibujo es provisional): para usar una imagen basta con cambiar la fuente y las cajas
+    r.escena = { fuente: { tipo: "svg" }, objetos: tipos.map((t, i) => ({ id: i + 1, nombre: t, color: cols[i], caja: { x: 0, y: 0, w: 0, h: 0 } })) };
     return r;
   });
 
@@ -1986,15 +1999,12 @@ Patata.TIPOS = {};
     const [art, nom, fem] = ART_ICO[tipoObj];
     const desc = `${art} ${nom}${colObj ? " " + ADJ[colObj][fem] : ""}`;
     const obj = items.find(x => x.obj);
-    const r = P.base("donde", { kind: "lienzo", enun: `¿Dónde está ${desc}?`, items, tam, objetivo: obj.id, desc, tipoObj, colObj, limite: [14000, 17000, 20000][n], repinta: false });
+    const escena = { fuente: { tipo: "svg" }, objetos: items.slice().sort((a, b) => a.z - b.z).map(it => ({ id: it.id, nombre: it.tipo, color: it.color, dibujo: it.pinta ? P.COLORES[it.pinta] : "", caja: { x: it.x - tam / 2, y: it.y - tam / 2, w: tam, h: tam } })) };
+    const r = P.base("donde", { kind: "lienzo", enun: `¿Dónde está ${desc}?`, escena, items, tam, objetivo: obj.id, desc, tipoObj, colObj, limite: [14000, 17000, 20000][n], repinta: false });
     r.evento = function (e) { return e.k === "toca" ? (e.v === this.objetivo ? "ok" : "mal") : null; };
     r.buena = function () { return this.evento({ k: "toca", v: this.objetivo }); };
     r.mala = function () { return this.evento({ k: "toca", v: this.items.find(x => !x.obj).id }); };
-    r.html = function () {
-      const s = this.tam / 40;
-      const g = this.items.slice().sort((a, b) => a.z - b.z).map(it => `<g transform="translate(${(it.x - this.tam / 2).toFixed(1)} ${(it.y - this.tam / 2).toFixed(1)}) scale(${s.toFixed(3)})" data-k="toca" data-v="${it.id}" data-pd="1"><rect width="40" height="40" fill="transparent"/>${ICONOS[it.tipo](it.pinta ? P.COLORES[it.pinta] : "")}</g>`).join("");
-      return `<p class="pt-enun">${P.esc(this.enun)}</p><div class="pt-lienzo pt-escena-g"><svg viewBox="0 0 100 100" class="pt-escena-svg" role="img" aria-label="Escena con muchos objetos">${g}</svg></div>`;
-    };
+    r.html = function () { return `<p class="pt-enun">${P.esc(this.enun)}</p>${P.pintaEscena(this.escena)}`; };
     return r;
   });
 
@@ -2504,7 +2514,7 @@ Patata.TIPOS = {};
       if (hay === 1) break;
       grid = null;
     }
-    if (!grid) { grid = [[..."PATO"], [..."XQXQ"], [..."QXQX"], [..."XQXQ"]]; linea = LINEAS_SOPA[0]; }
+    if (!grid) { grid = [[...w], [..."XQXQ"], [..."QXQX"], [..."XQXQ"]]; linea = LINEAS_SOPA[0]; rev = false; }
     const r = P.base("sopa", { kind: "lienzo", enun: n < 2 ? `Busca la palabra ${w}` : "Busca la palabra escondida", sub: n < 2 ? "Arrastra el dedo de su primera a su última letra" : `Pista: ${pista}. Arrastra el dedo de una punta a la otra`, palabra: w, grid, linea, a: null, b: null, limite: 18000, repinta: false });
     r.celda = function (x, y) { return [Math.max(0, Math.min(3, Math.floor(x / 25))), Math.max(0, Math.min(3, Math.floor(y / 25)))]; };
     r.evento = function (e) {
