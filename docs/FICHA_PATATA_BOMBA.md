@@ -146,6 +146,69 @@ Sale el reto y el botón «Hecho» se activa a los 2 segundos.
 - **Palabras:** unas 150 para las pruebas de letras, más retos de voz alta. Se aprovechan las listas de Adivínalo.
 - **Generadas al azar** (sin escribir): cuentas, series, códigos, cables, colores, globos, Simón, trazos y figuras.
 
+## Cambios v3 (6/12/2026) — pendientes de aprobación
+
+Tras probarla en el móvil. Sustituyen a lo que diga el resto de la ficha donde choquen.
+
+### Arreglos
+
+1. **Fuera «¡Una más!».** Nunca se encadenan dos pruebas distintas. Las pruebas muy rápidas llevan las repeticiones dentro de sí mismas:
+   - «Dale la vuelta al móvil 3 veces» (de 3 a 5 según la dificultad);
+   - «Gira el móvil de lado 4 veces»;
+   - «Machaca» con más toques.
+2. **Que no se repita tanto lo mismo.**
+   - Un tipo de prueba no puede volver a salir hasta que hayan pasado al menos otros 6 tipos.
+   - La familia de movimiento sale la mitad que las demás.
+   - Dentro de cada familia se reparte para que salgan todas.
+3. **Preguntas sin responder a voleo.**
+   - Al salir una pregunta, los botones se ven pero no se pueden tocar durante 1 segundo (se van «entintando»).
+   - Si fallas, los botones se bloquean 2 segundos antes de la siguiente pregunta, con zumbido. Responder a lo loco sale caro.
+   - Vale para verdadero o falso y para todas las de opciones.
+4. **Teclado sin «Aceptar».**
+   - Al escribir el número correcto, se acepta solo.
+   - Si escribes tantas cifras como tiene la respuesta y no es, cuenta como fallo y se borra.
+5. **Cerrojos e interruptores más variados** (sustituye a «Desliza el cerrojo»):
+   - de 1 a 3 cerrojos, cada uno con su dirección (derecha, izquierda, arriba o abajo, indicada con flecha);
+   - a veces con un orden («primero el de abajo»);
+   - a veces con muelle: si sueltas antes del final, vuelve atrás;
+   - y palancas que hay que bajar y subir.
+6. **Mechas más largas a veces.** ⚑ Propuesta: 1 de cada 5 mechas es «larga», con una subida de 30 a 60 segundos en vez de 15 a 40. Las demás, como ahora.
+
+### Pruebas nuevas
+
+**Más o menos** (como en el concurso de la tele):
+- Una pregunta numérica rara: ¿cuántos ojos tiene una abeja?, ¿cuántos huesos tiene el cuerpo humano?, ¿cuántas patas tiene un ciempiés común?
+- Escribes un número con el teclado propio y la bomba contesta «más» o «menos» con una flecha grande. Sigues probando hasta dar con él.
+- No hay opciones, así que es de las que alargan el turno.
+- Banco de unas 80 preguntas, con cifras exactas y comprobadas.
+
+**Recorridos con el dedo** (como la bola, pero con el dedo):
+- **Alambre:** llevar un aro por un alambre ondulado sin tocarlo.
+- **Laberinto mini:** sacar una chispa de un laberinto pequeño sin rozar las paredes.
+- **El ratón y el queso:** guiar al ratón hasta el queso esquivando gatos que se mueven.
+- **Hilo y aguja:** pasar el hilo por el ojo de una aguja que se balancea.
+- **Dibuja la figura:** repasar de un trazo un círculo, una estrella o una espiral.
+
+**Más pruebas divertidas:**
+- **Caja fuerte:** girar una rueda hasta la combinación 3-7-2, con un clic al pasar por cada número.
+- **Pesca:** espera con el dedo preparado. Cuando el corcho se hunde (y vibra), toca. Si tocas antes, fallo.
+- **Rasca:** rasca la pantalla para descubrir un número o una palabra y luego escríbelo o tócalo.
+- **Cuenta los pitidos:** suenan unos pitidos seguidos; ¿cuántos han sonado?
+- **¿Qué hora es?:** un reloj de agujas; escribe la hora con el teclado.
+- **Ordena:** arrastra 4 cosas de menor a mayor (animales por tamaño, números, fechas).
+- **Espejo:** toca la figura que es el reflejo exacto de la de arriba.
+- **Sopa de letras mini:** encuentra una palabra de 4 letras en una cuadrícula de 4×4.
+- **Ruleta:** para la flecha giratoria en el color que te piden.
+- **Bandeja:** inclina el móvil para llevar un vaso por la bandeja sin que se caiga (con un vaso, cuenta como movimiento).
+
+### Pruebas sin navegador nuevas
+
+- Ningún tipo se repite antes de que salgan otros 6.
+- Los botones de las preguntas no responden el primer segundo, y tras un fallo se bloquean 2.
+- El teclado acepta solo al acertar y falla al completar las cifras sin acertar.
+- «Más o menos» dice bien la dirección y acaba al acertar.
+- Cada prueba nueva se puede superar y fallar.
+
 ## Prendas
 
 Al que le explota le sale una prenda al azar, con su ficha y la prenda en grande. Botones: «Cumplida» y «Cambiar» (⚑ un cambio por jugador en toda la partida).
