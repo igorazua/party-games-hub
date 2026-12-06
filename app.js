@@ -832,9 +832,9 @@ const App = {
         title: "Reglas: Patata bomba",
         body: `<p><strong>Objetivo:</strong> no quedarte con el móvil en la mano cuando explote. Es la bomba: hace tic-tac, y para soltarlo hay que superar una mini prueba de 2 a 6 segundos. Gana el último con vidas.</p>
                <ul>
-                 <li><strong>Mecha:</strong> dura un tiempo secreto al azar; el tic-tac se acelera según se acaba, pero nunca se ve cuánto queda.</li>
+                 <li><strong>Mecha:</strong> dura un tiempo secreto al azar, igual en todas las dificultades. El tic-tac se acelera hasta su máximo y ahí se queda un rato que nadie sabe: a veces explota enseguida y a veces aguanta mucho. Nunca se ve cuánto queda.</li>
                  <li><strong>Con el móvil en la mano:</strong> sale una prueba. Si la superas, suena un «bip», se lee «¡Pásala!» y le das el móvil a quien quieras (o a tu izquierda, si en Ajustes elegís «en corro»). Si fallas, sale otra del mismo tipo hasta que aciertes, y el tiempo sigue corriendo.</li>
-                 <li><strong>Pruebas:</strong> números con teclado propio, trivia (la que más sale), letras, reflejos y dedos, movimiento, voz (el micrófono, desmarcada de inicio) y retos en voz alta, donde el grupo hace de juez. Nunca salen dos del mismo tipo seguidas tras un acierto.</li>
+                 <li><strong>Pruebas:</strong> números con teclado propio, trivia (la que más sale), letras, reflejos y dedos, movimiento, voz (el micrófono, desmarcada de inicio) y retos en voz alta, donde el grupo hace de juez. Nunca salen dos del mismo tipo seguidas tras un acierto. Las muy rápidas (verdadero o falso, flecha, girar el móvil…) piden «¡Una más!» de su misma familia antes de pasar. La dificultad solo cambia las pruebas.</li>
                  <li><strong>Explosión:</strong> el grupo marca a quién le ha explotado. Pierde una vida y le toca una prenda (suave, normal o atrevida). «Cambiar» vale una vez por jugador y partida. Con «Sin prendas» en Ajustes se juega solo a vidas.</li>
                  <li>Las prendas pueden durar hasta la siguiente ronda o hasta tu siguiente explosión. Quien se queda sin vidas sale con el sello de «Frito».</li>
                  <li>Movimiento pide permiso la primera vez en iPhone; si no hay sensor o lo deniegas, esas pruebas no salen. Voz solo sale si la marcas y das permiso al micrófono.</li>

@@ -17,14 +17,19 @@ El móvil es la bomba. Hace tic-tac y se va pasando de mano en mano. Para poder 
 ## Cómo se juega
 
 1. **Preparación:**
-   - quién juega, vidas y dificultad (fácil, normal, difícil);
+   - quién juega, vidas y dificultad (fácil, normal, difícil). La dificultad solo cambia las pruebas, nunca la mecha;
    - qué familias de pruebas entran (todas marcadas salvo voz);
    - nivel de prendas.
 
    Botón «Encender la mecha».
-2. **Mecha:** dura un tiempo secreto al azar (fácil 40–70 s, normal 25–50 s, difícil 15–35 s). El tic-tac se acelera según se acaba. No se ve ninguna cuenta atrás, solo sonido, vibración y una mecha dibujada que chisporrotea.
+2. **Mecha** (igual en todas las dificultades, cambio del 6/12/2026):
+   - El tic-tac se acelera con el tiempo que **lleva** encendida, no con el que le queda, hasta llegar a su máximo en un momento al azar entre los 15 y los 40 segundos.
+   - Después se queda a toda velocidad un rato al azar de 0 a 30 segundos, más a menudo poco que mucho, y explota.
+   - Así, un tic-tac rápido no dice cuánto falta: a veces explota nada más llegar al máximo y a veces aguanta mucho.
+   - No se ve ninguna cuenta atrás, solo sonido, vibración y una mecha dibujada que chisporrotea.
 3. **Con la bomba en la mano:** sale una prueba.
    - **Acierto:** la pantalla parpadea en verde, suena un «bip» limpio y vibra un toque corto. Aparece «¡Pásala!» en grande durante un segundo y medio, y luego la siguiente prueba para quien la reciba.
+   - **«¡Una más!»** (cambio del 6/12/2026): las pruebas muy rápidas (verdadero o falso, flecha, dale la vuelta, gira, primera letra, atrapa la mosca, la que sobra; y en fácil también cuenta rápida, corta el cable y machaca) piden al acertarlas otra de su misma familia antes del «¡Pásala!». Por ejemplo, girar el móvil y luego darle la vuelta.
    - **Fallo:** parpadeo rojo y zumbido. Sale **otra del mismo tipo** (si fallas una pregunta, otra pregunta; si fallas una cuenta, otra cuenta) hasta que aciertes. El tiempo sigue corriendo, así que fallar es lo peligroso.
 4. **Pasar:** ⚑ libre, a quien quieras, en mano y sin lanzar el móvil. Variante en Ajustes: «en corro», siempre al de la izquierda.
 5. **Explosión:** estallido, vibración larga y pantalla en llamas.
@@ -164,7 +169,7 @@ Hay prendas de **una vez** y prendas que **duran hasta tu siguiente explosión**
 
 ## Pruebas sin navegador
 
-- La mecha siempre cae dentro del tramo de su dificultad y nunca se ve el tiempo restante.
+- La subida dura 15–40 s y la meseta 0–30 s, igual en todas las dificultades, y nunca se ve el tiempo restante.
 - Cada tipo de prueba se puede superar y fallar, el teclado propio acepta solo el número correcto y no se repite el mismo tipo dos veces seguidas.
 - Las familias desmarcadas o sin permiso nunca salen.
 - Todas las preguntas tienen una sola respuesta correcta entre sus opciones.

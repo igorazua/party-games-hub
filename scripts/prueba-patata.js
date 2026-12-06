@@ -339,21 +339,24 @@ const ronda = async (r, nombre) => {
   // ============ 4. Mecha secreta ============
   {
     const r = cargar(4), P = r.P;
-    const tramos = { facil: [40, 70], normal: [25, 50], dificil: [15, 35] };
-    let dentro = true, min = { facil: 1e9, normal: 1e9, dificil: 1e9 }, max = { facil: 0, normal: 0, dificil: 0 };
-    for (const d of Object.keys(tramos)) for (let k = 0; k < 3000; k++) {
-      const s = P.segundosMecha(d);
-      if (s < tramos[d][0] || s > tramos[d][1]) dentro = false;
-      min[d] = Math.min(min[d], s); max[d] = Math.max(max[d], s);
+    let subOk = true, totOk = true, minSub = 1e9, maxSub = 0, mes = [];
+    for (let k = 0; k < 5000; k++) {
+      const m = P.tiemposMecha();
+      if (m.sub < 15 || m.sub > 40) subOk = false;
+      if (m.total < m.sub || m.total > m.sub + 30) totOk = false;
+      minSub = Math.min(minSub, m.sub); maxSub = Math.max(maxSub, m.sub); mes.push(m.total - m.sub);
     }
-    ok(dentro, "La mecha siempre cae dentro del tramo de su dificultad (fácil 40-70, normal 25-50, difícil 15-35)");
-    ok(Object.keys(tramos).every(d => min[d] < tramos[d][0] + 2 && max[d] > tramos[d][1] - 2), "Y recorre todo el tramo (no es siempre lo mismo)");
-    for (const d of Object.keys(tramos)) {
+    ok(subOk && minSub < 17 && maxSub > 38, "La subida del tic-tac dura entre 15 y 40 s al azar y recorre todo el tramo");
+    const cortas = mes.filter(x => x < 7.5).length / mes.length, largas = mes.filter(x => x > 20).length / mes.length;
+    ok(totOk && cortas > 0.4 && largas > 0.05 && largas < 0.3, `Tras la subida aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho (${Math.round(cortas * 100)} % menos de 7,5 s, ${Math.round(largas * 100)} % más de 20 s)`);
+    const durs = {};
+    for (const d of ["facil", "normal", "dificil"]) {
       const q = cargar(4);
       await encender(q, { dif: d });
-      const dur = (q.P.mecha.fin - q.P.mecha.ini) / 1000;
-      ok(q.P.fase === "mecha" && dur >= tramos[d][0] && dur <= tramos[d][1], `Al encender en ${d}, la mecha dura ${dur.toFixed(1)} s, dentro de ${tramos[d].join("-")}`);
+      const sub = q.P.mecha.sub / 1000, dur = (q.P.mecha.fin - q.P.mecha.ini) / 1000;
+      durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 40 && dur >= sub && dur <= sub + 30;
     }
+    ok(Object.values(durs).every(Boolean), "La mecha funciona igual en fácil, normal y difícil");
   }
   // Nunca se ve el tiempo restante
   {
@@ -369,7 +372,7 @@ const ronda = async (r, nombre) => {
     const dur = P.mecha.fin - P.mecha.ini;
     for (let ms = 0; ms < dur * 0.9; ms += 250) { r.reloj.t = P.mecha.ini + ms; P.tic(); }
     ok(P.fase === "mecha" && r.html() === htmlIni && r.el("pt-tiene").innerHTML === cabezaIni, "La bomba tiene el mismo HTML al encenderla y al 90 % de la mecha: el tiempo no se pinta");
-    ok(Object.keys(P.mecha).sort().join() === "fin,ini" && !/mecha|resta|queda|tiempo/i.test(htmlIni.replace(/<[^>]*>/g, "")), "La mecha es solo un par de instantes internos y su HTML no menciona tiempo");
+    ok(Object.keys(P.mecha).sort().join() === "fin,ini,sub" && !/mecha|resta|queda|tiempo/i.test(htmlIni.replace(/<[^>]*>/g, "")), "La mecha es solo un par de instantes internos y su HTML no menciona tiempo");
   }
   // El tic-tac se acelera
   {
@@ -385,7 +388,11 @@ const ronda = async (r, nombre) => {
     for (let t = 0; t < 39000; t += 50) { r.reloj.t = ini + t; P.tic(); }
     const iv = marcas.slice(1).map((m, i) => m - marcas[i]);
     const primeros = iv.slice(0, 5).reduce((a, b) => a + b, 0) / 5, ultimos = iv.slice(-5).reduce((a, b) => a + b, 0) / 5;
-    ok(marcas.length > 40 && ultimos < primeros * 0.5, `El tic-tac se acelera según se acaba (intervalo medio ${Math.round(primeros)} ms al principio, ${Math.round(ultimos)} ms al final)`);
+    ok(marcas.length > 40 && ultimos < primeros * 0.5, `El tic-tac se acelera con el tiempo (intervalo medio ${Math.round(primeros)} ms al principio, ${Math.round(ultimos)} ms al final)`);
+    // Tras la subida se queda al máximo: los intervalos del final son todos iguales y cortos
+    const finales = marcas.filter(m => m - ini > P.mecha.sub + 300);
+    const ivF = finales.slice(1).map((m, i) => m - finales[i]);
+    ok(ivF.length < 3 || ivF.every(x => x <= 220), "Después de la subida el tic-tac va siempre a toda velocidad");
     ok(r.L.vibra.length > 10, "La mecha vibra mientras tictaquea");
   }
 
@@ -659,6 +666,34 @@ const ronda = async (r, nombre) => {
     ok(/al menos 3/.test(m.html()), "Se explica que hacen falta 3");
     ok(/Se juega con el móvil en la mano/.test(base.html()), "La preparación avisa: «Se juega con el móvil en la mano»");
   }
+  // «¡Una más!»: las pruebas muy rápidas piden otra de su familia antes de pasar
+  {
+    const r = cargar(4), P = r.P;
+    await encender(r, { dif: "normal" });
+    P.mecha.fin = 1e15;
+    P.crearReto("vf");
+    P.resolver(P.reto.buena());
+    const segunda = P.tipoActual;
+    ok(P.unaMas && !P.pasalaHasta && segunda !== "vf" && P.TIPOS[segunda].fam === "trivia" && /¡Una más!/.test(r.el("pt-prueba").innerHTML), `Verdadero o falso acertada: sale «¡Una más!» de trivia (${segunda}) y aún no se pasa`);
+    P.resolver(P.reto.mala());
+    ok(P.unaMas && P.tipoActual === segunda && !P.pasalaHasta, "Si falla la de «¡Una más!», sale otra igual y sigue sin poder pasar");
+    P.resolver(P.reto.buena());
+    ok(!P.unaMas && P.pasalaHasta > 0, "Al acertar la segunda ya sale «¡Pásala!»");
+    r.reloj.t = P.pasalaHasta + 1; P.tic();
+    P.crearReto("simon");
+    P.resolver(P.reto.buena());
+    ok(P.pasalaHasta > 0 && !P.unaMas, "Una prueba larga (Simón) deja pasar a la primera");
+    r.reloj.t = P.pasalaHasta + 1; P.tic();
+    P.crearReto("machaca");
+    P.resolver(P.reto.buena());
+    ok(P.pasalaHasta > 0, "Machaca solo pide «¡Una más!» en fácil");
+    const f = cargar(4);
+    await encender(f, { dif: "facil" });
+    f.P.mecha.fin = 1e15;
+    f.P.crearReto("machaca");
+    f.P.resolver(f.P.reto.buena());
+    ok(f.P.unaMas && !f.P.pasalaHasta && f.P.TIPOS[f.P.tipoActual].fam === "reflejos", "En fácil, Machaca pide «¡Una más!» de reflejos");
+  }
   // En corro
   {
     const r = cargar(4, { pase: "corro" }), P = r.P;
@@ -666,7 +701,7 @@ const ronda = async (r, nombre) => {
     ok(P.cfg.pase === "corro" && P.vidas[P.tiene] > 0 && /La tiene/.test(r.el("pt-tiene").innerHTML) && r.el("pt-tiene").innerHTML.includes(P.tiene), "En corro: se enseña quién tiene el móvil");
     P.mecha.fin = 1e15;
     const q0 = P.tiene;
-    P.resolver(P.reto.buena());
+    for (let i = 0; i < 3 && !P.pasalaHasta; i++) P.resolver(P.reto.buena());   // con «¡Una más!» hacen falta dos
     ok(P.tiene === P.siguienteDe(q0) && P.tiene !== q0, "En corro, al acertar el móvil pasa al de la izquierda");
     ok(/Para /.test(r.el("pt-prueba").innerHTML), "En corro, el «¡Pásala!» dice a quién");
     // Saltarse a los fritos

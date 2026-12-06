@@ -3727,3 +3727,6 @@ body[data-game="patata"] { --game: var(--orange); --game-2: var(--blue); }
 .hub-offline .ico { width: 16px; height: 16px; flex: none; }
 .hub-offline.ok { border-style: solid; }
 .hub-offline[hidden] { display: none; }
+
+/* Patata bomba: aviso de «¡Una más!» cuando la prueba era muy rápida */
+.pt-unamas { margin: 0 0 8px; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 1.4rem; color: var(--orange, var(--ink)); }

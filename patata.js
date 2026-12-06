@@ -11,7 +11,12 @@
 
 const Patata = {
   CLAVE: "patata_prefs",
-  DIFS: [["facil", "Fácil", 40, 70], ["normal", "Normal", 25, 50], ["dificil", "Difícil", 15, 35]],
+  DIFS: [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]],   // solo cambia las pruebas, nunca la mecha
+  SUBIDA: [15, 40],               // segundos que tarda el tic-tac en llegar a su máximo (al azar en cada mecha)
+  MESETA_MAX: 30,                 // y luego aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho
+  // Pruebas tan rápidas que, al superarlas, piden «¡Una más!» de su misma familia antes de pasar
+  CORTAS: { vf: 1, flecha: 1, vuelta: 1, gira: 1, primera: 1, mosca: 1, sobra: 1 },
+  CORTAS_FACIL: { cuenta: 1, cable: 1, machaca: 1 },
   VIDAS: [1, 2, 3, 5],
   NIVELES: [["suave", "Suave"], ["normal", "Normal"], ["atrevido", "Atrevido"]],
   FAMILIAS: [["numeros", "Números"], ["trivia", "Trivia"], ["letras", "Letras"], ["reflejos", "Reflejos y dedos"], ["movimiento", "Movimiento"], ["voz", "Voz"], ["alta", "En voz alta"]],
@@ -289,10 +294,13 @@ const Patata = {
   },
 
   // ---------- Mecha ----------
-  // Tiempo secreto, al azar dentro del tramo de la dificultad (en segundos)
-  segundosMecha(dif) {
-    const d = this.DIFS.find(x => x[0] === dif) || this.DIFS[1];
-    return d[2] + Math.random() * (d[3] - d[2]);
+  // La misma mecha en todas las dificultades. El tic-tac se acelera durante la «subida» (15–40 s al azar)
+  // y después se queda a toda velocidad una «meseta» al azar hasta explotar: a veces casi nada, a veces mucho.
+  // Así un tic-tac rápido dice «lleva un rato encendida», no «está a punto de estallar».
+  tiemposMecha() {
+    const sub = this.SUBIDA[0] + Math.random() * (this.SUBIDA[1] - this.SUBIDA[0]);
+    const meseta = this.MESETA_MAX * Math.pow(Math.random(), 2);
+    return { sub, total: sub + meseta };
   },
   // Quien pulsa «Encender la mecha» o «Otra mecha»: aquí se piden los permisos, dentro del gesto
   encender() {
@@ -334,12 +342,13 @@ const Patata = {
   arrancarMecha() {
     const t = this.ahora();
     this.ronda++;
-    this.mecha = { ini: t, fin: t + this.segundosMecha(this.cfg.dif) * 1000 };
+    const tm = this.tiemposMecha();
+    this.mecha = { ini: t, fin: t + tm.total * 1000, sub: tm.sub * 1000 };
     this.fase = "mecha";
     if (this.cfg.pase === "corro") this.tiene = this.quienEmpieza();   // nunca un frito con el móvil
     this.explota = null; this.prenda = null; this.resumen = "";
     this.pasalaHasta = 0; this.flashHasta = 0; this.proxTic = 0; this.alt = false; this.ultT = t;
-    this.ultimoTipo = ""; this.tipoActual = ""; this.reto = null;
+    this.ultimoTipo = ""; this.tipoActual = ""; this.reto = null; this.unaMas = false;
     this.pintarBomba();
     this.nuevaPrueba(false);
     this.iniciarReloj();
@@ -351,14 +360,15 @@ const Patata = {
     this.pedirPantalla();
   },
   pararReloj() { if (this.iv) { clearInterval(this.iv); this.iv = null; } this.soltarPantalla(); },
-  // El tic-tac se acelera según se acaba la mecha (solo se oye; no se enseña ninguna cuenta atrás)
+  // El tic-tac se acelera con el tiempo que LLEVA encendida (no con el que le queda) y se queda al máximo
+  // tras la subida; solo se oye, no se enseña ninguna cuenta atrás
   ticTac(t) {
     if (t < this.proxTic) return;
-    const f = Math.max(0, Math.min(1, (this.mecha.fin - t) / (this.mecha.fin - this.mecha.ini)));
-    const cada = 170 + 830 * f;
+    const f = Math.max(0, Math.min(1, (t - this.mecha.ini) / (this.mecha.sub || 1)));
+    const cada = 1000 - 830 * f;
     this.alt = !this.alt;
     this.sonar("playTictac", this.alt);
-    this.vibrar(12 + Math.round((1 - f) * 40));
+    this.vibrar(12 + Math.round(f * 40));
     this.proxTic = t + cada;
   },
   tic() {
@@ -387,6 +397,9 @@ const Patata = {
     let id;
     if (mismoTipo && this.tipoActual && disp.includes(this.tipoActual)) id = this.tipoActual;
     else id = this.elegirTipo(disp, this.ultimoTipo);
+    this.crearReto(id);
+  },
+  crearReto(id) {
     this.tipoActual = id;
     this.reto = this.TIPOS[id].gen(this.cfg.dif);
     this.reto.id = id;
@@ -407,11 +420,24 @@ const Patata = {
     else this.actualizar();
     return res || null;
   },
+  esCorta(id) { return !!(this.CORTAS[id] || (this.cfg.dif === "facil" && this.CORTAS_FACIL[id])); },
+  // Para «¡Una más!»: otra de la misma familia, mejor otra corta y nunca la misma (girar → dar la vuelta)
+  tipoUnaMas() {
+    const fam = this.TIPOS[this.tipoActual] && this.TIPOS[this.tipoActual].fam;
+    const misma = this.tiposDisponibles().filter(id => id !== this.tipoActual && this.TIPOS[id].fam === fam);
+    const cortas = misma.filter(id => this.esCorta(id));
+    return (cortas.length ? this.elegir(cortas) : misma.length ? this.elegir(misma) : "") || "";
+  },
   acierto() {
     this.sonar("playBip");
     this.vibrar(25);
     this.flash("ok", 350);
     this.ultimoTipo = this.tipoActual;
+    if (!this.unaMas && this.esCorta(this.tipoActual)) {
+      const otro = this.tipoUnaMas();
+      if (otro) { this.unaMas = true; this.crearReto(otro); return; }
+    }
+    this.unaMas = false;
     if (this.cfg.pase === "corro") this.tiene = this.siguienteDe(this.tiene);
     this.pasalaHasta = this.ahora() + this.PASALA_MS;
     this.reto = null;
@@ -672,7 +698,7 @@ Object.assign(Patata, {
   pintarPrueba() {
     const el = this.el("pt-prueba"), r = this.reto;
     if (!el || !r) return;
-    el.innerHTML = r.html();
+    el.innerHTML = (this.unaMas ? `<p class="pt-unamas">¡Una más!</p>` : "") + r.html();
     this.pintarTiene();
     if (r.actualiza && el.querySelector) r.actualiza(el);
   },
