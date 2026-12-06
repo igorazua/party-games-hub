@@ -538,6 +538,37 @@ const ronda = async (r, nombre) => {
     ok(/¡BUM!/.test(r.html()) && /¿A quién le ha explotado\?/.test(r.html()), "Sale «¿A quién le ha explotado?»");
   }
   {
+    // La explosión a la vista solo adorna: sin pantalla de verdad no hace nada, y nunca rompe la partida
+    const r = cargar(4), P = r.P;
+    await encender(r, {});
+    ok(P.estallar() === false && !P._boom, "Sin pantalla de verdad, la animación de la explosión no hace nada (y no rompe)");
+    r.ctx.document.body = {};
+    r.ctx.document.createElement = () => { throw new Error("pantalla rota"); };
+    r.el("pt-bomba").cloneNode = () => ({}); r.el("pt-bomba").removeAttribute = () => {};
+    r.ctx.document.body.appendChild = () => {};
+    explota(r);
+    ok(P.fase === "quien" && /¿A quién le ha explotado\?/.test(r.html()), "Aunque la animación falle, la explosión sigue su curso");
+    P.marcar("Ana");
+    ok(P.vidas.Ana === 2, "Y se puede marcar a quién le ha explotado");
+    // Con una pantalla que sí deja: la capa se pone y se quita, y las piezas reciben su vuelo
+    const r2 = cargar(4), Q = r2.P;
+    await encender(r2, {});
+    const puesto = [], hecho = () => { const e = r2.el("x" + puesto.length + Math.random()); e.style.setProperty = (k, v) => { e.style[k] = v; }; e.setAttribute = () => {}; e.appendChild = h => { (e.hijos = e.hijos || []).push(h); }; e.insertAdjacentHTML = (_, h) => { e.html = h; }; e.parentNode = null; return e; };
+    r2.ctx.document.createElement = hecho;
+    r2.ctx.document.body = { appendChild: c => { puesto.push(c); c.parentNode = r2.ctx.document.body; }, removeChild: c => { puesto.splice(puesto.indexOf(c), 1); c.parentNode = null; } };
+    r2.ctx.window.innerWidth = 390; r2.ctx.window.innerHeight = 800;
+    const bomba = r2.el("pt-bomba");
+    const pieza = hecho(); pieza.matches = () => false; pieza.parentElement = null; pieza.getBoundingClientRect = () => ({ left: 20, top: 500, width: 100, height: 60 });
+    bomba.cloneNode = () => hecho(); bomba.removeAttribute = () => {}; bomba.children = [];
+    bomba.querySelector = () => null;
+    bomba.querySelectorAll = sel => (/pt-op/.test(sel) ? [pieza] : []);
+    ok(Q.estallar() === true && puesto.length === 1 && /pt-boom/.test(puesto[0].className), "Con pantalla, la explosión pone su capa por encima");
+    ok(pieza.clases.has("pt-boom-p") && /px$/.test(pieza.style["--dx"]) && /deg$/.test(pieza.style["--rot"]), "Cada parte de la prueba recibe su vuelo (dirección y giro)");
+    ok(/pt-boom-flash/.test(puesto[0].html) && /pt-boom-ch/.test(puesto[0].html) && /pt-boom-tr/.test(puesto[0].html), "Con fogonazo, chispas y trozos");
+    Q.quitarEstallido();
+    ok(puesto.length === 0 && !Q._boom, "La capa de la explosión se quita");
+  }
+  {
     // Sensores: agitar llega por entrada
     const r = cargar(4);
     await encender(r, { fams: { numeros: false, trivia: false, letras: false, reflejos: false, movimiento: true, voz: false, alta: false } });

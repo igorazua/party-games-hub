@@ -3690,13 +3690,61 @@ body[data-game="patata"] { --game: var(--orange); --game-2: var(--blue); }
 .pt-b:disabled { opacity: 0.4; box-shadow: none; }
 
 /* ---- Explosión, prenda, marcador y final ---- */
-.pt-quien { align-items: center; text-align: center; gap: 12px; animation: pt-sacude 0.45s 2; }
-@keyframes pt-sacude { 0%, 100% { transform: translate(0); } 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 5px); } }
-.pt-llamas { width: min(100%, 360px); }
-.pt-estallido { width: 100%; height: auto; fill: var(--orange); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
-.pt-bum { margin: -64px 0 0; position: relative; font-family: var(--font-display); font-weight: 900; font-size: clamp(3.4rem, 18vw, 6rem); line-height: 1; color: var(--ink); }
-.pt-quien-p { margin: 0; font-size: 1.1rem; font-weight: 700; max-width: 40ch; }
-.pt-vivos { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.pt-quien { align-items: center; text-align: center; gap: 12px; }
+@keyframes pt-sacude { 0%, 100% { transform: translate(0); } 20% { transform: translate(-9px, 5px); } 40% { transform: translate(8px, -7px); } 60% { transform: translate(-6px, -4px); } 80% { transform: translate(5px, 6px); } }
+/* El estallido cae como un sello, el ¡BUM! se estampa letra a letra y las fichas tardan en poder tocarse:
+   el dedo que iba a responder la prueba no puede marcar a nadie sin querer */
+.pt-llamas { position: relative; width: min(100%, 380px); display: grid; place-items: center; animation: pt-sello-bum 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 0.12s both; }
+.pt-llamas > * { grid-area: 1 / 1; }
+@keyframes pt-sello-bum { 0% { transform: scale(2.6) rotate(-14deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+.pt-estallido { width: 100%; height: auto; stroke: var(--ink); stroke-linejoin: round; overflow: visible; }
+.pt-estallido .fuera { fill: var(--orange); stroke-width: 3; }
+.pt-estallido .dentro { fill: #f2c94c; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: pt-arde 0.42s ease-in-out infinite alternate; }
+@keyframes pt-arde { 0% { transform: scale(0.94) rotate(-2deg); } 100% { transform: scale(1.07) rotate(2.5deg); } }
+.pt-bum { margin: 0; position: relative; display: flex; font-family: var(--font-display); font-weight: 900; font-size: clamp(3.4rem, 18vw, 6rem); line-height: 1; color: var(--ink); text-shadow: 3px 3px 0 var(--paper), -3px -3px 0 var(--paper), 3px -3px 0 var(--paper), -3px 3px 0 var(--paper), 0 4px 0 var(--paper), 0 -4px 0 var(--paper), 4px 0 0 var(--paper), -4px 0 0 var(--paper); }
+.pt-bum span { display: inline-block; animation: pt-letra 0.36s cubic-bezier(0.2, 1.7, 0.4, 1) calc(0.42s + var(--i, 0) * 0.07s) both; }
+@keyframes pt-letra { 0% { transform: scale(3.4) rotate(var(--g, -8deg)); opacity: 0; } 100% { transform: scale(1) rotate(calc(var(--g, -8deg) * 0.3)); opacity: 1; } }
+.pt-ascuas { position: absolute; inset: 0; pointer-events: none; }
+.pt-ascua { position: absolute; bottom: 30%; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: pt-ascua var(--t, 2s) ease-out var(--d, 1s) infinite; }
+@keyframes pt-ascua { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(var(--x, 8px), -150px) scale(0.2); opacity: 0; } }
+.pt-quien-p { margin: 0; font-size: 1.1rem; font-weight: 700; max-width: 40ch; animation: pt-aparece 0.35s ease-out 0.95s both; }
+.pt-vivos { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; animation: pt-aparece 0.35s ease-out 1.25s both; }
+@keyframes pt-aparece { 0% { opacity: 0; visibility: hidden; transform: translateY(16px); } 1% { visibility: visible; } 100% { opacity: 1; visibility: visible; transform: none; } }
+
+/* ---- La explosión a la vista: la pantalla de la prueba salta en pedazos por encima de todo ---- */
+.pt-boom { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pt-boom .pt-bomba { transition: none; pointer-events: none; animation: pt-boom-fondo 0.5s linear both, pt-sacude 0.36s linear 2; }
+@keyframes pt-boom-fondo { 0%, 30% { background-color: var(--paper); } 100% { background-color: transparent; } }
+.pt-boom .pt-prueba, .pt-boom .pt-ops, .pt-boom .pt-ord { overflow: visible; }
+.pt-boom-w { display: inline-block; white-space: pre; }
+.pt-boom-p { pointer-events: none; will-change: translate, rotate, opacity; animation: pt-vuela var(--t, 900ms) cubic-bezier(0.18, 0.6, 0.35, 1) var(--d, 0ms) both; }
+.pt-boom-f { z-index: 1; }
+@keyframes pt-vuela {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+  9% { scale: 1.2; }
+  70% { opacity: 1; }
+  100% { translate: var(--dx, 0) var(--dy, 0); rotate: var(--rot, 180deg); scale: 0.5; opacity: 0; }
+}
+.pt-boom-flash { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at var(--ox, 50%) var(--oy, 42%), #fff 0 16%, #ffe9a8 36%, #e0592a 74%, #b4231a 100%); animation: pt-boom-flash 0.6s ease-out both; }
+@keyframes pt-boom-flash { 0%, 16% { opacity: 1; } 100% { opacity: 0; } }
+.pt-boom-onda { position: absolute; left: var(--ox); top: var(--oy); width: 40vmax; height: 40vmax; margin: -20vmax 0 0 -20vmax; box-sizing: border-box; border: 10px solid var(--ink); border-radius: 50%; z-index: 3; animation: pt-boom-onda 0.7s cubic-bezier(0.1, 0.6, 0.3, 1) both; }
+.pt-boom-onda.b { border-color: var(--orange); border-width: 20px; animation-duration: 0.9s; animation-delay: 0.07s; }
+@keyframes pt-boom-onda { 0% { transform: scale(0.04); opacity: 1; } 65% { opacity: 0.85; } 100% { transform: scale(4.4); opacity: 0; } }
+.pt-boom-nube { position: absolute; left: var(--ox); top: var(--oy); width: min(96vw, 560px); z-index: 2; animation: pt-boom-nube 0.85s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.pt-boom-nube .pt-estallido .dentro { animation: none; }
+@keyframes pt-boom-nube { 0% { transform: translate(-50%, -50%) scale(0.08) rotate(-30deg); opacity: 1; } 42% { transform: translate(-50%, -50%) scale(1.45) rotate(5deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2.4) rotate(12deg); opacity: 0; } }
+.pt-boom-ch { position: absolute; left: var(--ox); top: var(--oy); width: 5px; height: var(--l, 26px); margin-left: -2.5px; border-radius: 3px; background: var(--ink); transform-origin: 50% 0; z-index: 4; animation: pt-boom-ch var(--t, 600ms) cubic-bezier(0.1, 0.7, 0.3, 1) var(--d, 0ms) both; }
+.pt-boom-ch.n { background: var(--orange); width: 7px; margin-left: -3.5px; }
+@keyframes pt-boom-ch { 0% { transform: rotate(var(--a, 0deg)) translateY(12px) scaleY(0.4); opacity: 1; } 60% { opacity: 1; } 100% { transform: rotate(var(--a, 0deg)) translateY(var(--r, 300px)) scaleY(1.7); opacity: 0; } }
+.pt-boom-humo { position: absolute; left: var(--ox); top: var(--oy); width: var(--w, 160px); height: var(--w, 160px); margin: calc(var(--w, 160px) / -2) 0 0 calc(var(--w, 160px) / -2); border-radius: 50%; z-index: 2; background: radial-gradient(circle at 36% 34%, rgba(28, 25, 23, 0.6), rgba(28, 25, 23, 0.3) 58%, rgba(28, 25, 23, 0) 71%); animation: pt-boom-humo var(--t, 1300ms) ease-out var(--d, 80ms) both; }
+.pt-boom-humo.img { background: none; }
+.pt-boom-humo img, .pt-boom-tr img, .pt-boom-tr svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+@keyframes pt-boom-humo { 0% { transform: translate(0, 0) scale(0.2); opacity: 0; } 14% { opacity: 0.95; } 100% { transform: translate(var(--dx, 0), var(--dy, -120px)) scale(1.6); opacity: 0; } }
+.pt-boom-tr { position: absolute; left: var(--ox); top: var(--oy); width: var(--w, 40px); height: var(--w, 40px); margin: calc(var(--w, 40px) / -2) 0 0 calc(var(--w, 40px) / -2); z-index: 4; }
+.pt-boom-tr path { fill: #c9a468; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.pt-boom-tr circle { fill: var(--ink); }
+.pt-boom.calma .pt-boom-flash { animation-duration: 0.45s; }
+@media (prefers-reduced-motion: reduce) { .pt-llamas, .pt-bum span, .pt-quien-p, .pt-vivos, .pt-estallido .dentro { animation: none; } .pt-ascuas { display: none; } }
 .pt-vivo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 110px; min-height: 76px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .pt-vivo:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 .pt-vivo.propuesto { background: var(--orange-soft); }
@@ -3728,7 +3776,7 @@ body[data-game="patata"] { --game: var(--orange); --game-2: var(--blue); }
   .pt-boton { width: min(100%, 460px); align-self: center; min-height: 64px; font-size: 1.2rem; }
   .pt-bomba .pt-pc-aviso { align-self: center; }
 }
-@media (prefers-reduced-motion: reduce) { .pt-chispa, .pt-quien { animation: none; } .pt-bomba { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-chispa { animation: none; } .pt-bomba { transition: none; } }
 
 /* Sello de la portada: se guardan los juegos / listo para jugar sin conexión */
 .hub-offline { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 4px 10px; border: 1.5px dashed var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 0.82rem; font-weight: 600; line-height: 1.2; }

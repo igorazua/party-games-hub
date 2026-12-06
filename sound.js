@@ -288,6 +288,33 @@ class SoundFX {
     go.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.6);
+    // Retumbo grave que se queda y cascotes que caen después
+    const sub = this.ctx.createOscillator();
+    const gs = this.ctx.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(70, now);
+    sub.frequency.exponentialRampToValueAtTime(24, now + 1.3);
+    gs.gain.setValueAtTime(0.45, now);
+    gs.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+    sub.connect(gs);
+    gs.connect(this.ctx.destination);
+    sub.start(now);
+    sub.stop(now + 1.4);
+    for (let i = 0; i < 7; i++) {
+      const t = now + 0.28 + Math.random() * 0.95;
+      const m = Math.floor(this.ctx.sampleRate * 0.05);
+      const b = this.ctx.createBuffer(1, m, this.ctx.sampleRate);
+      const c = b.getChannelData(0);
+      for (let j = 0; j < m; j++) c[j] = (Math.random() * 2 - 1) * (1 - j / m);
+      const src = this.ctx.createBufferSource();
+      const g = this.ctx.createGain();
+      src.buffer = b;
+      src.playbackRate.setValueAtTime(0.5 + Math.random() * 1.2, t);
+      g.gain.setValueAtTime(0.1 + Math.random() * 0.12, t);
+      src.connect(g);
+      g.connect(this.ctx.destination);
+      src.start(t);
+    }
   }
 
   // Patata bomba: pitido limpio y corto («Cuenta los pitidos») y plop de corcho que se hunde («Pesca»)

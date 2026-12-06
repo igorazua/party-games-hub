@@ -1,0 +1,120 @@
+# Encargo para Gemini: dibujos de «Patata bomba»
+
+Fecha: 6/12/2026. Lo pide Igor. Claude se encarga después de recortar, colorear, convertir y meter las imágenes en el juego.
+
+## Qué tienes que hacer
+
+Generar los dibujos de la lista de abajo y **guardarlos como archivos PNG** en esta carpeta del proyecto:
+
+```
+marca/patata-gemini/
+```
+
+Nada más. **No toques el código, no conviertas las imágenes y no hagas commit.** La carpeta no se sube a git.
+
+## Para qué son
+
+«Patata bomba» es un juego de la app Modo Avión: el móvil es una bomba que pasa de mano en mano y, para soltarla, hay que superar mini pruebas de pocos segundos. Hoy los dibujos de esas pruebas están hechos en código y quedan pobres. Hay que sustituirlos por dibujos con el estilo del resto de la app.
+
+Las pruebas eligen objetos, colores y posiciones al azar en cada ronda. Por eso **cada imagen lleva un solo objeto suelto**, no una escena: el juego coloca los objetos donde hagan falta.
+
+## Estilo
+
+- Referencia de estilo y de personaje: `assets/juegos/patata.webp` (la portada del juego) y los retratos de `assets/avatares/`.
+- **Grabado antiguo a tinta negra**: línea de contorno gruesa y segura, algo de rayado cruzado para dar volumen, con humor y encanto. Como una ilustración de libro viejo.
+- Los objetos se ven **muy pequeños** en el móvil (del tamaño de una uña). Por eso: silueta rotunda que se reconozca al instante, poco detalle interior y nada de líneas finísimas.
+- Dibujos originales. Nada copiado de libros, juegos o personajes conocidos.
+
+## Formato de cada archivo
+
+| Dato | Valor |
+|---|---|
+| Tipo | PNG |
+| Tamaño | 1024 × 1024 px (cuadrado) |
+| Contenido | **Un solo objeto**, centrado, entero (sin cortar) |
+| Margen | Alrededor de un 12 % libre por cada lado; **nada en las esquinas** (ahí cae la marca de agua y se recorta) |
+| Fondo | **Blanco puro y liso** (`#FFFFFF`): sin textura de papel, sin sombra en el suelo, sin viñeta, sin marco |
+| Texto | Ninguno: ni letras, ni números, ni firma |
+| Variantes | **3 por dibujo**, para que Igor elija |
+
+### Nombres de archivo
+
+`<nombre>_v1.png`, `<nombre>_v2.png`, `<nombre>_v3.png`, con el nombre exacto de las tablas, en minúsculas y sin tildes. Ejemplo: `paraguas_v1.png`, `paraguas_v2.png`, `paraguas_v3.png`.
+
+## Lista de dibujos
+
+### A. Objetos que el juego colorea (9)
+
+El juego pregunta «¿de qué color es el paraguas?» y pinta cada objeto de rojo, azul, verde, amarillo, naranja o morado. Para que eso funcione, estos van **sin color y con el interior en blanco liso**:
+
+- contorno negro grueso y cerrado (sin huecos por los que «se escape» el relleno);
+- **interior blanco liso, sin rayado ni sombreado** encima de la zona que se colorea;
+- solo unas pocas líneas negras de detalle (las varillas del paraguas, la cinta del sombrero…).
+
+| Archivo | Dibujo |
+|---|---|
+| `paraguas` | Paraguas abierto con mango curvo |
+| `sombrero` | Sombrero de ala ancha con cinta |
+| `globo` | Globo de fiesta con su cordel |
+| `flor` | Flor de cinco pétalos, vista de frente, sin tallo |
+| `pez` | Pez de perfil mirando a la izquierda |
+| `casa` | Casita con tejado a dos aguas y puerta |
+| `taza` | Taza con asa y dos hilos de vapor |
+| `estrella` | Estrella de cinco puntas |
+| `persona` | Personaje de cuerpo entero y de frente, simpático, con una camiseta lisa bien grande (la camiseta es lo que se colorea) |
+
+### B. Objetos de tinta (15)
+
+Estos sí llevan el grabado completo, con su rayado y su volumen, en negro sobre el fondo blanco.
+
+| Archivo | Dibujo |
+|---|---|
+| `patata` | Una patata con un par de ojos de patata (los hoyuelos), sin cara |
+| `luna` | Luna en cuarto creciente |
+| `hoja` | Hoja de árbol con su nervio central |
+| `corazon` | Corazón |
+| `gota` | Gota de agua |
+| `rayo` | Rayo en zigzag |
+| `ancla` | Ancla de barco |
+| `llave` | Llave antigua |
+| `nube` | Nube redondeada |
+| `gato` | Cabeza de gato de frente, con bigotes |
+| `mosca` | Mosca vista desde arriba, con las alas abiertas |
+| `raton` | Ratón de cuerpo entero, de perfil, mirando a la derecha |
+| `queso` | Cuña de queso con agujeros |
+| `globo-mecha` | Globo redondo y negro con una mecha encendida arriba (un globo-bomba) |
+| `gato-acecho` | Gato de cuerpo entero, agazapado y con cara de malo, de perfil |
+
+### C. La bomba y la explosión (8)
+
+Son las piezas de la animación de cuando explota. **Aquí sí hay color**: negro de tinta más naranja `#E0592A` y amarillo `#F2C94C` en el fuego. Fondo blanco puro igual que el resto.
+
+| Archivo | Dibujo |
+|---|---|
+| `bomba` | La patata-bomba de la portada: una patata con una tapa metálica de bomba y una mecha que sale hacia arriba a la derecha. **Sin chispa ni fuego** en la punta (la chispa la anima el juego). Solo tinta negra |
+| `bomba-susto` | La misma patata-bomba con cara de pánico, ojos como platos y gotas de sudor. Solo tinta negra |
+| `estallido` | Nube de explosión de cómic antiguo, vista de frente: estrella irregular con picos, fuego naranja y amarillo dentro y contorno negro grueso. **El centro, vacío**: sin letras, ahí va el «¡BUM!» |
+| `humo` | Una bocanada de humo redondeada, en tinta negra y gris, de las que deja una explosión |
+| `chispa` | Chispa de mecha: destello pequeño con rayos, naranja y amarillo con contorno negro |
+| `trozo-1` | Un trozo de patata chamuscada, roto, con bordes irregulares y algo de humo |
+| `trozo-2` | Otro trozo distinto, más alargado |
+| `trozo-3` | La tapa metálica de la bomba, abollada y volando |
+
+### D. Si te sobran ganas (2, opcionales)
+
+| Archivo | Dibujo |
+|---|---|
+| `patata-frita` | La patata-bomba ya explotada: chamuscada, con los ojos en espiral y humo saliendo. Para el jugador que se queda sin vidas |
+| `mecha` | Un tramo de mecha trenzada, horizontal, que cruza la imagen de lado a lado |
+
+## Resumen
+
+- 32 dibujos obligatorios × 3 variantes = **96 archivos** (más 6 si haces los opcionales).
+- Todos en `marca/patata-gemini/`, PNG de 1024 × 1024, un objeto por imagen, fondo blanco puro, sin texto.
+- Si algún dibujo no te sale bien a la tercera, déjalo como esté y apúntalo en un archivo `marca/patata-gemini/NOTAS.md` con lo que ha fallado.
+
+## Qué pasa después (lo hace Claude)
+
+1. Igor elige una variante de cada dibujo en su móvil.
+2. Claude quita el fondo y la marca de agua, pinta los objetos del grupo A con los seis colores exactos del juego, pasa todo a WebP pequeño en `assets/patata/` y lo conecta en `patata.js`.
+3. Se anota el origen en `assets/ilustraciones/ORIGEN.md`.

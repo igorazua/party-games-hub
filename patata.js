@@ -123,6 +123,7 @@ const Patata = {
   limpiar() {
     if (this.fase === "mecha") { this.fase = "marcador"; this.ronda = Math.max(0, this.ronda - 1); this.resumen = "Se interrumpió la mecha. Nadie pierde vida."; this.reto = null; this.mecha = null; }
     this.pararReloj();
+    this.quitarEstallido();
     this.cerrarMic();
     this.cerrarMovimiento();
     this.hw.mov = false; this.hw.mic = false;
@@ -483,6 +484,7 @@ const Patata = {
     this.fase = "quien";
     this.sonar("playEstallido");
     this.vibrar([500, 120, 400]);
+    this.estallar();
     this.pintar();
     this.guardar();
   },
@@ -643,7 +645,158 @@ Object.assign(Patata, {
       const a = (Math.PI * 2 * i) / 32, r = i % 2 ? 34 : 58 + (i % 4 === 0 ? 8 : 0);
       p.push((100 + Math.cos(a) * r * 1.25).toFixed(1) + "," + (62 + Math.sin(a) * r).toFixed(1));
     }
-    return `<svg class="pt-estallido" viewBox="0 0 200 124" aria-hidden="true"><polygon points="${p.join(" ")}"/></svg>`;
+    const q = p.map(xy => { const [x, y] = xy.split(",").map(Number); return (100 + (x - 100) * 0.62).toFixed(1) + "," + (62 + (y - 62) * 0.62).toFixed(1); });
+    return `<svg class="pt-estallido" viewBox="0 0 200 124" aria-hidden="true"><polygon class="fuera" points="${p.join(" ")}"/><polygon class="dentro" points="${q.join(" ")}"/></svg>`;
+  },
+  // El dibujo de la explosión: una imagen si ya la hay (ARTE.estallido), y si no, el de código
+  estallidoHtml() {
+    return this.ARTE.estallido ? `<img class="pt-estallido pt-estallido-img" src="${this.esc(this.ARTE.estallido)}" alt="" draggable="false">` : this.estallidoSvg();
+  },
+  bumHtml() {
+    return `<h2 class="pt-bum" aria-label="¡BUM!">${["¡", "B", "U", "M", "!"].map((l, i) => `<span aria-hidden="true" style="--i:${i};--g:${[-14, 9, -6, 12, -10][i]}deg">${l}</span>`).join("")}</h2>`;
+  },
+  ascuasHtml() {
+    return `<div class="pt-ascuas" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="pt-ascua" style="left:${8 + ((i * 37) % 84)}%;--t:${(1.8 + ((i * 7) % 5) * 0.35).toFixed(2)}s;--d:${(1.1 + ((i * 3) % 7) * 0.28).toFixed(2)}s;--x:${((i % 2 ? 1 : -1) * (6 + (i * 5) % 18))}px"></span>`).join("")}</div>`;
+  },
+
+  // ---------- La explosión, a la vista ----------
+  // Solo adorna: la partida ya está en «¿A quién le ha explotado?». La pantalla de la prueba no se borra: pasa a una capa
+  // por encima y cada parte (las palabras de la pregunta, los botones, las teclas, el dibujo hecho añicos) sale volando.
+  // La capa tapa los toques mientras dura, para que el dedo que iba a responder no marque a nadie sin querer.
+  ARTE: { estallido: "", humo: "", trozos: [] },   // imágenes (.webp) cuando las haya; mientras, dibujo en código
+  BOOM_MS: 1500,
+  TROZOS: ["M6 14 17 5l14 6 4 14-11 10-15-3z", "M4 20 12 7l17 2 7 12-9 13-16-2z", "M8 9l20-3 7 13-6 15-18-2-6-12z"],
+  quitarEstallido() {
+    if (this._boomT) { try { clearTimeout(this._boomT); } catch (e) {} this._boomT = null; }
+    const c = this._boom;
+    this._boom = null;
+    try { if (c && c.parentNode) c.parentNode.removeChild(c); } catch (e) {}
+  },
+  estallar() {
+    try {
+      if (typeof document === "undefined" || typeof window === "undefined" || !document.body || typeof document.createElement !== "function") return false;
+      const bomba = this.el("pt-bomba");
+      if (!bomba || typeof bomba.querySelectorAll !== "function" || typeof bomba.cloneNode !== "function" || typeof document.body.appendChild !== "function") return false;
+      this.quitarEstallido();
+      const calma = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const W = window.innerWidth || 360, H = window.innerHeight || 640, ox = W / 2, oy = H * 0.42;
+      const capa = document.createElement("div");
+      capa.className = "pt-boom" + (calma ? " calma" : "");
+      capa.setAttribute("aria-hidden", "true");
+      capa.style.setProperty("--ox", ox.toFixed(0) + "px");
+      capa.style.setProperty("--oy", oy.toFixed(0) + "px");
+      if (!calma) {
+        const anicos = this.trocear(bomba, ox, oy, W, H);
+        // La pantalla de la prueba se muda a la capa tal cual (sin sus id: la siguiente mecha estrena los suyos)
+        const prueba = bomba.querySelector(".pt-prueba");
+        const sube = prueba ? prueba.scrollTop || 0 : 0;
+        bomba.removeAttribute("id");
+        bomba.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+        if (prueba && sube) prueba.style.translate = `0 ${-sube}px`;
+        capa.appendChild(bomba);
+        anicos.forEach(a => capa.appendChild(a));
+      }
+      capa.insertAdjacentHTML("beforeend", this.fuegosHtml(calma, W, H));
+      document.body.appendChild(capa);
+      this._boom = capa;
+      this._boomT = setTimeout(() => { this._boomT = null; this.quitarEstallido(); }, calma ? 700 : this.BOOM_MS);
+      return true;
+    } catch (e) { return false; }
+  },
+  // Hacia dónde y cómo sale volando algo que está en (cx, cy): se aleja del centro de la explosión, girando
+  vuelo(el, cx, cy, ox, oy, W, H) {
+    const lejos = Math.hypot(cx - ox, cy - oy), M = Math.max(W, H);
+    const a = (lejos < 10 ? Math.random() * Math.PI * 2 : Math.atan2(cy - oy, cx - ox)) + (Math.random() - 0.5) * 0.8;
+    const f = M * (0.55 + Math.random() * 0.6);
+    const st = el.style;
+    st.setProperty("--dx", (Math.cos(a) * f).toFixed(0) + "px");
+    st.setProperty("--dy", (Math.sin(a) * f + H * 0.12).toFixed(0) + "px");
+    st.setProperty("--rot", ((Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 460)).toFixed(0) + "deg");
+    st.setProperty("--d", Math.min(110, (lejos / M) * 170).toFixed(0) + "ms");
+    st.setProperty("--t", (760 + Math.random() * 480).toFixed(0) + "ms");
+    el.classList.add("pt-boom-p");
+  },
+  // Parte un texto en palabras sueltas (o en letras, si son una o dos palabras) para que cada una vuele por su lado
+  enPalabras(n) {
+    const txt = String(n.textContent || "").trim();
+    if (!txt) return;
+    const letras = txt.split(/\s+/).length <= 2 && txt.length <= 16;
+    const nodos = [], w = document.createTreeWalker(n, 4);
+    while (w.nextNode()) nodos.push(w.currentNode);
+    nodos.forEach(t => {
+      if (!/\S/.test(t.nodeValue) || !t.parentNode) return;
+      const f = document.createDocumentFragment();
+      t.nodeValue.split(/(\s+)/).forEach(tok => {
+        if (!tok) return;
+        if (!/\S/.test(tok)) { f.appendChild(document.createTextNode(tok)); return; }
+        (letras ? Array.from(tok) : [tok]).forEach(x => { const s = document.createElement("span"); s.className = "pt-boom-w"; s.textContent = x; f.appendChild(s); });
+      });
+      t.parentNode.replaceChild(f, t);
+    });
+  },
+  // Prepara cada parte de la pantalla para salir volando; devuelve los añicos de los dibujos grandes (copias recortadas)
+  trocear(bomba, ox, oy, W, H) {
+    const TEXTOS = ".pt-enun,.pt-sub,.pt-expr,.pt-palabra,.pt-colorpal,.pt-pasala-t,.pt-pasala-p,.pt-contador,.pt-tiene-t,.pt-comb";
+    const PIEZAS = ".pt-boom-w,.pt-op,.pt-tecla,.pt-ficha,.pt-visor,.pt-carta,.pt-color,.pt-gordo,.pt-fila,.pt-barra,.pt-dib,.pt-altavoz,.pt-esp-fig,.pt-esp-t,.pt-mm-flecha,.pt-mm-t,.pt-bomba-dib,.pt-pc-aviso,.pt-tiene .ficha";
+    const GRANDES = ".pt-lienzo,.pt-nivel,.pt-pesca,.pt-reloj,.pt-ord,.pt-sv-dib";
+    const TODO = PIEZAS + "," + GRANDES;
+    bomba.querySelectorAll(TEXTOS).forEach(n => { if (!n.closest(GRANDES)) this.enPalabras(n); });
+    const sueltas = Array.from(bomba.querySelectorAll(TODO)).filter(n => !(n.parentElement && n.parentElement.closest(TODO)));
+    // Lo que no está en ninguna lista también vuela, entero
+    const sobras = (n, prof) => Array.from(n.children).forEach(h => {
+      if (h.matches(TODO)) return;
+      if (!h.querySelector(TODO)) sueltas.push(h);
+      else if (prof < 4) sobras(h, prof + 1);
+    });
+    sobras(bomba, 0);
+    const medidas = sueltas.map(n => ({ n, r: n.getBoundingClientRect(), grande: n.matches(GRANDES) })).filter(x => x.r.width > 0 && x.r.height > 0);
+    const anicos = [];
+    medidas.forEach(({ n, r, grande }) => {
+      if (!grande) {
+        if (window.getComputedStyle && window.getComputedStyle(n).display === "inline") n.style.display = "inline-block";
+        this.vuelo(n, r.left + r.width / 2, r.top + r.height / 2, ox, oy, W, H);
+        return;
+      }
+      // Un dibujo grande se rompe en seis añicos, como un cristal: seis copias, cada una recortada en un triángulo
+      const j = () => 30 + Math.random() * 40;
+      const c = [j(), j()], arriba = [j(), 0], abajo = [j(), 100];
+      const borde = [[0, 0], arriba, [100, 0], [100, 100], abajo, [0, 100]];
+      borde.forEach((a, i) => {
+        const b = borde[(i + 1) % borde.length];
+        const k = n.cloneNode(true);
+        if (k.removeAttribute) k.removeAttribute("id");
+        k.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+        k.style.cssText += `;position:fixed;left:${r.left.toFixed(1)}px;top:${r.top.toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px;margin:0;max-width:none;max-height:none;aspect-ratio:auto;clip-path:polygon(${a[0].toFixed(1)}% ${a[1].toFixed(1)}%,${b[0].toFixed(1)}% ${b[1].toFixed(1)}%,${c[0].toFixed(1)}% ${c[1].toFixed(1)}%)`;
+        k.classList.add("pt-boom-f");
+        const mx = (a[0] + b[0] + c[0]) / 300, my = (a[1] + b[1] + c[1]) / 300;
+        this.vuelo(k, r.left + r.width * mx, r.top + r.height * my, r.left + r.width * c[0] / 100, r.top + r.height * c[1] / 100, W, H);
+        anicos.push(k);
+      });
+      n.style.visibility = "hidden";
+    });
+    return anicos;
+  },
+  // Fogonazo, ondas, bola de fuego, chispas, humo y trozos de patata
+  fuegosHtml(calma, W, H) {
+    if (calma) return `<span class="pt-boom-flash"></span>`;
+    const M = Math.max(W, H), az = (a, b) => a + Math.random() * (b - a);
+    let h = `<span class="pt-boom-onda"></span><span class="pt-boom-onda b"></span><div class="pt-boom-nube">${this.estallidoHtml()}</div>`;
+    for (let i = 0; i < 7; i++) {
+      const a = az(0, Math.PI * 2), d = az(0.12, 0.34) * M, w = az(0.3, 0.55) * Math.min(W, H);
+      const dentro = this.ARTE.humo ? `<img src="${this.esc(this.ARTE.humo)}" alt="" draggable="false">` : "";
+      h += `<span class="pt-boom-humo${dentro ? " img" : ""}" style="--w:${w.toFixed(0)}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - M * 0.14).toFixed(0)}px;--t:${az(1100, 1450).toFixed(0)}ms;--d:${az(40, 220).toFixed(0)}ms">${dentro}</span>`;
+    }
+    for (let i = 0; i < 30; i++) {
+      const a = (360 / 30) * i + az(-5, 5);
+      h += `<span class="pt-boom-ch${i % 3 === 0 ? " n" : ""}" style="--a:${a.toFixed(0)}deg;--r:${(az(0.38, 0.8) * M).toFixed(0)}px;--l:${az(16, 46).toFixed(0)}px;--t:${az(430, 760).toFixed(0)}ms;--d:${az(0, 90).toFixed(0)}ms"></span>`;
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = az(0, Math.PI * 2), f = az(0.45, 0.95) * M, w = az(26, 58);
+      const img = this.ARTE.trozos.length ? this.ARTE.trozos[i % this.ARTE.trozos.length] : "";
+      const dib = img ? `<img src="${this.esc(img)}" alt="" draggable="false">` : `<svg viewBox="0 0 40 40"><path d="${this.TROZOS[i % this.TROZOS.length]}"/><circle cx="${14 + (i % 3) * 5}" cy="${15 + (i % 2) * 7}" r="1.6"/></svg>`;
+      h += `<span class="pt-boom-tr pt-boom-p" style="--w:${w.toFixed(0)}px;--dx:${(Math.cos(a) * f).toFixed(0)}px;--dy:${(Math.sin(a) * f + H * 0.18).toFixed(0)}px;--rot:${((i % 2 ? 1 : -1) * az(200, 720)).toFixed(0)}deg;--t:${az(850, 1300).toFixed(0)}ms;--d:${az(0, 70).toFixed(0)}ms">${dib}</span>`;
+    }
+    return h + `<span class="pt-boom-flash"></span>`;
   },
 
   pintar() {
@@ -697,6 +850,7 @@ Object.assign(Patata, {
   pintarBomba() {
     const root = this.raiz();
     if (!root) return;
+    this.quitarEstallido();
     root.innerHTML = `<div class="pt-bomba" id="pt-bomba" data-fase="mecha">
       <div class="pt-cabeza">${this.bombaSvg()}${this.cfg.pase === "corro" ? `<div class="pt-tiene" id="pt-tiene"></div>` : ""}</div>
       <p class="pt-pc-aviso">${this.AVISO_PC}</p>
@@ -726,8 +880,7 @@ Object.assign(Patata, {
   quienHtml() {
     const corro = this.cfg.pase === "corro", prop = corro ? this.tiene : "";
     return `<div class="pt pt-quien" data-fase="quien">
-      <div class="pt-llamas">${this.estallidoSvg()}</div>
-      <h2 class="pt-bum">¡BUM!</h2>
+      <div class="pt-llamas">${this.estallidoHtml()}${this.bumHtml()}${this.ascuasHtml()}</div>
       <p class="pt-quien-p">¿A quién le ha explotado?${corro ? " Le tocaba a quien sale marcado, pero decidís vosotros." : ""}</p>
       <div class="pt-vivos">${this.vivos().map(n => `<button type="button" class="pt-vivo${n === prop ? " propuesto" : ""}" onclick="Patata.marcar(${this.esc(JSON.stringify(n))})" aria-label="${this.esc(n)}">${this.ficha(n, { tam: "l" })}${n === prop ? `<span class="pt-le-tocaba">Le tocaba</span>` : ""}</button>`).join("")}</div>
     </div>`;
