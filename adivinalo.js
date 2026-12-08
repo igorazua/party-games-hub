@@ -246,7 +246,7 @@ const Adivinalo = {
     this.sonar("playClick");
     this.prefs.forma = f;
     this.prefs.cats = this.CATS_DE[f].slice();
-    this.guardarPrefs(); this.pintar();
+    this.guardarPrefs(); this.cerrarFila(); this.pintar();
   },
   alternarCat(c) {
     this.sonar("playClick");
@@ -257,7 +257,7 @@ const Adivinalo = {
   setPref(k, v) {
     this.sonar("playClick");
     this.prefs[k] = v;
-    this.guardarPrefs(); this.pintar();
+    this.guardarPrefs(); this.cerrarFila(); this.pintar();
   },
   setK(k) {
     const n = this.jug().length;
@@ -546,8 +546,17 @@ const Adivinalo = {
       </div>`).join("")}</div>`;
   },
 
+  // Opción plegada de la preparación (Fila vive en ajustes.js; sin ella, se pinta abierta)
+  fila(id, label, valor, cuerpo) {
+    if (typeof Fila !== "undefined") return Fila.html({ id, label, valor, cuerpo });
+    return `<div class="fila-op abierta"><p class="stage-kicker">${label}</p><div class="fila-op-cuerpo">${cuerpo}</div></div>`;
+  },
+  cerrarFila() { if (typeof Fila !== "undefined") Fila.abierta = null; },
+
   prepHtml() {
     const p = this.prefs, n = this.jug(), cats = AdivinaPalabras.CATS;
+    const nCats = cats.filter(c => p.cats.includes(c.id)).length;
+    const metaTxt = `${String(p.meta).slice(1)} ${String(p.meta)[0] === "r" ? "rondas" : "puntos"}`;
     const hay = this.numPalabras();
     const pocos = n.length < 4;
     const kMax = this.kMax(n.length);
@@ -564,20 +573,22 @@ const Adivinalo = {
         <p class="tab-intro ad-pista">Toca a alguien para pasarlo al equipo siguiente.</p>`;
     return `<div class="ad ad-prep" data-fase="prep">
       <div class="ad-col ad-opts">
-        <p class="stage-kicker">Forma de jugar</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Forma de jugar">${this.FORMAS.map(f => this.chip(f[1], p.forma === f[0], `Adivinalo.setForma('${f[0]}')`)).join("")}</div>
-        ${this.chuletaHtml(p.forma, true)}
-        <p class="stage-kicker">Categorías</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Categorías">${cats.map(c => this.chip(c.nombre, p.cats.includes(c.id), `Adivinalo.alternarCat('${c.id}')`)).join("")}</div>
+        <div class="filas">
+        ${this.fila("ad-forma", "Forma de jugar", this.nombreForma(p.forma),
+          `<div class="tab-chips ad-chips" role="group" aria-label="Forma de jugar">${this.FORMAS.map(f => this.chip(f[1], p.forma === f[0], `Adivinalo.setForma('${f[0]}')`)).join("")}</div>`)}
+        ${this.fila("ad-cats", "Categorías", nCats === cats.length ? "Todas" : `${nCats} de ${cats.length}`,
+          `<div class="tab-chips ad-chips" role="group" aria-label="Categorías">${cats.map(c => this.chip(c.nombre, p.cats.includes(c.id), `Adivinalo.alternarCat('${c.id}')`)).join("")}</div>`)}
+        ${this.fila("ad-dif", "Dificultad", (this.DIFS.find(d => d[0] === p.dif) || ["", ""])[1],
+          `<div class="tab-chips ad-chips" role="group" aria-label="Dificultad">${this.DIFS.map(d => this.chip(d[1], p.dif === d[0], `Adivinalo.setPref('dif','${d[0]}')`)).join("")}</div>`)}
+        ${this.fila("ad-seg", "Tiempo por turno", `${p.seg} s`,
+          `<div class="tab-chips ad-chips" role="group" aria-label="Tiempo por turno">${this.SEGUNDOS.map(s => this.chip(`${s} s`, p.seg === s, `Adivinalo.setPref('seg',${s})`)).join("")}</div>`)}
+        ${this.fila("ad-pases", "Pases por turno", p.pases === 0 ? "Ninguno" : p.pases >= 99 ? "Sin límite" : String(p.pases),
+          `<div class="tab-chips ad-chips" role="group" aria-label="Pases por turno">${this.PASES.map(s => this.chip(s === 0 ? "Ninguno" : s >= 99 ? "Sin límite" : String(s), p.pases === s, `Adivinalo.setPref('pases',${s})`)).join("")}</div>`)}
+        ${this.fila("ad-meta", "Meta", metaTxt,
+          `<div class="tab-chips ad-chips" role="group" aria-label="Meta">${this.METAS_PUNTOS.map(v => this.chip(`${v} puntos`, p.meta === "p" + v, `Adivinalo.setPref('meta','p${v}')`)).join("")}${this.METAS_RONDAS.map(v => this.chip(`${v} rondas`, p.meta === "r" + v, `Adivinalo.setPref('meta','r${v}')`)).join("")}</div>`)}
+        </div>
         ${estadoPool}
-        <p class="stage-kicker">Dificultad</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Dificultad">${this.DIFS.map(d => this.chip(d[1], p.dif === d[0], `Adivinalo.setPref('dif','${d[0]}')`)).join("")}</div>
-        <p class="stage-kicker">Tiempo por turno</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Tiempo por turno">${this.SEGUNDOS.map(s => this.chip(`${s} s`, p.seg === s, `Adivinalo.setPref('seg',${s})`)).join("")}</div>
-        <p class="stage-kicker">Pases por turno</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Pases por turno">${this.PASES.map(s => this.chip(s === 0 ? "Ninguno" : s >= 99 ? "Sin límite" : String(s), p.pases === s, `Adivinalo.setPref('pases',${s})`)).join("")}</div>
-        <p class="stage-kicker">Meta</p>
-        <div class="tab-chips ad-chips" role="group" aria-label="Meta">${this.METAS_PUNTOS.map(v => this.chip(`${v} puntos`, p.meta === "p" + v, `Adivinalo.setPref('meta','p${v}')`)).join("")}${this.METAS_RONDAS.map(v => this.chip(`${v} rondas`, p.meta === "r" + v, `Adivinalo.setPref('meta','r${v}')`)).join("")}</div>
+        ${this.chuletaHtml(p.forma, false)}
       </div>
       <div class="ad-col ad-lado">
         <p class="stage-kicker">Equipos</p>

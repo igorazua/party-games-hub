@@ -292,6 +292,13 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .choice-chips input:checked + span { background: var(--t-sel); color: var(--t-on-sel); border-color: var(--t-sel); }
 .choice-chips input:active + span { transform: scale(0.96); box-shadow: none; }
 .choice-chips input:focus-visible + span { outline: 3px solid var(--t-focus); }
+.fila-op { border-top: 1px solid var(--t-edge); }
+.fila-op:last-child { border-bottom: 1px solid var(--t-edge); }
+.fila-op-k, .fila-op-v { color: var(--t-text); }
+.fila-op-cab:focus-visible { outline: 3px solid var(--t-focus); }
+.tu-gate-pasa { color: var(--t-muted); }
+.tu-gate[data-equipo="a"] .tu-gate-title, .tu-equipos-nota .tu-eq.a { color: var(--t-team-a-ink); }
+.tu-gate[data-equipo="b"] .tu-gate-title, .tu-equipos-nota .tu-eq.b { color: var(--t-team-b-ink); }
 .tab-chip { background: var(--t-surface); color: var(--t-text); border: var(--t-bw) solid var(--t-edge-strong); }
 .tab-chip.on { background: var(--t-sel); color: var(--t-on-sel); border-color: var(--t-sel); }
 

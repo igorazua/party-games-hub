@@ -146,12 +146,12 @@ ok(q.min === 2, "Wavelength en un equipo: mínimo 2");
 ctx.Ajustes._wm = "teams";
 ok(Jugadores.quienConstruir("wavelength").min === 4, "Wavelength por equipos: mínimo 4");
 ctx.Ajustes._wm = "coop";
-q = Jugadores.quienConstruir("timesup");
-ok(q.min === 4, "Time's Up: mínimo 4");
+q = Jugadores.quienConstruir("adivinalo");
+ok(q.min === 4, "Adivínalo: mínimo 4");
 q.items.forEach((i, k) => { i.on = k < 3; });
-ok(Jugadores.quienJugar().error, "Time's Up con 3: no deja");
+ok(Jugadores.quienJugar().error, "Adivínalo con 3: no deja");
 q.items[3].on = true;
-ok(Jugadores.quienJugar().ok, "Time's Up con 4: deja");
+ok(Jugadores.quienJugar().ok, "Adivínalo con 4: deja");
 // Tope propio de When I Dream: 10
 if (!App.maximo) App.maximo = id => (id === "whenidream" ? 10 : 0);
 q = Jugadores.quienConstruir("whenidream");

@@ -375,6 +375,7 @@
             <h2 class="stage-title">Uno de vosotros no sabe dónde está</h2>
             <p id="spyfall-players" class="stage-note"></p>
 
+            <div class="filas">
             <fieldset class="choice">
               <legend>Duración de la ronda</legend>
               <div class="choice-chips">
@@ -392,6 +393,7 @@
               </div>
               <p class="choice-hint">Dos espías (a partir de 6) juegan en equipo: si acusáis a uno, ese espía tiene su última oportunidad de decir el lugar; si acusáis a un inocente, ganan los dos.</p>
             </fieldset>
+            </div>
 
             <button class="btn btn-primary" onclick="Spyfall.startReveal()">Repartir los papeles</button>
             <div class="liga-podio-hueco" data-liga="spyfall"></div>
@@ -465,6 +467,7 @@
         <h2 class="stage-title">Una palabra para todos, menos para uno</h2>
         <p class="stage-note">Los civiles comparten palabra. El infiltrado tiene una casi igual y Mr. White no tiene ninguna.</p>
         <p id="undercover-players" class="stage-note"></p>
+        <div class="filas">
         <fieldset class="choice">
           <legend>Mr. White</legend>
           <div class="choice-chips">
@@ -473,6 +476,7 @@
           </div>
           <p class="choice-hint">Con 5 o más jugadores, Mr. White lo hace más difícil.</p>
         </fieldset>
+        </div>
         <button class="btn btn-primary" onclick="Undercover.startReveal()">Repartir las palabras</button>
         <div class="liga-podio-hueco" data-liga="undercover"></div>
       </div>
@@ -623,42 +627,62 @@
           <p class="stage-kicker">Time's Up</p>
           <h2 class="stage-title">Tres rondas con las mismas cartas</h2>
           <p class="stage-note">Primero describiendo libremente, luego con una sola palabra y al final solo con mímica. Las cartas son las mismas en las tres rondas.</p>
-          <div class="wave-teams-edit">
-            <div class="wave-team-col a"><span class="wave-team-name">Equipo azul</span><div id="tu-members-a" class="wave-chips"></div></div>
-            <div class="wave-team-col b"><span class="wave-team-name">Equipo naranja</span><div id="tu-members-b" class="wave-chips"></div></div>
-            <p class="ajustes-hint wave-teams-hint">Toca un nombre para cambiarlo de equipo. Quien describe va rotando dentro de cada equipo.</p>
+          <p class="stage-note tu-equipos-nota">Haced dos equipos, <strong class="tu-eq a">azul</strong> y <strong class="tu-eq b">naranja</strong>, y sentaos mezclados. En cada turno describe una persona distinta del equipo.</p>
+          <div class="filas">
+            <fieldset class="choice">
+              <legend>Cartas</legend>
+              <div class="choice-chips">
+                <label><input type="radio" name="timesup-deck-size" value="20"><span>20 · rápida</span></label>
+                <label><input type="radio" name="timesup-deck-size" value="30" checked><span>30</span></label>
+                <label><input type="radio" name="timesup-deck-size" value="40"><span>40 · larga</span></label>
+                <label><input type="radio" name="timesup-deck-size" value="60"><span>60</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="choice">
+              <legend>Tiempo por turno</legend>
+              <div class="choice-chips">
+                <label><input type="radio" name="timesup-segundos" value="30"><span>30 s</span></label>
+                <label><input type="radio" name="timesup-segundos" value="45" checked><span>45 s</span></label>
+                <label><input type="radio" name="timesup-segundos" value="60"><span>60 s</span></label>
+                <label><input type="radio" name="timesup-segundos" value="75"><span>75 s</span></label>
+                <label><input type="radio" name="timesup-segundos" value="90"><span>90 s</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="choice">
+              <legend>Pases por turno</legend>
+              <div class="choice-chips">
+                <label><input type="radio" name="timesup-pases" value="0"><span>Ninguna</span></label>
+                <label><input type="radio" name="timesup-pases" value="1" checked><span>1</span></label>
+                <label><input type="radio" name="timesup-pases" value="2"><span>2</span></label>
+                <label><input type="radio" name="timesup-pases" value="3"><span>3</span></label>
+                <label><input type="radio" name="timesup-pases" value="99"><span>Sin límite</span></label>
+              </div>
+              <p class="choice-hint">Las cartas pasadas se apartan y podéis volver a ellas en el mismo turno.</p>
+            </fieldset>
           </div>
-          <fieldset class="choice">
-            <legend>Cartas en la partida</legend>
-            <div class="choice-chips">
-              <label><input type="radio" name="timesup-deck-size" value="20"><span>20 · rápida</span></label>
-              <label><input type="radio" name="timesup-deck-size" value="30" checked><span>30</span></label>
-              <label><input type="radio" name="timesup-deck-size" value="40"><span>40 · larga</span></label>
-              <label><input type="radio" name="timesup-deck-size" value="60"><span>60</span></label>
-            </div>
-          </fieldset>
-          <p id="tu-config-line" class="ajustes-hint"></p>
         </div>
         <div class="tu-setup-side">
-          <div id="tu-marcador-setup" class="marcador"></div>
           <button class="btn btn-primary" onclick="TimesUp.startGame()">Empezar la ronda 1</button>
-          <button class="btn btn-secondary" onclick="Ajustes.open('timesup')">Tiempo y pases por turno</button>
-          <div class="liga-podio-hueco" data-liga="timesup"></div>
         </div>
       </div>
 
       <div id="timesup-gate" class="card stage-card tu-gate" style="display:none;">
         <div class="tu-gate-tags"><span id="tu-gate-round" class="tag tag-soft">Ronda 1</span><span id="tu-gate-team" class="tag team-blue">Turno del equipo azul</span></div>
-        <h2 id="tu-gate-title" class="tu-gate-title">Pásale el móvil</h2>
-        <p id="tu-gate-text" class="tu-gate-text"></p>
-        <button id="tu-gate-btn" class="btn btn-primary tu-gate-btn" onclick="TimesUp.empezarTurno()">Empezar</button>
-        <div id="tu-marcador-gate" class="tu-mini"></div>
+        <div class="tu-gate-centro">
+          <p class="tu-gate-pasa">Pasad el móvil al</p>
+          <h2 id="tu-gate-title" class="tu-gate-title">Equipo azul</h2>
+          <p id="tu-gate-text" class="tu-gate-text"></p>
+        </div>
+        <div class="tu-gate-pie">
+          <div id="tu-marcador-gate" class="tu-mini"></div>
+          <button id="tu-gate-btn" class="btn btn-primary tu-gate-btn" onclick="TimesUp.empezarTurno()">Empezar</button>
+        </div>
       </div>
       <div id="timesup-play" class="card stage-card tu-play" style="display:none;">
         <div class="tu-main">
           <div class="deck-head tu-head">
             <span id="timesup-round-badge" class="tag tag-soft">Ronda 1 · Describir</span>
-            <span id="timesup-active-team" class="tag team-blue">Describe Igor · azul</span>
+            <span id="timesup-active-team" class="tag team-blue">Juega el equipo azul</span>
           </div>
           <div class="tu-word-card">
             <h2 id="timesup-word" class="tu-word">---</h2>
@@ -697,7 +721,6 @@
         <div class="tu-side">
           <div id="tu-marcador-review" class="marcador"></div>
           <button id="timesup-inter-btn" class="btn btn-primary" onclick="TimesUp.nextTurn()">Siguiente turno</button>
-          <button class="btn btn-secondary" onclick="TimesUp.toSetup()">Equipos y marcador</button>
         </div>
       </div>
     </section>
@@ -896,6 +919,7 @@
           <legend>Tipo de retos</legend>
           <div id="logic-cats" class="logic-chips"></div>
         </fieldset>
+        <div class="filas">
         <fieldset class="choice">
           <legend>Retos por partida</legend>
           <div class="choice-chips">
@@ -904,6 +928,7 @@
             <label><input type="radio" name="logic-size" value="20" onchange="Logic.setOption('roundSize', this.value)"><span>20</span></label>
           </div>
         </fieldset>
+        </div>
         <p id="logic-record" class="logic-record"></p>
         <button class="btn btn-primary" onclick="Logic.start()">Empezar partida</button>
       </div>

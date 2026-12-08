@@ -624,7 +624,7 @@ const App = {
   },
 
   // ---- Cuántos hacen falta en cada juego (con menos, se avisa en lugar de empezar una partida rota)
-  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, timesup: 4, justone: 3, mostlikely: 3, whenidream: 4, adivinalo: 4, patata: 3 },
+  MINIMOS: { spyfall: 3, undercover: 3, wavelength: 2, justone: 3, mostlikely: 3, whenidream: 4, adivinalo: 4, patata: 3 },
   minimo(id) {
     if (id === "wavelength" && window.Ajustes && Ajustes.get("wavelength", "mode") === "teams") return 4;
     return this.MINIMOS[id] || 0;
@@ -721,7 +721,7 @@ const App = {
       },
       timesup: {
         title: "Reglas: Time's Up!",
-        body: `<p><strong>Objetivo:</strong> Dos equipos adivinan las mismas cartas en tres rondas, por turnos contra el reloj (el tiempo y los pases se cambian en Ajustes).</p>
+        body: `<p><strong>Objetivo:</strong> Dos equipos, azul y naranja, adivinan las mismas cartas en tres rondas, por turnos contra el reloj. En cada turno describe una persona distinta del equipo. Las cartas, el tiempo y los pases se eligen al empezar.</p>
                <ul>
                  <li>Quien describe solo puede <strong>acertar o pasar</strong>. Las pasadas se apartan y se puede volver a ellas en el mismo turno.</li>
                  <li><strong>Ronda 1:</strong> Todo vale. Describe la carta con todas las palabras que quieras (sin decir el nombre ni derivados).</li>
@@ -965,6 +965,7 @@ const App = {
     // Inicializar el juego; si hay una partida a medias, se ofrece seguirla
     const G = this.game(gameId);
     if (!G) return;
+    if (window.Fila) Fila.cerrar();   // las opciones de inicio empiezan plegadas
     if (window.Ajustes) Ajustes.syncRadios(gameId);
     const saved = G.restore ? Saved.get(gameId) : null;
     // Al retomar una partida no se pregunta quién juega: se usan los de esa partida
@@ -976,7 +977,7 @@ const App = {
 
   // ---- Quién juega en cada partida ----
   // Juegos que usan los nombres de los jugadores (los demás no preguntan)
-  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "timesup", "justone", "mostlikely", "smart10", "equipos", "adivinalo", "patata"],
+  JUEGOS_CON_JUGADORES: ["spyfall", "undercover", "wavelength", "justone", "mostlikely", "smart10", "equipos", "adivinalo", "patata"],
   usaJugadores(id) {
     if (!this.JUEGOS_CON_JUGADORES.includes(id)) return false;
     return true;
@@ -2868,8 +2869,6 @@ const TimesUp = {
   NAMES: { a: "Equipo azul", b: "Equipo naranja" },
   ROUNDS: { 1: "Ronda 1 · Describir", 2: "Ronda 2 · Una palabra", 3: "Ronda 3 · Mímica" },
   scores: { a: 0, b: 0 },
-  teams: { a: [], b: [] },
-  teamTurn: { a: 0, b: 0 },
   activeTeam: "a",
   round: 1,
   fullDeck: [],
@@ -2877,8 +2876,7 @@ const TimesUp = {
   pile: [],            // pasadas en este turno
   hits: [],            // acertadas en este turno
   currentWord: null,
-  describer: "",
-  phase: "setup",      // setup | turn | review | over
+  phase: "setup",      // setup | gate | turn | review | over
 
   esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); },
   get maxPases() { return Ajustes.get("timesup", "pases"); },
@@ -2886,7 +2884,6 @@ const TimesUp = {
   init() {
     this.phase = "setup";
     this.scores = { a: 0, b: 0 };
-    this.syncTeams();
     this.showOnly("setup");
     this.renderSetup();
   },
@@ -2898,30 +2895,9 @@ const TimesUp = {
     document.getElementById("timesup-gate").style.display = which === "gate" ? "block" : "none";
   },
 
-  // Equipos con los amigos: se reparten alternando y se pueden cambiar tocando un nombre
-  syncTeams() {
-    const all = App.friends;
-    if (!this.teams.a.length && !this.teams.b.length) {
-      this.teams = { a: [], b: [] };
-      all.forEach((p, i) => this.teams[i % 2 ? "b" : "a"].push(p));
-      return;
-    }
-    ["a", "b"].forEach(t => { this.teams[t] = this.teams[t].filter(n => all.includes(n)); });
-    all.forEach(n => { if (!this.teams.a.includes(n) && !this.teams.b.includes(n)) (this.teams.a.length <= this.teams.b.length ? this.teams.a : this.teams.b).push(n); });
-  },
-  alCambiarJugadores() { this.syncTeams(); if (this.phase === "setup") this.renderSetup(); },
+  // Se juega por equipos, sin nombres: los equipos se hacen en la mesa
   alCambiarAjustes(key) {
-    if (this.phase === "setup") this.renderSetup();
     if (this.phase === "turn" && key === "pases") this.renderTurn();
-  },
-
-  moveMember(name) {
-    window.sound.playClick();
-    const from = this.teams.a.includes(name) ? "a" : "b", to = from === "a" ? "b" : "a";
-    if (this.teams[from].length <= 1) return Dialogo.aviso({ titulo: "Cada equipo necesita a alguien", texto: "Pasa primero a otra persona al otro equipo.", arte: false });
-    this.teams[from] = this.teams[from].filter(n => n !== name);
-    this.teams[to].push(name);
-    this.renderSetup();
   },
 
   ajustar(t, d) {
@@ -2941,7 +2917,6 @@ const TimesUp = {
   },
   renderScores() {
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    set("tu-marcador-setup", this.marcadorHTML(true));
     set("tu-marcador-review", this.marcadorHTML(true));
     set("tu-scores-play", this.marcadorHTML(false));
     set("tu-marcador-gate", this.marcadorHTML(false));
@@ -2949,21 +2924,8 @@ const TimesUp = {
   updateScores() { this.renderScores(); },
 
   renderSetup() {
-    ["a", "b"].forEach(t => {
-      document.getElementById(`tu-members-${t}`).innerHTML = this.teams[t].map(n =>
-        `<button type="button" class="wave-chip ${t}" onclick='TimesUp.moveMember(${JSON.stringify(n)})'>${App.ficha(n, { tam: "s" })}</button>`).join("");
-    });
-    const p = this.maxPases;
-    document.getElementById("tu-config-line").textContent =
-      `Turnos de ${Ajustes.get("timesup", "segundos")} segundos · ${p === 0 ? "sin pasar cartas" : p >= 99 ? "se puede pasar sin límite" : `se puede${p > 1 ? "n" : ""} apartar ${p} carta${p > 1 ? "s" : ""} por turno`}.`;
+    if (window.Fila) Fila.cerrar();
     this.renderScores();
-  },
-
-  toSetup() {
-    window.sound.playClick();
-    if (this.phase === "over") return this.init();
-    this.showOnly("setup");
-    this.renderSetup();
   },
 
   startGame() {
@@ -2974,29 +2936,24 @@ const TimesUp = {
     this.currentDeck = App.shuffle([...this.fullDeck]);
     this.round = 1;
     this.activeTeam = "a";
-    this.teamTurn = { a: 0, b: 0 };
     this.scores = { a: 0, b: 0 };
     this.startTurn();
   },
 
-  // Puerta antes de cada turno: el móvil pasa a quien describe y la carta no sale hasta que toca «Empezar»
+  // Puerta antes de cada turno: el móvil pasa a alguien del equipo que juega y la carta no sale hasta que toca «Empezar»
   startTurn() {
     this.phase = "gate";
-    const team = this.teams[this.activeTeam];
-    this.describer = team.length ? team[this.teamTurn[this.activeTeam] % team.length] : "";
     this.showOnly("gate");
-    const color = this.activeTeam === "a" ? "azul" : "naranja";
+    const a = this.activeTeam === "a", color = a ? "azul" : "naranja", otro = a ? "naranja" : "azul";
     document.getElementById("tu-gate-round").textContent = this.ROUNDS[this.round];
     const tag = document.getElementById("tu-gate-team");
     tag.textContent = `Turno del equipo ${color}`;
-    tag.className = "tag team-" + (this.activeTeam === "a" ? "blue" : "orange");
-    document.getElementById("tu-gate-title").innerHTML = this.describer
-      ? `<span class="gate-av">${App.ficha(this.describer, { tam: "l", sinNombre: true })}</span><span class="gate-txt">Pásale el móvil a ${this.esc(this.describer)}</span>`
-      : "Pásale el móvil a quien describe";
-    const otros = team.filter(n => n !== this.describer);
+    tag.className = "tag team-" + (a ? "blue" : "orange");
+    document.getElementById("timesup-gate").dataset.equipo = this.activeTeam;
+    document.getElementById("tu-gate-title").textContent = `Equipo ${color}`;
     document.getElementById("tu-gate-text").textContent =
-      `${otros.length ? otros.join(", ") + " adivina" + (otros.length > 1 ? "n" : "") : "Su equipo adivina"}. Los demás, sin mirar la pantalla. El reloj empieza al tocar el botón.`;
-    document.getElementById("tu-gate-btn").textContent = `Soy ${this.describer || "yo"}: empezar`;
+      `Describe alguien que aún no lo haya hecho y su equipo adivina. El equipo ${otro} no mira la pantalla. El reloj empieza al tocar el botón.`;
+    document.getElementById("tu-gate-btn").textContent = `Soy del equipo ${color}: empezar`;
     this.renderScores();
     App.persist();
   },
@@ -3006,11 +2963,10 @@ const TimesUp = {
     this.phase = "turn";
     this.pile = [];
     this.hits = [];
-    this.teamTurn[this.activeTeam]++;
     this.showOnly("turn");
     document.getElementById("timesup-round-badge").textContent = this.ROUNDS[this.round];
     const badge = document.getElementById("timesup-active-team");
-    badge.textContent = `Describe ${this.describer || "alguien"} · ${this.activeTeam === "a" ? "azul" : "naranja"}`;
+    badge.textContent = `Juega el equipo ${this.activeTeam === "a" ? "azul" : "naranja"}`;
     badge.className = "tag team-" + (this.activeTeam === "a" ? "blue" : "orange");
     if (!this.reloj) this.reloj = new Reloj({ el: document.getElementById("tu-reloj"), onEnd: () => this.endTurn(true) });
     this.reloj.iniciar(Ajustes.get("timesup", "segundos"));
@@ -3131,7 +3087,6 @@ const TimesUp = {
     const st = document.getElementById("tu-review-stamp");
     st.replaceChildren();
     setTimeout(() => App.stamp(st, w ? (w === "a" ? "Azul" : "Naranja") : "Empate", { tone: w ? "ok" : "ink" }), 500);
-    if (w) Liga.award("timesup", this.teams[w], 2, `Gana el ${this.NAMES[w].toLowerCase()} ${a}-${b}`);
   },
 
   showReview(title, desc, btnText, onNext) {
@@ -3183,7 +3138,7 @@ const TimesUp = {
     if (this.phase !== "turn" && this.phase !== "review" && this.phase !== "gate") return null;
     // A mitad de turno se guarda como si acabara: la carta en juego y las apartadas vuelven al mazo
     const deck = this.phase === "turn" ? [...this.currentDeck, ...this.pile] : this.currentDeck;
-    return { v: 2, scores: this.scores, teams: this.teams, teamTurn: this.teamTurn, round: this.round,
+    return { v: 2, scores: this.scores, round: this.round,
              activeTeam: this.phase === "turn" ? (this.activeTeam === "a" ? "b" : "a") : this.activeTeam,
              lastTeam: this.phase === "turn" ? this.activeTeam : this.lastTeam,
              fullDeck: this.fullDeck, currentDeck: deck, hits: this.hits };
@@ -3197,8 +3152,8 @@ const TimesUp = {
       s.activeTeam = map[s.activeTeam] || "a";
       s.hits = [];
     }
+    delete s.teams; delete s.teamTurn;   // partidas guardadas cuando se jugaba con nombres
     Object.assign(this, s);
-    this.syncTeams();
     if (this.reloj) this.reloj.parar();
     this.pile = [];
     this.phase = "review";

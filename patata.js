@@ -583,7 +583,7 @@ const Patata = {
   },
 
   // ---------- Preparación ----------
-  setPref(k, v) { this.sonar("playClick"); this.prefs[k] = v; this.guardarPrefs(); this.pintar(); },
+  setPref(k, v) { this.sonar("playClick"); this.prefs[k] = v; this.guardarPrefs(); this.cerrarFila(); this.pintar(); },
   alternarFamilia(f) {
     this.sonar("playClick");
     const on = !this.prefs.fams[f];
@@ -817,23 +817,33 @@ Object.assign(Patata, {
     }
   },
 
+  // Opción plegada de la preparación (Fila vive en ajustes.js; sin ella, se pinta abierta)
+  fila(id, label, valor, cuerpo) {
+    if (typeof Fila !== "undefined") return Fila.html({ id, label, valor, cuerpo });
+    return `<div class="fila-op abierta"><p class="stage-kicker">${label}</p><div class="fila-op-cuerpo">${cuerpo}</div></div>`;
+  },
+  cerrarFila() { if (typeof Fila !== "undefined") Fila.abierta = null; },
+
   prepHtml() {
     const p = this.prefs, n = this.jug(), sin = this.ajuste("prendas") === "sin";
     const pocos = n.length < 3;
+    const fams = this.FAMILIAS.filter(f => p.fams[f[0]]).length;
+    const nom = (lista, v) => (lista.find(x => x[0] === v) || ["", ""])[1];
     return `<div class="pt pt-prep" data-fase="prep">
       <div class="pt-col">
-        <p class="stage-kicker">Vidas</p>
-        <div class="tab-chips pt-chips" role="group" aria-label="Vidas">${this.VIDAS.map(v => this.chip(String(v), p.vidas === v, `Patata.setPref('vidas',${v})`)).join("")}</div>
-        <p class="stage-kicker">Dificultad</p>
-        <div class="tab-chips pt-chips" role="group" aria-label="Dificultad">${this.DIFS.map(d => this.chip(d[1], p.dif === d[0], `Patata.setPref('dif','${d[0]}')`)).join("")}</div>
-        <p class="stage-kicker">Pruebas que pueden salir</p>
-        <div class="tab-chips pt-chips" role="group" aria-label="Pruebas que pueden salir">${this.FAMILIAS.map(f => this.chip(f[0] === "voz" ? "Voz (micrófono)" : f[1], !!p.fams[f[0]], `Patata.alternarFamilia('${f[0]}')`)).join("")}</div>
-        <p class="pt-nota">Movimiento pide permiso al encender la mecha en iPhone. Voz usa el micrófono solo mientras dura la mecha.</p>
-        <p class="stage-kicker">Prendas</p>
-        ${sin
+        <div class="filas">
+        ${this.fila("pt-vidas", "Vidas", p.vidas,
+          `<div class="tab-chips pt-chips" role="group" aria-label="Vidas">${this.VIDAS.map(v => this.chip(String(v), p.vidas === v, `Patata.setPref('vidas',${v})`)).join("")}</div>`)}
+        ${this.fila("pt-dif", "Dificultad", nom(this.DIFS, p.dif),
+          `<div class="tab-chips pt-chips" role="group" aria-label="Dificultad">${this.DIFS.map(d => this.chip(d[1], p.dif === d[0], `Patata.setPref('dif','${d[0]}')`)).join("")}</div>`)}
+        ${this.fila("pt-fams", "Pruebas", fams === this.FAMILIAS.length ? "Todas" : `${fams} de ${this.FAMILIAS.length}`,
+          `<div class="tab-chips pt-chips" role="group" aria-label="Pruebas que pueden salir">${this.FAMILIAS.map(f => this.chip(f[0] === "voz" ? "Voz (micrófono)" : f[1], !!p.fams[f[0]], `Patata.alternarFamilia('${f[0]}')`)).join("")}</div>
+           <p class="pt-nota">Movimiento pide permiso al encender la mecha en iPhone. Voz usa el micrófono solo mientras dura la mecha.</p>`)}
+        ${this.fila("pt-prendas", "Prendas", sin ? "Sin prendas" : nom(this.NIVELES, p.nivel), sin
           ? `<p class="pt-nota">Jugáis sin prendas (se cambia en Ajustes): solo cuentan las vidas.</p>`
           : `<div class="tab-chips pt-chips" role="group" aria-label="Nivel de prendas">${this.NIVELES.map(d => this.chip(d[1], p.nivel === d[0], `Patata.setPref('nivel','${d[0]}')`)).join("")}</div>
-             <p class="pt-nota">${p.nivel === "suave" ? "Suave: vale con niños." : p.nivel === "normal" ? "Normal: incluye también las suaves." : "Atrevido: algo de vergüenza ligera; incluye las demás."}</p>`}
+             <p class="pt-nota">${p.nivel === "suave" ? "Suave: vale con niños." : p.nivel === "normal" ? "Normal: incluye también las suaves." : "Atrevido: algo de vergüenza ligera; incluye las demás."}</p>`)}
+        </div>
       </div>
       <div class="pt-col pt-lado">
         <p class="stage-kicker">Juegan</p>

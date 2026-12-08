@@ -34,8 +34,8 @@
     ],
     timesup: [
       { key: "deck", label: "Cartas en la partida", radio: "timesup-deck-size", options: [opt(20, "20 · rápida"), opt(30, "30"), opt(40, "40 · larga"), opt(60, "60")], def: 30 },
-      { key: "segundos", label: "Tiempo por turno", options: [opt(30, "30 s"), opt(45, "45 s"), opt(60, "60 s"), opt(75, "75 s"), opt(90, "90 s")], def: 45 },
-      { key: "pases", label: "Cartas que se pueden pasar por turno", options: [opt(0, "Ninguna"), opt(1, "1"), opt(2, "2"), opt(3, "3"), opt(99, "Sin límite")], def: 1,
+      { key: "segundos", label: "Tiempo por turno", radio: "timesup-segundos", options: [opt(30, "30 s"), opt(45, "45 s"), opt(60, "60 s"), opt(75, "75 s"), opt(90, "90 s")], def: 45 },
+      { key: "pases", label: "Cartas que se pueden pasar por turno", radio: "timesup-pases", options: [opt(0, "Ninguna"), opt(1, "1"), opt(2, "2"), opt(3, "3"), opt(99, "Sin límite")], def: 1,
         hint: "Las cartas pasadas se apartan y podéis volver a ellas en el mismo turno." }
     ],
     justone: [
@@ -193,6 +193,7 @@
         const v = String(this.get(game, f.key));
         document.querySelectorAll(`input[name="${f.radio}"]`).forEach(i => { i.checked = i.value === v; });
       });
+      Fila.refrescarRadios();
     },
     // …y al tocarlos se guarda el ajuste
     escucharRadios() {
@@ -522,7 +523,71 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Opción plegada de las pantallas de preparación: se ve «Etiqueta · valor» y, al tocarla, se abren las fichas.
+  // Solo hay una abierta a la vez. Sirve para los juegos que se pintan enteros (Fila.html) y para los
+  // <fieldset class="choice"> con botones de radio de index.html (Fila.plegarRadios), que siguen funcionando igual.
+  const Fila = {
+    abierta: null,
+    cab(id, label, valor, abierta) {
+      return `<button type="button" class="fila-op-cab" aria-expanded="${abierta}" onclick="Fila.alternar('${id}')"><span class="fila-op-k">${label}</span><span class="fila-op-v">${valor}</span><span class="fila-op-fl" aria-hidden="true"></span></button>`;
+    },
+    // o: { id, label, valor, cuerpo }  (label y valor ya escapados; cuerpo es HTML)
+    html(o) {
+      const ab = this.abierta === o.id;
+      return `<div class="fila-op${ab ? " abierta" : ""}" data-fila="${o.id}">${this.cab(o.id, o.label, o.valor, ab)}<div class="fila-op-cuerpo">${o.cuerpo}</div></div>`;
+    },
+    alternar(id) {
+      if (window.sound && window.sound.playClick) window.sound.playClick();
+      this.abierta = this.abierta === id ? null : id;
+      this.aplicar();
+    },
+    cerrar() { this.abierta = null; this.aplicar(); },
+    aplicar() {
+      if (typeof document === "undefined" || !document.querySelectorAll) return;
+      document.querySelectorAll("[data-fila]").forEach(f => {
+        const ab = f.dataset.fila === this.abierta;
+        f.classList.toggle("abierta", ab);
+        const c = f.querySelector(".fila-op-cab");
+        if (c) c.setAttribute("aria-expanded", String(ab));
+      });
+    },
+    // Convierte cada grupo de radios en una fila plegada
+    plegarRadios() {
+      document.querySelectorAll("fieldset.choice").forEach(fs => {
+        const r = fs.querySelector('input[type="radio"]'), leg = fs.querySelector("legend");
+        if (!r || !leg || fs.dataset.fila) return;
+        const id = "radio-" + r.name;
+        fs.dataset.fila = id;
+        fs.classList.add("fila-op");
+        leg.insertAdjacentHTML("afterend", this.cab(id, esc(leg.textContent.trim()), "", false));
+      });
+      this.refrescarRadios();
+    },
+    refrescarRadios() {
+      if (typeof document === "undefined" || !document.querySelectorAll) return;
+      document.querySelectorAll("fieldset.fila-op").forEach(fs => {
+        const on = fs.querySelector('input[type="radio"]:checked'), v = fs.querySelector(".fila-op-v");
+        if (v) v.textContent = on && on.nextElementSibling ? on.nextElementSibling.textContent.trim() : "";
+      });
+    },
+    iniciar() {
+      if (typeof document === "undefined" || !document.addEventListener) return;
+      const ya = () => this.plegarRadios();
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ya); else ya();
+      // Al elegir, la fila enseña el valor nuevo y se cierra
+      document.addEventListener("change", e => {
+        const t = e.target;
+        if (!t || t.type !== "radio" || !t.closest || !t.closest("fieldset.fila-op")) return;
+        this.refrescarRadios();
+        this.cerrar();
+      });
+    }
+  };
+
   window.Ajustes = Ajustes;
   window.Reloj = Reloj;
+  window.Fila = Fila;
   Ajustes.escucharRadios();
+  Fila.iniciar();
 })();

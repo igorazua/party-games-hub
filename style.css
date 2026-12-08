@@ -1697,6 +1697,33 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .choice-chips input:focus-visible + span { outline: 3px solid var(--orange); outline-offset: 2px; }
 .choice-hint { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; }
 
+/* Opciones plegadas de las pantallas de inicio: se ve «Etiqueta · valor» y al tocar se abren las fichas (Fila, en ajustes.js) */
+.filas { display: flex; flex-direction: column; min-width: 0; }
+.fila-op { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; border-top: 1.5px solid var(--line); }
+.fila-op:last-child { border-bottom: 1.5px solid var(--line); }
+fieldset.choice.fila-op { margin: 0; }
+fieldset.fila-op > legend { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fila-op-cab {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin: 0; padding: 8px 2px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.fila-op-k { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 0.98rem; }
+.fila-op-v { flex: 0 1 auto; min-width: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.08rem; text-align: right; }
+.fila-op-fl {
+  flex: none; width: 9px; height: 9px; margin: 0 5px 4px 2px; opacity: 0.55;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); transition: transform 0.15s ease;
+}
+.fila-op.abierta .fila-op-fl { transform: rotate(-135deg); margin-bottom: -4px; }
+.fila-op-cab:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 8px; }
+.fila-op:not(.abierta) > .fila-op-cuerpo, .fila-op:not(.abierta) > .choice-chips, .fila-op:not(.abierta) > .choice-hint,
+.fila-op:not(.abierta) > .logic-chips { display: none; }
+.fila-op-cuerpo { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 16px; }
+.fila-op.abierta > .choice-chips { padding: 2px 0 16px; }
+.fila-op.abierta > .choice-hint { margin: -6px 0 16px; }
+.fila-op .choice-chips label, .fila-op .choice-chips span { min-height: 44px; }
+.fila-op .choice-chips span { display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .fila-op-fl { transition: none; } }
+
 /* ---------- El Espía ---------- */
 .dossier {
   width: 100%; font: inherit; color: var(--ink); min-height: 280px;
@@ -2678,18 +2705,29 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 }
 
 /* Time's Up: puerta antes de cada turno */
-#view-timesup .tu-gate { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding-top: 34px; padding-bottom: 34px; }
-#view-timesup .tu-gate > * + * { margin-top: 0; }
+/* Ocupa la pantalla: arriba la ronda, en el centro a qué equipo pasa el móvil y abajo, bajo el pulgar, el marcador y el botón */
+#view-timesup .tu-gate:not([style*="none"]) { display: flex !important; }
+#view-timesup .tu-gate { flex-direction: column; align-items: center; text-align: center; gap: 18px; padding-top: 26px; padding-bottom: 22px; min-height: calc(100dvh - 130px); }
+#view-timesup .tu-gate > * { margin-top: 0; margin-bottom: 0; }
 .tu-gate-tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.tu-gate-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.8rem, 7vw, 2.6rem); font-weight: 800; line-height: 1.08; text-wrap: balance; }
-.tu-gate-text { margin: 0; max-width: 42ch; color: var(--print-soft); line-height: 1.45; }
-.tu-gate-btn { width: 100%; max-width: 420px; min-height: 56px; font-size: 1.1rem; }
-#tu-marcador-gate { width: 100%; max-width: 420px; }
+#view-timesup .tu-gate > .tu-gate-centro { margin: auto 0; padding: 28px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tu-gate-pasa { margin: 0; font-weight: 700; font-size: 1.15rem; color: var(--print-soft); }
+.tu-gate-title { margin: 0; font-family: var(--font-display); font-size: clamp(2.6rem, 13vw, 4rem); font-weight: 800; line-height: 1.02; text-wrap: balance; }
+.tu-gate[data-equipo="a"] .tu-gate-title { color: var(--blue); }
+.tu-gate[data-equipo="b"] .tu-gate-title { color: var(--orange-ink); }
+.tu-gate-text { margin: 8px 0 0; max-width: 34ch; color: var(--print-soft); line-height: 1.5; }
+.tu-gate-pie { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+.tu-gate-btn { width: 100%; min-height: 64px; margin: 0; font-size: 1.15rem; }
+.tu-equipos-nota .tu-eq.a { color: var(--blue); }
+.tu-equipos-nota .tu-eq.b { color: var(--orange-ink); }
+.tu-setup .filas { margin-bottom: 4px; }
 @media (min-width: 1000px) {
-  #view-timesup .tu-gate { min-height: calc(100dvh - 330px); justify-content: center; gap: 22px; }
-  .tu-gate-title { font-size: clamp(2.6rem, 3.6vw, 3.8rem); }
+  #view-timesup .tu-gate { min-height: calc(100dvh - 330px); gap: 22px; }
+  .tu-gate-title { font-size: clamp(3.4rem, 5vw, 5.2rem); }
+  .tu-gate-pasa { font-size: 1.4rem; }
   .tu-gate-text { font-size: 1.2rem; }
-  .tu-gate-btn { max-width: 520px; min-height: 64px; font-size: 1.2rem; }
+  .tu-gate-pie { max-width: 520px; }
+  .tu-gate-btn { font-size: 1.2rem; }
 }
 .spy-first { margin: 0; font-family: var(--font-display); font-size: 1.4rem; line-height: 1.2; } .spy-first strong { color: var(--orange-ink); } @media (min-width: 1000px) { .spy-first { font-size: 2rem; } }
 /* =========================================================
