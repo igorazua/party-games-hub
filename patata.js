@@ -16,6 +16,8 @@ const Patata = {
   SUBIDA_LARGA: [30, 60],         // 1 de cada 5 mechas es «larga»: sube más despacio
   LARGA: 0.2,
   MESETA_MAX: 30,                 // y luego aguanta al máximo entre 0 y 30 s, más a menudo poco que mucho
+  // Duración de la mecha: misma forma y mismo azar, con todos los tiempos multiplicados (la media es la de siempre)
+  MECHAS: [["corta", "Corta", 0.6], ["media", "Media", 1], ["larga", "Larga", 1.7]],
   ANTES: 0.06,                    // muy de vez en cuando (6 %) explota antes de llegar al máximo: el tramo lento tampoco es seguro
   NO_REPETIR: 6,                  // un tipo de prueba no vuelve hasta que han salido al menos otros 6
   ESPERA_INI: 1000,               // preguntas con opciones: los botones no responden el primer segundo...
@@ -78,14 +80,15 @@ const Patata = {
 
   // ---------- Preferencias ----------
   porDefecto() {
-    return { vidas: 3, dif: "normal", nivel: "normal", fams: { numeros: true, trivia: true, letras: true, reflejos: true, movimiento: true, voz: false, alta: true } };
+    return { vidas: 3, dif: "normal", nivel: "normal", mecha: "media", fams: { numeros: true, trivia: true, letras: true, reflejos: true, movimiento: true, voz: false, alta: true } };
   },
   limpiarPrefs(o) {
     const p = this.porDefecto();
     if (!o || typeof o !== "object") return p;
     if (this.VIDAS.includes(o.vidas)) p.vidas = o.vidas;
     if (this.DIFS.some(d => d[0] === o.dif)) p.dif = o.dif;
-    if (this.NIVELES.some(d => d[0] === o.nivel)) p.nivel = o.nivel;
+    if (o.nivel === "sin" || this.NIVELES.some(d => d[0] === o.nivel)) p.nivel = o.nivel;   // "sin" = sin prendas
+    if (this.MECHAS.some(d => d[0] === o.mecha)) p.mecha = o.mecha;
     if (o.fams && typeof o.fams === "object") {
       this.FAMILIAS.forEach(f => { if (typeof o.fams[f[0]] === "boolean") p.fams[f[0]] = o.fams[f[0]]; });
       if (!this.FAMILIAS.some(f => p.fams[f[0]])) p.fams = this.porDefecto().fams;
@@ -95,7 +98,13 @@ const Patata = {
   leerPrefs() {
     let o = null;
     try { o = JSON.parse(localStorage.getItem(this.CLAVE)); } catch (e) {}
-    return this.limpiarPrefs(o);
+    const p = this.limpiarPrefs(o);
+    // «Sin prendas» estaba antes en Ajustes: quien lo tenía puesto lo conserva aquí
+    try {
+      const c = JSON.parse(localStorage.getItem("cfg_patata"));
+      if (c && c.prendas) { if (c.prendas === "sin") { p.nivel = "sin"; localStorage.setItem(this.CLAVE, JSON.stringify(p)); } delete c.prendas; localStorage.setItem("cfg_patata", JSON.stringify(c)); }
+    } catch (e) {}
+    return p;
   },
   guardarPrefs() { try { localStorage.setItem(this.CLAVE, JSON.stringify(this.prefs)); } catch (e) {} },
 
@@ -314,11 +323,14 @@ const Patata = {
   // La misma mecha en todas las dificultades. El tic-tac se acelera durante la «subida» (15–40 s al azar)
   // y después se queda a toda velocidad una «meseta» al azar hasta explotar: a veces casi nada, a veces mucho.
   // Así un tic-tac rápido dice «lleva un rato encendida», no «está a punto de estallar».
-  tiemposMecha() {
+  // «dur» (corta, media o larga) multiplica todos los tiempos: la media dura lo de siempre.
+  factorMecha(dur) { const m = this.MECHAS.find(x => x[0] === dur); return m ? m[2] : 1; },
+  tiemposMecha(dur) {
+    const f = this.factorMecha(dur);
     const larga = Math.random() < this.LARGA, R = larga ? this.SUBIDA_LARGA : this.SUBIDA;
-    const sub = R[0] + Math.random() * (R[1] - R[0]);
+    const sub = (R[0] + Math.random() * (R[1] - R[0])) * f;
     if (Math.random() < this.ANTES) return { sub, larga, total: Math.max(8, sub * (0.4 + 0.55 * Math.random())) };
-    const meseta = this.MESETA_MAX * Math.pow(Math.random(), 2);
+    const meseta = this.MESETA_MAX * f * Math.pow(Math.random(), 2);
     return { sub, larga, total: sub + meseta };
   },
   // Quien pulsa «Encender la mecha» o «Otra mecha»: aquí se piden los permisos, dentro del gesto
@@ -329,8 +341,9 @@ const Patata = {
       this.sonar("playClick");
       this.guardarPrefs();
       this.cfg = {
-        vidas: this.prefs.vidas, dif: this.prefs.dif, nivel: this.prefs.nivel, fams: Object.assign({}, this.prefs.fams),
-        jugadores: this.jug(), pase: this.ajuste("pase") === "corro" ? "corro" : "libre", prendas: this.ajuste("prendas") === "sin" ? "sin" : "con"
+        vidas: this.prefs.vidas, dif: this.prefs.dif, nivel: this.prefs.nivel === "sin" ? "normal" : this.prefs.nivel, mecha: this.prefs.mecha,
+        fams: Object.assign({}, this.prefs.fams),
+        jugadores: this.jug(), pase: this.ajuste("pase") === "corro" ? "corro" : "libre", prendas: this.prefs.nivel === "sin" ? "sin" : "con"
       };
       this.vidas = {}; this.cfg.jugadores.forEach(n => { this.vidas[n] = this.cfg.vidas; });
       this.ronda = 0; this.vigentes = []; this.usadasPrenda = []; this.usadasQ = new Set(); this.cambios = {}; this.apuntado = false; this.ganador = "";
@@ -362,7 +375,7 @@ const Patata = {
   arrancarMecha() {
     const t = this.ahora();
     this.ronda++;
-    const tm = this.tiemposMecha();
+    const tm = this.tiemposMecha(this.cfg && this.cfg.mecha);
     this.mecha = { ini: t, fin: t + tm.total * 1000, sub: tm.sub * 1000 };
     this.fase = "mecha";
     if (this.cfg.pase === "corro") this.tiene = this.quienEmpieza();   // nunca un frito con el móvil
@@ -829,7 +842,7 @@ Object.assign(Patata, {
   cerrarFila() { if (typeof Fila !== "undefined") Fila.abierta = null; },
 
   prepHtml() {
-    const p = this.prefs, n = this.jug(), sin = this.ajuste("prendas") === "sin";
+    const p = this.prefs, n = this.jug(), sin = p.nivel === "sin";
     const pocos = n.length < 3;
     const fams = this.FAMILIAS.filter(f => p.fams[f[0]]).length;
     const nom = (lista, v) => (lista.find(x => x[0] === v) || ["", ""])[1];
@@ -843,10 +856,12 @@ Object.assign(Patata, {
         ${this.fila("pt-fams", "Pruebas", fams === this.FAMILIAS.length ? "Todas" : `${fams} de ${this.FAMILIAS.length}`,
           `<div class="tab-chips pt-chips" role="group" aria-label="Pruebas que pueden salir">${this.FAMILIAS.map(f => this.chip(f[0] === "voz" ? "Voz (micrófono)" : f[1], !!p.fams[f[0]], `Patata.alternarFamilia('${f[0]}')`)).join("")}</div>
            <p class="pt-nota">Movimiento pide permiso al encender la mecha en iPhone. Voz usa el micrófono solo mientras dura la mecha.</p>`)}
-        ${this.fila("pt-prendas", "Prendas", sin ? "Sin prendas" : nom(this.NIVELES, p.nivel), sin
-          ? `<p class="pt-nota">Jugáis sin prendas (se cambia en Ajustes): solo cuentan las vidas.</p>`
-          : `<div class="tab-chips pt-chips" role="group" aria-label="Nivel de prendas">${this.NIVELES.map(d => this.chip(d[1], p.nivel === d[0], `Patata.setPref('nivel','${d[0]}')`)).join("")}</div>
-             <p class="pt-nota">${p.nivel === "suave" ? "Vergüenza: hacer el ridículo y enseñar el móvil." : p.nivel === "normal" ? "Picante: confesiones y ligoteo. Incluye las de vergüenza." : "Sin filtro: sin tabúes y con algo de contacto si la otra persona quiere. Incluye las demás."} Para adultos: con niños, «Sin prendas» en Ajustes.</p>`)}
+        ${this.fila("pt-mecha", "Mecha", nom(this.MECHAS, p.mecha),
+          `<div class="tab-chips pt-chips" role="group" aria-label="Duración de la mecha">${this.MECHAS.map(d => this.chip(d[1], p.mecha === d[0], `Patata.setPref('mecha','${d[0]}')`)).join("")}</div>
+           <p class="pt-nota">${p.mecha === "corta" ? "Corta: rondas rápidas, de unos 25 segundos de media." : p.mecha === "larga" ? "Larga: da tiempo a más pruebas, algo más de un minuto de media." : "Media: unos 40 segundos de media."} Nunca se sabe cuándo explota.</p>`)}
+        ${this.fila("pt-prendas", "Prendas", sin ? "Sin prendas" : nom(this.NIVELES, p.nivel),
+          `<div class="tab-chips pt-chips" role="group" aria-label="Prendas">${this.chip("Sin prendas", sin, `Patata.setPref('nivel','sin')`)}${this.NIVELES.map(d => this.chip(d[1], p.nivel === d[0], `Patata.setPref('nivel','${d[0]}')`)).join("")}</div>
+           <p class="pt-nota">${sin ? "Sin prendas: solo cuentan las vidas." : p.nivel === "suave" ? "Vergüenza: hacer el ridículo y enseñar el móvil." : p.nivel === "normal" ? "Picante: confesiones y ligoteo. Incluye las de vergüenza." : "Sin filtro: sin tabúes y con algo de contacto si la otra persona quiere. Incluye las demás."}${sin ? "" : " Las prendas son para adultos."}</p>`)}
         </div>
       </div>
       <div class="pt-col pt-lado">

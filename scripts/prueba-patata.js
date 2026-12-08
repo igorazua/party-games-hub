@@ -369,6 +369,14 @@ const ronda = async (r, nombre) => {
       durs[d] = q.P.fase === "mecha" && sub >= 15 && sub <= 60 && dur >= 8 && dur <= sub + 30;
     }
     ok(Object.values(durs).every(Boolean), "La mecha funciona igual en fácil, normal y difícil");
+    // Corta, media y larga: la misma forma con otra duración media
+    const media = d => { let s = 0, min = 1e9, max = 0; for (let k = 0; k < 4000; k++) { const m = P.tiemposMecha(d); s += m.total; min = Math.min(min, m.total); max = Math.max(max, m.total); } return { m: s / 4000, min, max }; };
+    const mc = media("corta"), mm = media("media"), ml = media("larga"), m0 = media();
+    ok(mc.m > 20 && mc.m < 28 && mm.m > 36 && mm.m < 44 && ml.m > 62 && ml.m < 74, `Mecha corta, media y larga: unos ${Math.round(mc.m)}, ${Math.round(mm.m)} y ${Math.round(ml.m)} s de media`);
+    ok(Math.abs(m0.m - mm.m) < 2 && mc.min >= 8 && mc.max - mc.min > 25 && ml.max - ml.min > 70, "La media es la de siempre y todas siguen siendo imprevisibles (ninguna explota antes de 8 s)");
+    const ql = cargar(4);
+    await encender(ql, { mecha: "larga" });
+    ok(ql.P.cfg.mecha === "larga" && ql.P.mecha.sub / 1000 >= 15 * 1.7 - 0.01 && JSON.parse(ql.store.patata_prefs).mecha === "larga", "La duración elegida se usa al encender y se recuerda");
   }
   // Nunca se ve el tiempo restante
   {
@@ -823,14 +831,16 @@ const ronda = async (r, nombre) => {
   }
   {
     // Sin prendas
-    const r = cargar(4, { prendas: "sin" }), P = r.P;
+    const r = cargar(4), P = r.P;
+    P.setPref("nivel", "sin");
+    ok(/Sin prendas: solo cuentan las vidas/.test(r.html()) && JSON.parse(r.store.patata_prefs).nivel === "sin", "«Sin prendas» se elige en la preparación, junto a los tres niveles, y se recuerda");
     await encender(r, { vidas: 3 });
-    ok(/Jugáis sin prendas/.test(r.html()) || P.cfg.prendas === "sin", "Con «Sin prendas» se juega solo a vidas");
+    ok(P.cfg.prendas === "sin", "Con «Sin prendas» se juega solo a vidas");
     explota(r); P.marcar("Ana");
     ok(P.fase === "marcador" && P.prenda === null && P.vidas.Ana === 2, "Sin prendas: tras marcar, directo al marcador");
     // Sin prendas llegando al final
-    const q = cargar(3, { prendas: "sin" });
-    await encender(q, { vidas: 1 });
+    const q = cargar(3);
+    await encender(q, { vidas: 1, nivel: "sin" });
     explota(q); q.P.marcar("Ana");
     await q.P.encender(); explota(q); q.P.marcar("Beto");
     ok(q.P.fase === "fin" && q.P.ganador === "Carla", "Sin prendas, el último que queda gana");
@@ -927,7 +937,7 @@ const ronda = async (r, nombre) => {
     ok(/assets\/juegos\/patata\.webp/.test(sw) && /assets\/juegos\/ico\/patata\.webp/.test(sw), "sw.js: precachea las imágenes de la tarjeta");
     const v = Number((sw.match(/party-games-hub-v(\d+)/) || [])[1]);
     ok(v >= 78, `sw.js: caché subida (v${v})`);
-    ok(/patata: \[\s*\{ key: "pase"/.test(aj) && /key: "prendas"/.test(aj) && /En corro/.test(aj) && /Sin prendas/.test(aj), "ajustes.js: «en corro» y «Sin prendas»");
+    ok(/patata: \[\s*\{ key: "pase"/.test(aj) && !/key: "prendas"/.test(aj) && /En corro/.test(aj), "ajustes.js: «en corro» (las prendas se eligen al empezar)");
     ok(/patata: "Patata bomba"/.test(liga) && /"patata"/.test(liga.match(/ORDEN = \[[^\]]*\]/)[0]), "liga.js: Ganadores incluye Patata bomba");
     ok(/body\[data-game="patata"\]/.test(css) && /\.pt-bomba \{[^}]*position: fixed/.test(css), "style.css: estilos del juego y pantalla completa en la mecha");
     ok(/\.pt-bomba \{[^}]*safe-area-inset-bottom/.test(css), "style.css: respeta las zonas seguras del móvil");

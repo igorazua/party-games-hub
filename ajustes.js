@@ -69,9 +69,7 @@
     ],
     patata: [
       { key: "pase", label: "Cómo se pasa el móvil", options: [opt("libre", "A quien quieras"), opt("corro", "En corro, a la izquierda")], def: "libre",
-        hint: "En corro, el móvil siempre pasa al siguiente de la lista y la app propone a quién le explota. Vale desde la siguiente partida." },
-      { key: "prendas", label: "Prendas", options: [opt("con", "Con prendas"), opt("sin", "Sin prendas")], def: "con",
-        hint: "Sin prendas se juega solo a vidas. Vale desde la siguiente partida." }
+        hint: "En corro, el móvil siempre pasa al siguiente de la lista y la app propone a quién le explota. Vale desde la siguiente partida." }
     ]
   };
 
@@ -149,7 +147,7 @@
     patata: [
       "Para quitarte el móvil de encima, pásalo en cuanto aciertes: el «¡Pásala!» dura solo un segundo y medio.",
       "Si fallas, la prueba nueva es del mismo tipo y la mecha sigue: mejor acertar despacio que fallar rápido.",
-      "Las prendas son para adultos. Con niños o en familia, poned «Sin prendas» en Ajustes. «Sin filtro», solo si todos están de acuerdo.",
+      "Las prendas son para adultos. Con niños o en familia, elegid «Sin prendas» al empezar. «Sin filtro», solo si todos están de acuerdo.",
       "Voz pide el micrófono: si la mesa está ruidosa, dejadla desmarcada."
     ],
     prendas: [
