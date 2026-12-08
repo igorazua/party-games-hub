@@ -723,7 +723,7 @@ const App = {
       },
       timesup: {
         title: "Reglas: Time's Up!",
-        body: `<p><strong>Objetivo:</strong> Dos equipos, azul y naranja, adivinan las mismas cartas en tres rondas, por turnos contra el reloj. En cada turno describe una persona distinta del equipo. Las cartas, el tiempo y los pases se eligen al empezar.</p>
+        body: `<p><strong>Objetivo:</strong> Dos equipos, azul y naranja, adivinan las mismas cartas en tres rondas, por turnos contra el reloj. En cada turno describe una persona distinta del equipo. Las cartas, el tiempo y los pases se eligen al empezar. Cada partida mezcla a partes iguales sitios, cosas, personajes y películas.</p>
                <ul>
                  <li>Quien describe solo puede <strong>acertar o pasar</strong>. Las pasadas se apartan y se puede volver a ellas en el mismo turno.</li>
                  <li><strong>Ronda 1:</strong> Todo vale. Describe la carta con todas las palabras que quieras (sin decir el nombre ni derivados).</li>
@@ -873,7 +873,8 @@ const App = {
   renderCounts() {
     document.querySelectorAll("[data-n]").forEach(el => {
       const v = el.dataset.n.split(".").reduce((o, k) => (o ? o[k] : null), GAMES_DATA);
-      if (Array.isArray(v)) el.textContent = el.textContent.replace(/^\d+/, v.length);
+      const n = Array.isArray(v) ? v.length : typeof v === "number" ? v : null;
+      if (n !== null) el.textContent = el.textContent.replace(/^[\d.]+/, n.toLocaleString("es-ES"));
     });
   },
 
@@ -2940,10 +2941,27 @@ const TimesUp = {
     this.renderScores();
   },
 
+  // El mazo de la partida: la misma cantidad de sitios, cosas, personajes y películas (las que sobran, al azar),
+  // y primero las que aún no han salido en este móvil
+  repartir(n) {
+    const C = window.TIMESUP_CARTAS;
+    if (!C) return Memo.order("timesup", GAMES_DATA.timesup.deck, w => w).slice(0, n);
+    const cats = App.shuffle(C.CATS.slice()), base = Math.floor(n / cats.length), resto = n % cats.length;
+    const mazo = [];
+    cats.forEach((c, i) => mazo.push(...Memo.order("timesup", C[c], w => w).slice(0, base + (i < resto ? 1 : 0))));
+    return mazo;
+  },
+  // «Sitio», «Cosa», «Personaje» o «Película»: ayuda a quien describe a no confundir, por ejemplo, la película con el personaje
+  etiqueta(w) {
+    const C = window.TIMESUP_CARTAS;
+    if (!C) return "";
+    if (!this._cat) { this._cat = new Map(); C.CATS.forEach(c => C[c].forEach(x => this._cat.set(x, C.ETIQUETAS[c]))); }
+    return this._cat.get(w) || "";
+  },
+
   startGame() {
     window.sound.playClick();
-    const deckSize = Ajustes.get("timesup", "deck");
-    this.fullDeck = Memo.order("timesup", GAMES_DATA.timesup.deck, w => w).slice(0, deckSize);
+    this.fullDeck = this.repartir(Ajustes.get("timesup", "deck"));
     this.fullDeck.forEach(w => Memo.mark("timesup", w));
     this.currentDeck = App.shuffle([...this.fullDeck]);
     this.round = 1;
@@ -2997,6 +3015,8 @@ const TimesUp = {
 
   renderTurn() {
     document.getElementById("timesup-word").textContent = this.currentWord || "—";
+    const cat = document.getElementById("timesup-cat");
+    if (cat) cat.textContent = this.currentWord ? this.etiqueta(this.currentWord) : "";
     const max = this.maxPases;
     const pass = document.getElementById("tu-pass-btn");
     const left = max >= 99 ? Infinity : max - this.pile.length;

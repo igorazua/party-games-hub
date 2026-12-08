@@ -398,6 +398,7 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .tag.team-red, .tag.team-orange { background: var(--t-team-b); color: var(--t-on-team-b); border-color: var(--t-team-b); }
 .tu-word-card { background: var(--t-surface); border: var(--t-bw) solid var(--t-edge); border-radius: var(--t-radius-lg); box-shadow: var(--t-shadow); }
 .tu-word { color: var(--t-text); }
+.tu-cat { color: var(--t-kicker); }
 .tu-turn-box { border: var(--t-bw) solid var(--t-edge); background: var(--t-surface); border-radius: var(--t-radius); }
 .tu-hits li { background: var(--t-ok-soft); border: 1px solid var(--t-ok); color: var(--t-text); }
 .tu-hits li.tu-empty { background: none; border: 0; color: var(--t-muted); }

@@ -38,6 +38,13 @@ D.wavelength.spectra.forEach(s => { if (!texto(s.left) || !texto(s.right)) mal("
 sinDuplicados("wavelength", D.wavelength.spectra, s => s.left + " ↔ " + s.right);
 
 // Time's Up y Just One
+// Las cartas con las que se juega a Time's Up: cuatro montones parecidos y ninguna repetida entre ellos
+const TU = require(path.join(__dirname, "..", "timesup-cartas.js"));
+const tuTodas = TU.CATS.flatMap(c => TU[c]);
+tuTodas.forEach(c => { if (!texto(c)) mal("timesup-cartas: tarjeta vacía"); });
+sinDuplicados("timesup-cartas", tuTodas, c => c);
+TU.CATS.forEach(c => { if (TU[c].length < 500) mal(`timesup-cartas: «${c}» tiene ${TU[c].length} cartas (menos de 500)`); });
+if (tuTodas.length < 2000) mal(`timesup-cartas: ${tuTodas.length} cartas (menos de 2.000)`);
 D.timesup.deck.forEach(c => { if (!texto(c)) mal("timesup: tarjeta vacía"); });
 sinDuplicados("timesup", D.timesup.deck, c => c);
 D.justone.words.forEach(w => {
@@ -61,7 +68,7 @@ sinDuplicados("blackstories", D.blackstories, b => b.title || b.story || JSON.st
 
 const cuenta = {
   "El Espía": D.spyfall.locations.length, "El Impostor": D.undercover.pairs.length,
-  "Wavelength": D.wavelength.spectra.length, "Time's Up": D.timesup.deck.length,
+  "Wavelength": D.wavelength.spectra.length, "Time's Up": tuTodas.length,
   "Just One": D.justone.words.length, "Más probable": D.mostlikely.length,
   "Smart 10": D.smart10.cards.length, "Acertijos": D.riddles.length, "Black Stories": D.blackstories.length
 };

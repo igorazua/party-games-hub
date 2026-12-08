@@ -2314,6 +2314,9 @@ fieldset.fila-op > legend { position: absolute; width: 1px; height: 1px; margin:
 .tu-word-card { min-height: 170px; display: grid; place-items: center; padding: 18px; text-align: center;
   background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
 .tu-word { overflow-wrap: anywhere; }
+.tu-word-card { align-content: center; gap: 10px; }
+.tu-cat { margin: 0; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange-ink); }
+.tu-cat:empty { display: none; }
 .tu-actions .btn:disabled { opacity: 0.45; }
 .tu-actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tu-actions-2 .btn { width: 100%; margin: 0; min-height: 44px; font-size: 0.9rem; }

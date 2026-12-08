@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v85';
+const CACHE_NAME = 'party-games-hub-v86';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ const ASSETS_TO_CACHE = [
   './assets/ilustraciones/instalar.webp',
   './liga.js',
   './data.js',
+  './timesup-cartas.js',
   './logic.js',
   './gastos.js',
   './gastos.css',
