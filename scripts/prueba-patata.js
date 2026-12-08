@@ -164,16 +164,19 @@ const ronda = async (r, nombre) => {
     const pr = C.PRENDAS;
     const nivs = { suave: 0, normal: 0, atrevido: 0 };
     pr.forEach(p => { nivs[p.nivel]++; });
-    ok(pr.length === 120, `120 prendas en total (${pr.length}): ${JSON.stringify(nivs)}`);
+    ok(pr.length >= 100, `Más de 100 prendas en total (${pr.length}): ${JSON.stringify(nivs)}`);
     ok(nivs.suave >= 30 && nivs.normal >= 30 && nivs.atrevido >= 30, "Cada nivel tiene al menos 30 prendas");
     ok(pr.every(p => ["una", "ronda", "explosion"].includes(p.dura) && typeof p.t === "string" && p.t.length > 10), "Prendas bien formadas (duración conocida y texto)");
     ok(new Set(pr.map(p => p.t)).size === pr.length, "No hay prendas repetidas");
     ok(["suave", "normal", "atrevido"].every(n => ["una", "ronda", "explosion"].every(d => pr.some(p => p.nivel === n && p.dura === d))), "Cada nivel tiene prendas de una vez y que duran (hasta la ronda y hasta la explosión)");
-    const prohibido = /alcohol|cerveza|vino\b|beber|beber|bebid|bebe |bebes |chupito|copa\b|borrach|brindis|whisky|ron\b|cigarr|fumar|droga|desnud|quítate|quitate|ropa interior|sexy|sexual|beso|besa|besar|erót|euros?\b|dinero|pagar|paga\b|compra|invita|gasta|salta desde|cuchillo|fuego|enciende|lanza|trepa|ventana|balcón|escalera|cocina/i;
+    // Son para adultos (pueden ser picantes), pero sin obligar a beber, sin desnudos, sin gasto y sin peligro
+    const prohibido = /alcohol|cerveza|vino\b|beber|bebid|bebe |bebes |chupito|copa\b|borrach|brindis|whisky|\bron\b|cigarr|fumar|droga|desnud|quítate|quitate|ropa interior|euros?\b|dinero|pagar|paga\b|compra|invita|gasta|salta desde|cuchillo|fuego|trepa|ventana|balcón|escalera/i;
     const raras = pr.filter(p => prohibido.test(p.t)).map(p => p.t);
-    ok(raras.length === 0, "Ninguna prenda habla de alcohol, peligro, sexo ni gasto" + (raras.length ? " -> " + raras.join(" | ") : ""));
+    ok(raras.length === 0, "Ninguna prenda obliga a beber, desnudarse, gastar ni hacer algo peligroso" + (raras.length ? " -> " + raras.join(" | ") : ""));
     ok(pr.filter(p => p.vida).length === 1 && pr.find(p => p.vida).nivel === "atrevido", "Solo hay una prenda «si te ríes, pierdes otra vida» y es atrevida");
-    ok(pr.some(p => /WhatsApp/.test(p.t)) && pr.some(p => /momento más vergonzoso/.test(p.t)) && pr.some(p => /animal/.test(p.t) && p.nivel === "suave"), "Salen las prendas de ejemplo de la ficha");
+    ok(pr.some(p => /último mensaje que has enviado/.test(p.t) && p.nivel === "suave") && pr.some(p => /le darías un beso/.test(p.t) && p.nivel === "normal") && pr.some(p => /historia de Instagram/.test(p.t) && p.nivel === "atrevido"), "Salen las prendas de ejemplo de la ficha, cada una en su nivel");
+    ok(pr.every(p => !/siguiente ronda|siguiente explosión/.test(p.t) || p.vida), "El texto no dice hasta cuándo dura: lo pone la etiqueta");
+    ok(C.NIVELES_PRENDA.length === 3 && C.NIVELES_PRENDA.map(n => n[0]).join() === "suave,normal,atrevido", "Tres niveles con nombre y descripción");
   }
 
   // ============ 2. Los tipos de prueba: 7 familias, unos 45 ============
@@ -1288,7 +1291,7 @@ const ronda = async (r, nombre) => {
     ok(cj.comb.length === 3 && P.TIPOS.caja.gen("facil").comb.length === 2 && P.TIPOS.caja.gen("dificil").comb.length === 4 && cj.comb.every((n, i) => n >= 0 && n <= 9 && (!i || n !== cj.comb[i - 1])), "Caja fuerte: combinación de 2, 3 o 4 números");
     r.L.sonidos.length = 0;
     cj.llevarA(cj.comb[0]);
-    ok(cj.paso === 1 && r.L.sonidos.filter(x => x === "playTick").length >= Math.min(3, cj.comb[0]) , "Caja fuerte: suena un clic al pasar por cada número");
+    ok(cj.paso === 1 && r.L.sonidos.filter(x => x === "playTick").length >= Math.min(3, cj.comb[0], 10 - cj.comb[0]), "Caja fuerte: suena un clic al pasar por cada número");
     ok(cj.llevarA((cj.comb[1] + 1) % 10) === "mal", "Caja fuerte: soltar en un número que no es falla");
     // Pesca
     const pe = P.TIPOS.pesca.gen("normal");

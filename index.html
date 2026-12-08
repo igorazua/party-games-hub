@@ -311,6 +311,19 @@
             </div>
           </div>
         </div>
+        <!-- 17. Prendas -->
+        <div class="game-item prendas" data-cats="mesa grupo" onclick="App.openGame('prendas')">
+          <img class="game-cover" src="assets/juegos/prendas.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
+          <div class="game-icon-box" aria-hidden="true"><svg class="ico"><use href="#i-mask"/></svg></div>
+          <div class="game-info">
+            <div class="game-title">Prendas</div>
+            <div class="game-desc">Un extra para cualquier juego: quien pierde saca una prenda. Tres niveles, de la vergüenza al sin filtro.</div>
+            <div class="game-badges">
+              <span class="badge">Para adultos</span>
+              <span class="badge">3 niveles</span>
+            </div>
+          </div>
+        </div>
         <!-- 14. Equipos y quién empieza -->
         <div class="game-item equipos" data-cats="mesa grupo" onclick="App.openGame('equipos')">
           <img class="game-cover" src="assets/juegos/equipos.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
@@ -967,6 +980,7 @@
     <section id="view-equipos" class="view"><div id="equipos-root"></div></section>
     <section id="view-adivinalo" class="view"><div id="adivinalo-root"></div></section>
     <section id="view-patata" class="view"><div id="patata-root"></div></section>
+    <section id="view-prendas" class="view"><div id="prendas-root"></div></section>
 
     <!-- MODAL DE REGLAS -->
     <div id="modal-rules" class="modal-overlay">
@@ -1045,6 +1059,7 @@
   <script src="adivinalo.js"></script>
   <script src="patata-contenido.js"></script>
   <script src="patata.js"></script>
+  <script src="prendas.js"></script>
   <script src="app.js"></script>
   <script src="liga.js"></script>
   <script>

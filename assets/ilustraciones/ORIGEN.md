@@ -36,3 +36,7 @@ cuatro láminas de 3 × 3 dibujos y el estallido aparte. Los originales están e
 - lámina 4 y estallido (chispa, humo, trozos, llama, mecha, cascotes): con su color, el blanco pasado a papel.
 
 Sin usar todavía: `patata-frita`, `llama`, `mecha` y las versiones en papel de paraguas, sombrero, pez, taza y persona.
+
+## Portada de Prendas (provisional)
+
+`../juegos/prendas.webp` y `../juegos/ico/prendas.webp` son un recorte de `elegir.webp`, puesto el 8/12/2026 porque Magnific no tenía usos libres ese día. Hay que rehacerla con un dibujo propio (el que pierde, muerto de vergüenza, y un sombrero con papeletas).

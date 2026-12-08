@@ -3608,6 +3608,39 @@ body[data-game="adivinalo"] { --game: var(--blue); --game-2: var(--orange); }
    ========================================================= */
 body[data-game="patata"] { --game: var(--orange); --game-2: var(--blue); }
 .game-item.patata { --c: var(--orange); }
+
+/* Prendas: tres niveles en grande y, después, la prenda a toda la pantalla con los botones abajo */
+body[data-game="prendas"] { --game: var(--orange); --game-2: var(--blue); }
+.game-item.prendas { --c: var(--orange); }
+.pr { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pr .stage-kicker, .pr .stage-title, .pr .stage-note { margin: 0; }
+.pr-niveles { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.pr-nivel {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 88px; padding: 14px 16px; text-align: left;
+  border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); box-shadow: 3px 3px 0 var(--ink);
+  font: inherit; color: inherit; cursor: pointer; touch-action: manipulation;
+}
+.pr-nivel:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.pr-nivel:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.pr-nivel-n { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; background: var(--paper-deep); }
+.pr-nivel[data-n="2"] .pr-nivel-n { background: var(--orange-soft); }
+.pr-nivel[data-n="3"] .pr-nivel-n { background: var(--orange); color: var(--ink); }
+.pr-nivel-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pr-nivel-t strong { font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.1; }
+.pr-nivel-t span { font-size: 0.92rem; line-height: 1.35; color: var(--print-soft); }
+.pr-nota { margin: 4px 0 0; font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
+.pr-carta { align-items: center; text-align: center; gap: 18px; min-height: calc(100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.pr-etiquetas { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pr-centro { margin: auto 0; padding: 24px 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pr-texto { margin: 0; max-width: 22ch; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 7.6vw, 2.8rem); line-height: 1.14; text-wrap: balance; overflow-wrap: anywhere; }
+.pr-pie { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+.pr-boton { width: 100%; min-height: 60px; margin: 0; font-size: 1.15rem; }
+@media (min-width: 1000px) {
+  .pr-inicio { max-width: 720px; }
+  .pr-niveles { gap: 16px; }
+  .pr-carta { min-height: calc(100dvh - 330px); }
+  .pr-texto { max-width: 26ch; font-size: clamp(2.6rem, 3.6vw, 3.8rem); }
+}
 .pt { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pt-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .pt-chips { display: flex; flex-wrap: wrap; gap: 8px; }

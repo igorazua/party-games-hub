@@ -179,6 +179,7 @@ const App = {
     equipos: "Equipos y quién empieza",
     adivinalo: "Adivínalo",
     patata: "Patata bomba",
+    prendas: "Prendas",
     whenidream: "When I Dream"
   },
 
@@ -192,7 +193,8 @@ const App = {
       tres: typeof Tres !== "undefined" ? Tres : null,
       equipos: typeof Equipos !== "undefined" ? Equipos : null,
       adivinalo: typeof Adivinalo !== "undefined" ? Adivinalo : null,
-      patata: typeof Patata !== "undefined" ? Patata : null
+      patata: typeof Patata !== "undefined" ? Patata : null,
+      prendas: typeof Prendas !== "undefined" ? Prendas : null
     };
     return map[id] || null;
   },
@@ -835,10 +837,20 @@ const App = {
                  <li><strong>Mecha:</strong> dura un tiempo secreto al azar, igual en todas las dificultades. El tic-tac se acelera hasta su máximo (una de cada cinco mechas sube más despacio) y ahí se queda un rato que nadie sabe: a veces explota enseguida y a veces aguanta mucho. Nunca se ve cuánto queda.</li>
                  <li><strong>Con el móvil en la mano:</strong> sale una prueba. Si la superas, suena un «bip», se lee «¡Pásala!» y le das el móvil a quien quieras (o a tu izquierda, si en Ajustes elegís «en corro»). Si fallas, sale otra del mismo tipo hasta que aciertes, y el tiempo sigue corriendo.</li>
                  <li><strong>Pruebas:</strong> números con teclado propio (se acepta solo al escribir la cifra correcta), trivia (la que más sale), letras, reflejos y dedos, movimiento, voz (el micrófono, desmarcada de inicio) y retos en voz alta, donde el grupo hace de juez. Un tipo de prueba no vuelve hasta que han salido otros seis. En las preguntas con botones, estos no responden el primer segundo y, si fallas, se bloquean dos. Las rápidas llevan la repetición dentro (dar la vuelta al móvil varias veces, girarlo, machacar). La dificultad solo cambia las pruebas.</li>
-                 <li><strong>Explosión:</strong> el grupo marca a quién le ha explotado. Pierde una vida y le toca una prenda (suave, normal o atrevida). «Cambiar» vale una vez por jugador y partida. Con «Sin prendas» en Ajustes se juega solo a vidas.</li>
+                 <li><strong>Explosión:</strong> el grupo marca a quién le ha explotado. Pierde una vida y le toca una prenda (de vergüenza, picante o sin filtro; son para adultos). «Cambiar» vale una vez por jugador y partida. Con «Sin prendas» en Ajustes se juega solo a vidas.</li>
                  <li>Las prendas pueden durar hasta la siguiente ronda o hasta tu siguiente explosión. Quien se queda sin vidas sale con el sello de «Frito».</li>
                  <li>Movimiento pide permiso la primera vez en iPhone; si no hay sensor o lo deniegas, esas pruebas no salen. Voz solo sale si la marcas y das permiso al micrófono.</li>
                  <li>Se juega con el móvil en la mano. Si sales a medias, puedes seguir la partida desde la portada.</li>
+               </ul>`
+      },
+      prendas: {
+        title: "Cómo van las Prendas",
+        body: `<p><strong>Para qué sirve:</strong> es un extra para cualquier juego. Quien pierde una ronda, una apuesta o lo que decidáis, saca una prenda y la cumple.</p>
+               <ul>
+                 <li><strong>Tres niveles:</strong> Vergüenza (hacer el ridículo y enseñar el móvil), Picante (confesiones y ligoteo) y Sin filtro (sin tabúes y con algo de contacto). Sale solo el nivel elegido.</li>
+                 <li>Algunas prendas se hacen en el momento y otras duran hasta que salga la siguiente.</li>
+                 <li>Si una prenda implica a otra persona, solo vale si esa persona quiere. Si no, se pide otra.</li>
+                 <li>No se repite ninguna hasta que han salido todas las del nivel.</li>
                </ul>`
       },
       logic: {

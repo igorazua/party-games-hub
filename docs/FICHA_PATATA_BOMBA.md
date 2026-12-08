@@ -214,17 +214,13 @@ Tras probarla en el móvil. Sustituyen a lo que diga el resto de la ficha donde 
 
 ## Prendas
 
-Al que le explota le sale una prenda al azar, con su ficha y la prenda en grande. Botones: «Cumplida» y «Cambiar» (⚑ un cambio por jugador en toda la partida).
+Al que le explota le sale una prenda al azar, con su ficha y la prenda en grande. Botones: «Cumplida» y «Cambiar» (un cambio por jugador en toda la partida).
 
-⚑ **Niveles:** **Suave** (vale con niños), **Normal** y **Atrevido**. Propuesta: Normal por defecto. Atrevido solo si se elige en la preparación. Ninguna prenda tiene alcohol, nada peligroso, nada sexual ni nada que obligue a gastar dinero.
+**Cambiado el 8/12/2026 (Igor):** las prendas son para adultos de 22 a 30 años, más vergonzosas y picantes. Tres niveles, cada uno incluye los anteriores: **Vergüenza** (hacer el ridículo y enseñar el móvil), **Picante** (confesiones y ligoteo) y **Sin filtro** (sin tabúes y con algo de contacto). Picante por defecto. Con niños se juega con «Sin prendas».
 
-Hay prendas de **una vez** y prendas que **duran hasta tu siguiente explosión** o hasta la ronda siguiente. Unas 120 en total. Ejemplos:
+Límites que se mantienen: nada irreversible, nada que cueste dinero, sin desnudos, sin obligar a beber y, si una prenda implica a otra persona, solo si esa persona quiere.
 
-| Nivel | De una vez | Que duran |
-|---|---|---|
-| Suave | Imita a un animal hasta que alguien lo adivine. Di el abecedario al revés hasta la M. | Habla como un robot hasta la siguiente ronda. |
-| Normal | Cuenta tu momento más vergonzoso en 20 segundos. Canta el estribillo de la canción que elija el grupo. | Solo puedes contestar con preguntas. Llama a todos «majestad». |
-| Atrevido | Deja que el grupo te escriba un estado de WhatsApp (puedes borrarlo a los 10 minutos). Imita a alguien de la mesa hasta que lo adivinen. | No puedes reírte; si te ríes, pierdes otra vida. |
+Hay prendas de **una vez** y prendas que **duran hasta tu siguiente explosión** o hasta la ronda siguiente; el texto no dice hasta cuándo, lo pone la etiqueta. Unas 110 en total, en `patata-contenido.js`. Las mismas salen en el apartado «Prendas» de la portada (`prendas.js`), donde se elige un nivel y sale solo ese.
 
 ⚑ En Ajustes: «Sin prendas», para jugar solo a vidas.
 

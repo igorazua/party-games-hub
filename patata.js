@@ -21,7 +21,7 @@ const Patata = {
   ESPERA_INI: 1000,               // preguntas con opciones: los botones no responden el primer segundo...
   ESPERA_FALLO: 2000,             // ...y tras un fallo, los 2 primeros segundos de la siguiente
   VIDAS: [1, 2, 3, 5],
-  NIVELES: [["suave", "Suave"], ["normal", "Normal"], ["atrevido", "Atrevido"]],
+  NIVELES: [["suave", "Vergüenza"], ["normal", "Picante"], ["atrevido", "Sin filtro"]],
   FAMILIAS: [["numeros", "Números"], ["trivia", "Trivia"], ["letras", "Letras"], ["reflejos", "Reflejos y dedos"], ["movimiento", "Movimiento"], ["voz", "Voz"], ["alta", "En voz alta"]],
   PESO: { trivia: 3, movimiento: 0.5 },   // la trivia sale más que las demás familias y el movimiento, la mitad
   PASALA_MS: 1500,
@@ -607,6 +607,10 @@ const Patata = {
     this.cfg = s.cfg; this.vidas = s.vidas; this.ronda = s.ronda || 0; this.vigentes = s.vigentes || []; this.usadasPrenda = s.usadasPrenda || [];
     this.usadasQ = new Set(s.usadasQ || []); this.cambios = s.cambios || {}; this.prenda = s.prenda || null; this.explota = s.explota || null;
     this.tiene = s.tiene || ""; this.resumen = s.resumen || "";
+    // La lista de prendas puede haber cambiado desde que se guardó la partida
+    const hay = PatataContenido.PRENDAS.length;
+    this.usadasPrenda = this.usadasPrenda.filter(i => i >= 0 && i < hay);
+    if (this.prenda && !PatataContenido.PRENDAS[this.prenda.p]) this.prenda = null;
     if (s.fase === "mecha") {
       this.ronda = Math.max(0, this.ronda - 1);
       this.fase = "marcador";
@@ -842,7 +846,7 @@ Object.assign(Patata, {
         ${this.fila("pt-prendas", "Prendas", sin ? "Sin prendas" : nom(this.NIVELES, p.nivel), sin
           ? `<p class="pt-nota">Jugáis sin prendas (se cambia en Ajustes): solo cuentan las vidas.</p>`
           : `<div class="tab-chips pt-chips" role="group" aria-label="Nivel de prendas">${this.NIVELES.map(d => this.chip(d[1], p.nivel === d[0], `Patata.setPref('nivel','${d[0]}')`)).join("")}</div>
-             <p class="pt-nota">${p.nivel === "suave" ? "Suave: vale con niños." : p.nivel === "normal" ? "Normal: incluye también las suaves." : "Atrevido: algo de vergüenza ligera; incluye las demás."}</p>`)}
+             <p class="pt-nota">${p.nivel === "suave" ? "Vergüenza: hacer el ridículo y enseñar el móvil." : p.nivel === "normal" ? "Picante: confesiones y ligoteo. Incluye las de vergüenza." : "Sin filtro: sin tabúes y con algo de contacto si la otra persona quiere. Incluye las demás."} Para adultos: con niños, «Sin prendas» en Ajustes.</p>`)}
         </div>
       </div>
       <div class="pt-col pt-lado">

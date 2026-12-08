@@ -62,7 +62,7 @@
       { key: "size", label: "Preguntas por partida", radio: "logic-size", options: [opt(10, "10"), opt(15, "15"), opt(20, "20")], def: 10 },
       TIMER("Reloj para cada pregunta", [[20, "20 s"], [30, "30 s"], [60, "1 min"]])
     ],
-    cuatro: [], tres: [], equipos: [],
+    cuatro: [], tres: [], equipos: [], prendas: [],
     adivinalo: [
       { key: "fallo", label: "Cuando alguien hace fallo", options: [opt("resta", "Resta 1 punto"), opt("nada", "Sin castigo")], def: "resta",
         hint: "Fallo es romper una regla (hablar en mímica, escribir letras al dibujar…). El cambio vale desde el siguiente turno." }
@@ -149,8 +149,13 @@
     patata: [
       "Para quitarte el móvil de encima, pásalo en cuanto aciertes: el «¡Pásala!» dura solo un segundo y medio.",
       "Si fallas, la prueba nueva es del mismo tipo y la mecha sigue: mejor acertar despacio que fallar rápido.",
-      "Para jugar con niños, elegid las prendas Suaves. Atrevido solo si todos están de acuerdo.",
+      "Las prendas son para adultos. Con niños o en familia, poned «Sin prendas» en Ajustes. «Sin filtro», solo si todos están de acuerdo.",
       "Voz pide el micrófono: si la mesa está ruidosa, dejadla desmarcada."
+    ],
+    prendas: [
+      "Empezad por Vergüenza para calentar y subid de nivel cuando la mesa lo pida.",
+      "Si una prenda implica a otra persona y no le apetece, se saca otra y ya está.",
+      "Va bien con cualquier juego de la app: quien pierde la ronda, saca prenda."
     ],
     equipos: [
       "En «Equipos», toca a alguien para pasarlo al equipo siguiente si queréis cambiar a mano el reparto.",

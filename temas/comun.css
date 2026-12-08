@@ -292,6 +292,13 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 .choice-chips input:checked + span { background: var(--t-sel); color: var(--t-on-sel); border-color: var(--t-sel); }
 .choice-chips input:active + span { transform: scale(0.96); box-shadow: none; }
 .choice-chips input:focus-visible + span { outline: 3px solid var(--t-focus); }
+.pr-nivel { background: var(--t-surface); color: var(--t-text); border: var(--t-bw) solid var(--t-edge-strong); border-radius: var(--t-radius); box-shadow: var(--t-shadow-sm); }
+.pr-nivel:active { transform: scale(0.98); box-shadow: none; }
+.pr-nivel:focus-visible { outline: 3px solid var(--t-focus); }
+.pr-nivel-n { border: var(--t-bw) solid var(--t-edge-strong); background: var(--t-surface-2); color: var(--t-text); }
+.pr-nivel[data-n="2"] .pr-nivel-n { background: var(--t-accent); color: var(--t-on-accent); border-color: var(--t-accent-edge); }
+.pr-nivel[data-n="3"] .pr-nivel-n { background: var(--t-accent-line); color: #fff; border-color: var(--t-accent-line); }
+.pr-nivel-t span, .pr-nota { color: var(--t-muted); }
 .fila-op { border-top: 1px solid var(--t-edge); }
 .fila-op:last-child { border-bottom: 1px solid var(--t-edge); }
 .fila-op-k, .fila-op-v { color: var(--t-text); }
