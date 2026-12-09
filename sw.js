@@ -1,4 +1,4 @@
-const CACHE_NAME = 'party-games-hub-v87';
+const CACHE_NAME = 'party-games-hub-v88';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './dialogo.js',
   './ajustes.js',
   './jugadores.js',
+  './og-juegos.js',
   './temas/comun.css',
   './temas/tema-1.css',
   './temas/tema-2.css',

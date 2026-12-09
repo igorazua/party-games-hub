@@ -10,6 +10,17 @@
       ],
       "destination": "/whenidream/",
       "permanent": false
+    },
+    {
+      "source": "/:slug(espia|impostor|wavelength|times-up|just-one|quien-es-mas-probable|smart-10|acertijos|black-stories|logica|4-en-raya|3-en-raya|adivinalo|patata-bomba|equipos)/",
+      "destination": "/:slug",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:slug(espia|impostor|wavelength|times-up|just-one|quien-es-mas-probable|smart-10|acertijos|black-stories|logica|4-en-raya|3-en-raya|adivinalo|patata-bomba|equipos)",
+      "destination": "/index.html"
     }
   ]
 }

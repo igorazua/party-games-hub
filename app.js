@@ -50,6 +50,22 @@ const App = {
     this.setFilter(this.loadFilter(), true);
     this.setupInstall();
     this.setupSheetSwipe();
+    this.abrirPorRuta();
+  },
+
+  // Cada juego tiene su dirección (/espia, /patata-bomba…; tabla en og-juegos.js) para mandarla con su vista previa.
+  // Al entrar por una de ellas se deja la portada debajo en el historial, para que «atrás» vuelva a ella y no fuera de la web.
+  rutaDe(gameId) {
+    const s = window.OG_JUEGOS && OG_JUEGOS.slugDe[gameId];
+    return s ? "/" + s : "/";
+  },
+
+  abrirPorRuta() {
+    const slug = location.pathname.replace(/^\/|\/$/g, "");
+    const g = slug && window.OG_JUEGOS && OG_JUEGOS.juegos[slug];
+    if (!g || !this.TITLES[g.id]) return;
+    history.replaceState(null, "", "/" + location.search + location.hash);
+    this.openGame(g.id);
   },
 
   // Deslizar hacia abajo en cualquier hoja inferior cuando está arriba del todo la cierra.
@@ -942,8 +958,8 @@ const App = {
   openGame(gameId, resume) {
     window.sound.playClick();
     // Una entrada en el historial por juego, para que el botón atrás vuelva a la portada
-    if (history.state && history.state.game) history.replaceState({ game: gameId }, "");
-    else history.pushState({ game: gameId }, "");
+    if (history.state && history.state.game) history.replaceState({ game: gameId }, "", this.rutaDe(gameId));
+    else history.pushState({ game: gameId }, "", this.rutaDe(gameId));
     this.currentGame = gameId;
     this.markPlayed(gameId);
 
