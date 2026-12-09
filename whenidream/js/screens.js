@@ -290,6 +290,19 @@ function hubFriends() {
 function renderConfigScreen() {
     // Default config logic (players=5, rounds=5, timer=120) unless set
     const app_ = gameState.desdeApp;
+    // Al volver de «Cambiar jugadores» se recuperan tiempo, recuerdo y rondas
+    // (si las rondas iban a una por jugador, siguen así con la lista nueva)
+    if (!window.tempGameConfig && app_) {
+        try {
+            const c = JSON.parse(sessionStorage.getItem('wid_conf') || 'null');
+            sessionStorage.removeItem('wid_conf');
+            if (c) window.tempGameConfig = {
+                players: app_.length,
+                rounds: c.porJugador ? app_.length : c.rounds,
+                timer: c.timer, recall: c.recall
+            };
+        } catch (e) {}
+    }
     if (!window.tempGameConfig) {
         window.tempGameConfig = {
             players: app_ ? app_.length : Math.max(gameState.players.length || hubFriends().length || 5, 4),
@@ -315,7 +328,8 @@ function renderConfigScreen() {
                 <div class="form-group mb-lg">
                     <label class="block text-center" style="font-weight: 700; margin-bottom: 0.5rem; display: block;">${t('screens.config.playerCount')}</label>
                     ${app_ ? `<div class="wid-jugadores">${app_.map(j => `<span class="wid-jug">${avWid({ avatar: j.avatar, color: j.color }, 48)}<span>${j.n.replace(/[&<>"]/g, '')}</span></span>`).join('')}</div>
-                    <span id="conf-players" hidden>${config.players}</span>` : `<div class="stepper-control">
+                    <span id="conf-players" hidden>${config.players}</span>
+                    <button type="button" class="btn btn-secondary wid-cambiar" onclick="cambiarJugadoresApp()">${t('screens.config.changePlayers')}</button>` : `<div class="stepper-control">
                         <button class="btn btn-secondary btn-icon btn-decrease" onclick="updateConfigStep('players', -1)">-1</button>
                         <span id="conf-players" class="stepper-value">${config.players}</span>
                         <button class="btn btn-secondary btn-icon btn-increase" onclick="updateConfigStep('players', 1)">+1</button>
@@ -367,6 +381,22 @@ function renderConfigScreen() {
             </div>
         </div>
         `;
+}
+
+// Vuelve a «¿Quién juega?» de la app (sale marcada la última selección) para añadir o quitar jugadores
+function cambiarJugadoresApp() {
+    const c = window.tempGameConfig;
+    if (c) {
+        try {
+            sessionStorage.setItem('wid_conf', JSON.stringify({
+                rounds: c.rounds, timer: c.timer, recall: c.recall,
+                porJugador: !!gameState.desdeApp && c.rounds === gameState.desdeApp.length
+            }));
+        } catch (e) {}
+    }
+    window.tempGameConfig = null;
+    allowUnload = true;
+    location.href = '../?jugar=whenidream';
 }
 
 function updateConfigStep(type, delta) {

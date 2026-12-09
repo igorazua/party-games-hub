@@ -65,6 +65,7 @@
     "config": {
       "title": "Configuration",
       "playerCount": "Number of Players",
+      "changePlayers": "Change players",
       "totalRounds": "Total Rounds",
       "timePerTurn": "Turn Time (Dream)",
       "recallTime": "Narrative Time"

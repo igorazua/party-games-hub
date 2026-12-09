@@ -65,6 +65,7 @@
     "config": {
       "title": "Configuración",
       "playerCount": "Número de Jugadores",
+      "changePlayers": "Cambiar jugadores",
       "totalRounds": "Rondas Totales",
       "timePerTurn": "Tiempo por Turno (Sueño)",
       "recallTime": "Tiempo de Narración"
