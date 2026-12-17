@@ -25,7 +25,7 @@ const Patata = {
   VIDAS: [1, 2, 3, 5],
   NIVELES: [["suave", "Vergüenza"], ["normal", "Picante"], ["atrevido", "Sin filtro"]],
   FAMILIAS: [["numeros", "Números"], ["trivia", "Trivia"], ["letras", "Letras"], ["reflejos", "Reflejos y dedos"], ["movimiento", "Movimiento"], ["voz", "Voz"], ["alta", "En voz alta"]],
-  PESO: { trivia: 3, movimiento: 0.5 },   // la trivia sale más que las demás familias y el movimiento, la mitad
+  PESO: { trivia: 3, letras: 2, numeros: 2, movimiento: 0.5 },   // la trivia sale más; letras y números, el doble que reflejos (tienen las pruebas de pensar); el movimiento, la mitad
   PASALA_MS: 1500,
   ALTA_MS: 2000,                  // en voz alta: «Hecho» se activa a los 2 segundos
   AVISO_PC: "Se juega con el móvil en la mano.",

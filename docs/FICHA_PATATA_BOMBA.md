@@ -244,7 +244,7 @@ Igor: algunas pruebas eran demasiado fáciles (en «Letra que falta», B O M B _
 | La vuelta | Algo cuesta 3,40 € y pagas con 5 €: ¿cuántos céntimos te devuelven? | En difícil, dos cosas y pagas con 10 € |
 | ¿Qué día será? | Hoy es martes, ¿qué día será dentro de 10 días? (4 opciones) | Más días; en difícil, también «hace N días» |
 
-⚑ Peso: las familias siguen pesando igual (trivia ×3, movimiento ×0,5), así que las nuevas se reparten el sitio de Letras y de Números con las de siempre. Si se quiere que salgan más las difíciles, se puede subir el peso de Letras y Números.
+**Peso (Igor, 17/12/2026):** Letras y Números pesan ×2, para que las pruebas de pensar salgan más. Queda trivia ×3, letras ×2, números ×2, reflejos, voz y en voz alta ×1, movimiento ×0,5. La trivia sigue siendo la que más sale.
 
 ## Prendas
 

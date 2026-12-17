@@ -540,7 +540,7 @@ const ronda = async (r, nombre) => {
     const disp = P.tiposDisponibles();
     for (let i = 0; i < 9000; i++) { const id = P.elegirTipo(disp, ""); const f = P.TIPOS[id].fam; cuenta[f] = (cuenta[f] || 0) + 1; }
     const otras = Math.max(...Object.keys(cuenta).filter(f => f !== "trivia").map(f => cuenta[f]));
-    ok(cuenta.trivia > otras * 1.8, `La trivia sale más a menudo que las demás familias (${cuenta.trivia} frente a ${otras} la siguiente)`);
+    ok(cuenta.trivia > otras * 1.3, `La trivia sale más a menudo que las demás familias (${cuenta.trivia} frente a ${otras} la siguiente)`);
     // Fallo: otra del mismo tipo
     const t0 = P.tipoActual, reto0 = P.reto;
     P.resolver(P.reto.mala());
@@ -1084,7 +1084,8 @@ const ronda = async (r, nombre) => {
     await encender(r, {});
     const disp = P.tiposDisponibles(), cuenta = {};
     for (let i = 0; i < 12000; i++) { const f = P.TIPOS[P.elegirTipo(disp, "")].fam; cuenta[f] = (cuenta[f] || 0) + 1; }
-    ok(P.PESO.movimiento === 0.5 && cuenta.movimiento / cuenta.numeros > 0.4 && cuenta.movimiento / cuenta.numeros < 0.62, `El movimiento sale la mitad que las demás familias (${cuenta.movimiento} frente a ${cuenta.numeros})`);
+    ok(P.PESO.movimiento === 0.5 && cuenta.movimiento / cuenta.reflejos > 0.4 && cuenta.movimiento / cuenta.reflejos < 0.62, `El movimiento sale la mitad que reflejos (${cuenta.movimiento} frente a ${cuenta.reflejos})`);
+    ok(P.PESO.letras === 2 && P.PESO.numeros === 2 && ["letras", "numeros"].every(k => cuenta[k] / cuenta.reflejos > 1.7 && cuenta[k] / cuenta.reflejos < 2.3), `Letras y números salen el doble que reflejos (${cuenta.letras} y ${cuenta.numeros} frente a ${cuenta.reflejos})`);
     // Reparto dentro de cada familia: se elige siempre de los que menos han salido
     const q = cargar(4);
     await encender(q, {});
