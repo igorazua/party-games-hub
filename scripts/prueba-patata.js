@@ -184,8 +184,8 @@ const ronda = async (r, nombre) => {
     const P = P0;
     const fam = {};
     Object.values(P.TIPOS).forEach(t => { fam[t.fam] = (fam[t.fam] || 0) + 1; });
-    const esperado = { numeros: 11, trivia: 8, letras: 6, reflejos: 29, movimiento: 6, voz: 3, alta: 4 };
-    ok(Object.keys(P.TIPOS).length >= 65, `Hay al menos 65 tipos de prueba (${Object.keys(P.TIPOS).length})`);
+    const esperado = { numeros: 15, trivia: 8, letras: 12, reflejos: 29, movimiento: 6, voz: 3, alta: 4 };
+    ok(Object.keys(P.TIPOS).length >= 77, `Hay al menos 77 tipos de prueba (${Object.keys(P.TIPOS).length})`);
     ok(JSON.stringify(Object.keys(esperado).sort().map(k => fam[k])) === JSON.stringify(Object.keys(esperado).sort().map(k => esperado[k])), "Tipos por familia como en la ficha: " + JSON.stringify(fam));
     ok(P.FAMILIAS.length === 7 && P.FAMILIAS.every(f => fam[f[0]] > 0), "Las 7 familias tienen pruebas");
     ok(P.porDefecto().fams.voz === false && Object.keys(P.porDefecto().fams).filter(k => P.porDefecto().fams[k]).length === 6, "Por defecto todas las familias marcadas salvo voz");
@@ -270,13 +270,111 @@ const ronda = async (r, nombre) => {
     }
     ok(cable, "Corta el cable: 3 cables en fácil y 6 en difícil, con el texto despistando en difícil");
     // Letra que falta: solo encaja una letra
-    let falta = true;
-    for (let k = 0; k < 200; k++) {
-      const q = P.TIPOS.falta.gen(["facil", "normal", "dificil"][k % 3]);
+    // Fácil: la única vocal. Normal: todas vocales, nunca la última letra. Difícil: letras que se confunden (B/V, G/J, LL/Y, C/Z/S).
+    // Siempre: la correcta forma una palabra del banco y ninguna otra forma una palabra conocida.
+    const falta = { facil: true, normal: true, dificil: true, palabra: true, otra: true };
+    const conocidas = P.conocidas(), banco = new Set(r.C.PALABRAS.map(w => w[0]));
+    const ORTO = [["B", "V"], ["LL", "Y"], ["G", "J"], ["C", "Z", "S"], ["Z", "S"]];
+    for (let k = 0; k < 600; k++) {
+      const dif = ["facil", "normal", "dificil"][k % 3], q = P.TIPOS.falta.gen(dif);
+      const pal = q.previo.replace(/<[^>]+>/g, "").replace(/ /g, "");
       const correcta = q.ops[q.c].t, otras = q.ops.filter((_, i) => i !== q.c).map(x => x.t);
-      if (!/^[AEIOUÁÉÍÓÚÜ]$/.test(correcta) || otras.some(x => /[AEIOUÁÉÍÓÚÜ]/.test(x))) falta = false;
+      if (!banco.has(pal.replace("_", correcta))) falta.palabra = false;
+      if (dif !== "facil" && otras.some(x => conocidas.has(P.norm(pal.replace("_", x))))) falta.otra = false;
+      if (dif === "facil" && (!/^[AEIOUÁÉÍÓÚÜ]$/.test(correcta) || otras.some(x => /[AEIOUÁÉÍÓÚÜ]/.test(x)))) falta.facil = false;
+      if (dif === "normal" && (![correcta].concat(otras).every(x => /^[AEIOU]$/.test(x)) || pal.endsWith("_") || q.ops.length < 3)) falta.normal = false;
+      if (dif === "dificil" && !ORTO.some(g => g.includes(correcta) && otras.every(x => g.includes(x)))) falta.dificil = false;
     }
-    ok(falta, "Letra que falta: la correcta es la única vocal entre las opciones");
+    ok(falta.facil, "Letra que falta (fácil): la correcta es la única vocal entre las opciones");
+    ok(falta.normal, "Letra que falta (normal): todas las opciones son vocales, al menos 3, y nunca falta la última letra");
+    ok(falta.dificil, "Letra que falta (difícil): las opciones son letras que se confunden al oído (B/V, G/J, LL/Y, C/Z/S)");
+    ok(falta.palabra && falta.otra, "Letra que falta: la correcta forma la palabra y ninguna otra opción forma una palabra conocida");
+
+    // ----- Pruebas de pensar unos segundos (v4) -----
+    const texto = h => h.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, c => ({ "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">" }[c] || c));
+    const fraseDe = q => { const m = q.exprHtml.match(/<p class="pt-frase[^"]*">([^<]*)<\/p>/); return m ? texto(m[1]) : ""; };
+    const difs = ["facil", "normal", "dificil"];
+    // Cuenta la letra: la cuenta se hace a mano aquí (la Ñ no es N; las vocales, con tilde o sin ella) y nunca RR, LL, CH ni H
+    let cl = true, clVistas = new Set();
+    for (let k = 0; k < 600; k++) {
+      const q = P.TIPOS.cuentaletra.gen(difs[k % 3]), L = q.enun.match(/letra ([A-ZÑ])\?/)[1], f = fraseDe(q);
+      const tildes = { A: "AÁ", E: "EÉ", O: "OÓ" }[L] || L;
+      const aMano = [...f.toUpperCase()].filter(c => tildes.includes(c)).length;
+      clVistas.add(L);
+      if (!f || aMano < 1 || String(aMano) !== q.sol || /[RLCH]/.test(L)) cl = false;
+    }
+    ok(cl && clVistas.size >= 6, "Cuenta la letra: la respuesta es la cuenta real en la frase, nunca 0 y sin letras dobles (" + [...clVistas].join("") + ")");
+    // Cuenta las palabras y sustantivos
+    let cp = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.palabras.gen(difs[k % 3]), f = fraseDe(q);
+      if (!f || /\d/.test(f) || String(f.trim().split(/\s+/).length) !== q.sol) cp = false;
+    }
+    ok(cp, "Cuenta las palabras: la respuesta es el número de palabras de la frase, y la frase no tiene cifras");
+    const FR = r.C.FRASES;
+    const enFrase = (f, w) => new RegExp("(^|[^a-záéíóúüñ])" + w + "([^a-záéíóúüñ]|$)", "i").test(f);
+    ok(FR.length >= 40 && FR.every(([f, ns]) => ns.length >= 3 && ns.length <= 5 && new Set(ns).size === ns.length && ns.every(w => enFrase(f, w)) && !/\d/.test(f) && /^[A-ZÁÉÍÓÚ]/.test(f) && /\.$/.test(f)), `Frases de sustantivos (${FR.length}): de 3 a 5 cada una, todos aparecen tal cual en la frase y ninguno se repite`);
+    ok(new Set(FR.map(f => f[0])).size === FR.length, "No hay frases repetidas");
+    let cs = true; const csDif = { facil: new Set(), normal: new Set(), dificil: new Set() };
+    for (let k = 0; k < 300; k++) {
+      const dif = difs[k % 3], q = P.TIPOS.sustantivos.gen(dif), f = fraseDe(q), e = FR.find(x => x[0] === f);
+      if (!e || String(e[1].length) !== q.sol) cs = false;
+      csDif[dif].add(q.sol);
+    }
+    ok(cs && [...csDif.facil].join() === "3" && [...csDif.dificil].every(x => x >= 4), "¿Cuántos sustantivos?: la respuesta es la de la lista de la frase; 3 en fácil y 4 o 5 en difícil");
+    // Cuentas en cadena: se rehacen los pasos y sale lo mismo
+    let cc = true;
+    for (let k = 0; k < 600; k++) {
+      const dif = difs[k % 3], q = P.TIPOS.cadena.gen(dif), pasos = [...q.exprHtml.matchAll(/<li>([^<]*)<\/li>/g)].map(m => m[1]);
+      let v = Number(pasos[0].match(/\d+/)[0]);
+      for (const p of pasos.slice(1)) {
+        const b = Number((p.match(/\d+/) || [0])[0]);
+        if (/^suma/.test(p)) v += b; else if (/^resta/.test(p)) v -= b; else if (/^multiplica/.test(p)) v *= b; else if (/mitad/.test(p)) v /= 2; else cc = false;
+      }
+      if (String(v) !== q.sol || v < 1 || v > 150 || !Number.isInteger(v) || pasos.length !== [3, 4, 5][k % 3]) cc = false;
+    }
+    ok(cc, "Cuentas en cadena: rehaciendo los pasos sale la respuesta, siempre entera, de 1 a 150, con 2, 3 o 4 pasos");
+    // ¿Cuántos son pares / múltiplos de 3?
+    let cpar = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.pares.gen(difs[k % 3]), nums = fraseDe(q).trim().split(/\s+/).map(Number), tres = /3/.test(q.enun);
+      const c = nums.filter(x => (tres ? x % 3 === 0 : x % 2 === 0)).length;
+      if (String(c) !== q.sol || c < 1 || c >= nums.length) cpar = false;
+    }
+    ok(cpar, "¿Cuántos son pares / múltiplos de 3?: la respuesta es la cuenta real, nunca 0 ni todos");
+    // La vuelta
+    let cv = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.cambio.gen(difs[k % 3]), f = fraseDe(q);
+      const precios = [...f.matchAll(/(\d+),(\d\d) €/g)].map(m => Number(m[1]) * 100 + Number(m[2])), paga = Number(f.match(/con (\d+) €/)[1]) * 100;
+      const vuelta = paga - precios.reduce((a, b) => a + b, 0);
+      if (String(vuelta) !== q.sol || vuelta <= 0) cv = false;
+    }
+    ok(cv, "La vuelta: los céntimos que se piden son el pago menos lo que cuesta, y siempre hay vuelta");
+    // ¿Qué día será?
+    const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+    let cd = true;
+    for (let k = 0; k < 300; k++) {
+      const q = P.TIPOS.dias.gen(difs[k % 3]), m = q.enun.match(/Hoy es (\S+)\. ¿Qué día (será dentro de|fue hace) (\d+) días\?/);
+      const hoy = DIAS.indexOf(m[1]), n = Number(m[3]) * (m[2] === "fue hace" ? -1 : 1);
+      if (q.ops[q.c].t !== DIAS[((hoy + n) % 7 + 7) % 7] || q.ops.length !== 4) cd = false;
+    }
+    ok(cd, "¿Qué día será?: la buena es el día correcto, hacia delante y hacia atrás, entre 4 opciones");
+    // La más larga, orden alfabético y léela al revés
+    let lg = true, al = true, rv = true;
+    const col = new Intl.Collator("es", { sensitivity: "base" });
+    for (let k = 0; k < 300; k++) {
+      const dif = difs[k % 3];
+      const a = P.TIPOS.larga.gen(dif), ls = a.ops.map(x => x.t.length), m = Math.max(...ls);
+      if (ls.filter(x => x === m).length !== 1 || a.ops[a.c].t.length !== m || m - Math.max(...ls.filter(x => x < m)) < [3, 2, 1][k % 3]) lg = false;
+      const b = P.TIPOS.alfabetico.gen(dif), ws = b.fichas.map(f => f.t);
+      if (b.meta.join() !== ws.slice().sort(col.compare).join() || ws.length !== [3, 4, 5][k % 3] || ws.join() === b.meta.join()) al = false;
+      const c = P.TIPOS.leereves.gen(dif), al_reves = texto(c.previo).trim();
+      if (c.ops[c.c].t.split("").reverse().join("") !== al_reves || c.ops.length !== 4) rv = false;
+    }
+    ok(lg, "La más larga: una sola palabra tiene más letras, y saca a las demás 3, 2 o 1 letras según la dificultad");
+    ok(al, "Orden alfabético: 3, 4 o 5 palabras desordenadas y la meta es el orden alfabético");
+    ok(rv, "Léela al revés: la buena es la palabra escrita al revés, entre 4 opciones");
     // Primera letra: solo una palabra empieza por esa letra
     let prim = true;
     for (let k = 0; k < 100; k++) {

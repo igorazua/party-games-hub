@@ -549,6 +549,63 @@ const PatataContenido = {
     ["de la más corta a la más larga", [["Un segundo", 1], ["Un minuto", 60], ["Una hora", 3600], ["Un día", 86400], ["Una semana", 604800], ["Un año", 31536000]]]
   ],
 
+  // ---------- «¿Cuántos sustantivos?»: [frase, [sus sustantivos, en orden]] ----------
+  // Frases sencillas sin nombres propios, sin números, sin infinitivos ni adjetivos usados como nombre: solo cosas, personas,
+  // animales, sitios y momentos que nadie discute. La respuesta es cuántos hay en la lista (ninguno se repite).
+  // Estas frases sirven también para «Cuenta la letra» y «Cuenta las palabras».
+  FRASES: [
+    ["El perro de mi vecina come pan en la cocina.", ["perro", "vecina", "pan", "cocina"]],
+    ["Mi abuela guarda las llaves en una caja de madera.", ["abuela", "llaves", "caja", "madera"]],
+    ["El niño lanzó la pelota y rompió la ventana.", ["niño", "pelota", "ventana"]],
+    ["Los pájaros cantan en el árbol del jardín.", ["pájaros", "árbol", "jardín"]],
+    ["Mi hermano lee un libro mientras su gato duerme en el sofá.", ["hermano", "libro", "gato", "sofá"]],
+    ["La camarera trajo un café y una tostada con tomate.", ["camarera", "café", "tostada", "tomate"]],
+    ["El tren sale de la estación por la mañana.", ["tren", "estación", "mañana"]],
+    ["Mi prima pinta flores en las paredes de su habitación.", ["prima", "flores", "paredes", "habitación"]],
+    ["El cocinero corta cebollas, ajos y pimientos para la cena.", ["cocinero", "cebollas", "ajos", "pimientos", "cena"]],
+    ["Los turistas suben a la torre y miran el mar.", ["turistas", "torre", "mar"]],
+    ["La profesora escribe una pregunta en la pizarra.", ["profesora", "pregunta", "pizarra"]],
+    ["Mi padre arregla la bicicleta en el garaje.", ["padre", "bicicleta", "garaje"]],
+    ["El viento movía las hojas y las nubes tapaban el sol.", ["viento", "hojas", "nubes", "sol"]],
+    ["Compré leche, huevos y harina en la tienda de la esquina.", ["leche", "huevos", "harina", "tienda", "esquina"]],
+    ["La gata de mi tía tuvo gatitos en el armario.", ["gata", "tía", "gatitos", "armario"]],
+    ["El cartero dejó una carta y un paquete en el buzón.", ["cartero", "carta", "paquete", "buzón"]],
+    ["Los niños juegan en el parque y comen helado.", ["niños", "parque", "helado"]],
+    ["Mi madre plantó rosas y tulipanes en el balcón.", ["madre", "rosas", "tulipanes", "balcón"]],
+    ["El médico mira la garganta del paciente con una linterna.", ["médico", "garganta", "paciente", "linterna"]],
+    ["La lluvia mojó la ropa que colgaba en la terraza.", ["lluvia", "ropa", "terraza"]],
+    ["El pescador saca peces del río con su caña.", ["pescador", "peces", "río", "caña"]],
+    ["Mi amigo toca la guitarra y su novia canta.", ["amigo", "guitarra", "novia"]],
+    ["El panadero hornea pan, bollos y magdalenas por la mañana.", ["panadero", "pan", "bollos", "magdalenas", "mañana"]],
+    ["La ardilla esconde nueces en el tronco de un pino.", ["ardilla", "nueces", "tronco", "pino"]],
+    ["Los bomberos apagaron el fuego del edificio.", ["bomberos", "fuego", "edificio"]],
+    ["Mi abuelo cuenta historias de su pueblo junto a la chimenea.", ["abuelo", "historias", "pueblo", "chimenea"]],
+    ["El barco cruzó el mar y llegó al puerto de noche.", ["barco", "mar", "puerto", "noche"]],
+    ["La vecina riega las plantas y barre la entrada.", ["vecina", "plantas", "entrada"]],
+    ["El conductor paró el autobús delante del colegio.", ["conductor", "autobús", "colegio"]],
+    ["Mi hermana perdió las gafas en la playa.", ["hermana", "gafas", "playa"]],
+    ["Los camareros sirven paella y vino en la terraza del bar.", ["camareros", "paella", "vino", "terraza", "bar"]],
+    ["El perro ladra cuando oye el timbre de la puerta.", ["perro", "timbre", "puerta"]],
+    ["La niña dibuja una casa, un árbol y una nube.", ["niña", "casa", "árbol", "nube"]],
+    ["Mi tío vende fruta y verdura en el mercado.", ["tío", "fruta", "verdura", "mercado"]],
+    ["El gato saltó a la mesa y tiró el vaso.", ["gato", "mesa", "vaso"]],
+    ["Los alumnos abren el cuaderno y copian la lección.", ["alumnos", "cuaderno", "lección"]],
+    ["La abuela hizo una tarta de manzana para la fiesta.", ["abuela", "tarta", "manzana", "fiesta"]],
+    ["El jardinero corta el césped y poda los rosales.", ["jardinero", "césped", "rosales"]],
+    ["Mi primo come palomitas en el cine y bebe un refresco.", ["primo", "palomitas", "cine", "refresco"]],
+    ["La tormenta rompió los cristales de la escuela.", ["tormenta", "cristales", "escuela"]],
+    ["Los pasajeros esperan el avión en la sala.", ["pasajeros", "avión", "sala"]],
+    ["El mono coge plátanos de las ramas de la palmera.", ["mono", "plátanos", "ramas", "palmera"]],
+    ["La señora pidió sopa, pescado y flan en el restaurante.", ["señora", "sopa", "pescado", "flan", "restaurante"]],
+    ["Mi vecino lava el coche con una manguera y un cubo.", ["vecino", "coche", "manguera", "cubo"]],
+    ["El búho caza ratones en el bosque por la noche.", ["búho", "ratones", "bosque", "noche"]],
+    ["La enfermera puso una venda en la rodilla del niño.", ["enfermera", "venda", "rodilla", "niño"]],
+    ["Los payasos divierten al público del circo.", ["payasos", "público", "circo"]],
+    ["Mi hermano guarda los calcetines en un cajón de la cómoda.", ["hermano", "calcetines", "cajón", "cómoda"]],
+    ["La cigüeña construyó su nido en el tejado de la iglesia.", ["cigüeña", "nido", "tejado", "iglesia"]],
+    ["El pintor mezcla colores en una paleta y pinta un cuadro.", ["pintor", "colores", "paleta", "cuadro"]]
+  ],
+
   // ---------- Prendas: [texto, dura, (pierde una vida)] ----------
   // Pensadas para adultos (22-30). Tres niveles: suave = «Vergüenza», normal = «Picante», atrevido = «Sin filtro».
   // dura: "una" (se hace y ya) · "ronda" (hasta la siguiente ronda) · "explosion" (hasta tu siguiente explosión).

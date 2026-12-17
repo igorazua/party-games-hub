@@ -212,6 +212,40 @@ Tras probarla en el móvil. Sustituyen a lo que diga el resto de la ficha donde 
 - «Más o menos» dice bien la dirección y acaba al acertar.
 - Cada prueba nueva se puede superar y fallar.
 
+## Cambios v4 (17/12/2026) — pedidos por Igor
+
+Igor: algunas pruebas eran demasiado fáciles (en «Letra que falta», B O M B _ L L A con una sola vocal entre las opciones) y quería pruebas que pidan pensar un poco más de un segundo, y más variedad. Ahora hay **77 tipos**. Estas pruebas duran unos 3 a 8 segundos, más que las de 2 a 6 del principio.
+
+### «Letra que falta», más difícil
+
+| Dificultad | Qué cambia |
+|---|---|
+| Fácil | Igual que antes: falta una vocal y las otras opciones son consonantes. |
+| Normal | Falta una vocal y todas las opciones son vocales (B O M B _ L L A: A, E, I, O). Nunca falta la última letra (PATO/PATA) y ninguna opción forma otra palabra que la app conozca. |
+| Difícil | Ortografía: falta una letra que suena igual que otra (B/V, G/J, LL/Y, C/Z/S). Por ejemplo E S T A _ I Ó N: C, Z o S. |
+
+### Pruebas nuevas de letras (6)
+
+| Prueba | Ejemplo | Cómo sube la dificultad |
+|---|---|---|
+| Cuenta la letra | «¿Cuántas veces sale la letra E?» en una frase; se contesta con el teclado | Frases más largas y más apariciones. Nunca letras que van en pareja (RR, LL, CH) ni la H. La Ñ no es N; las vocales cuentan con tilde o sin ella. |
+| Cuenta las palabras | «¿Cuántas palabras tiene la frase?» | Frases más largas |
+| ¿Cuántos sustantivos? | «El perro de mi vecina come pan en la cocina» → 4 | 3 sustantivos en fácil, 4 o 5 en difícil. 50 frases escritas a mano, sin nombres propios ni números, con la lista de sus sustantivos. |
+| La más larga | Toca la palabra con más letras | En difícil gana por una sola letra |
+| Orden alfabético | Toca 3, 4 o 5 palabras de la A a la Z | En difícil, varias empiezan por la misma letra |
+| Léela al revés | A Z E R E C → CEREZA, entre 4 | En difícil, las otras son de la misma categoría y largo parecido |
+
+### Pruebas nuevas de números (4)
+
+| Prueba | Ejemplo | Cómo sube la dificultad |
+|---|---|---|
+| Cuentas en cadena | Empieza en 7 · suma 5 · multiplica por 2 · resta 4 | 2, 3 o 4 pasos; en difícil, también «quédate con la mitad». Siempre enteros, de 1 a 150. |
+| ¿Cuántos son…? | ¿Cuántos números son pares? (fila de 6 a 10 números) | En difícil, a veces múltiplos de 3 |
+| La vuelta | Algo cuesta 3,40 € y pagas con 5 €: ¿cuántos céntimos te devuelven? | En difícil, dos cosas y pagas con 10 € |
+| ¿Qué día será? | Hoy es martes, ¿qué día será dentro de 10 días? (4 opciones) | Más días; en difícil, también «hace N días» |
+
+⚑ Peso: las familias siguen pesando igual (trivia ×3, movimiento ×0,5), así que las nuevas se reparten el sitio de Letras y de Números con las de siempre. Si se quiere que salgan más las difíciles, se puede subir el peso de Letras y Números.
+
 ## Prendas
 
 Al que le explota le sale una prenda al azar, con su ficha y la prenda en grande. Botones: «Cumplida» y «Cambiar» (un cambio por jugador en toda la partida).

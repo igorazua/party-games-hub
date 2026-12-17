@@ -1011,6 +1011,24 @@ Object.assign(Patata, {
 // ---------------------------------------------------------------------
 Object.assign(Patata, {
   esVocal(c) { return /^[AEIOU]$/.test(this.norm(c)); },
+  // Palabras que la app conoce (las de las pruebas, las frases y las cartas de Time's Up y Adivínalo si están cargadas),
+  // normalizadas. «Letra que falta» no ofrece una opción que forme una de ellas, para que solo encaje una.
+  // OTRAS_PALABRAS: palabras corrientes que salen al cambiar una letra de las de las pruebas y no están en ninguna lista.
+  OTRAS_PALABRAS: ["CABELLO", "PIRAGUAS", "MOLÓN", "MALÓN", "PALPO", "MARCADO", "CERTERO", "PATITA", "CAMISITA", "FRISA", "CARACUL"],
+  conocidas() {
+    if (this._conocidas) return this._conocidas;
+    const s = new Set(), P = this;
+    const mete = x => {
+      if (typeof x === "string") x.split(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/).forEach(p => { if (p.length >= 3) s.add(P.norm(p)); });
+      else if (Array.isArray(x)) x.forEach(mete);
+      else if (x && typeof x === "object") Object.values(x).forEach(mete);
+    };
+    mete(PatataContenido.PALABRAS); mete(PatataContenido.FRASES); mete(PatataContenido.VF); mete(this.OTRAS_PALABRAS);
+    try { if (typeof TIMESUP_CARTAS !== "undefined") mete(TIMESUP_CARTAS); } catch (e) { /* sin Time's Up */ }
+    try { if (typeof AdivinaPalabras !== "undefined") mete(AdivinaPalabras.DATOS); } catch (e) { /* sin Adivínalo */ }
+    this._conocidas = s;
+    return s;
+  },
 
   // Dibujos de tinta sencillos (caja de 40 × 40). Los usan «Cuenta los dibujos», «La que sobra» y «Parejas».
   FORMAS: {
@@ -1185,7 +1203,7 @@ Object.assign(Patata, {
   // Fichas de letras para tocar: «orden» (en el orden de meta) o «vocales» (todas las vocales, en cualquier orden)
   fichas(tipo, o) {
     const P = this;
-    const r = this.base(tipo, { kind: "fic", enun: o.enun, sub: o.sub || "", fichas: o.letras.map(t => ({ t, hecha: false })), meta: o.meta || [], modo: o.modo, pos: 0, repinta: true });
+    const r = this.base(tipo, { kind: "fic", enun: o.enun, sub: o.sub || "", fichas: o.letras.map(t => ({ t, hecha: false })), meta: o.meta || [], modo: o.modo, pos: 0, sep: o.sep || "", repinta: true });   // sep: fichas de palabras enteras (se separan en el visor)
     r.evento = function (e) {
       if (e.k !== "ficha") return null;
       const f = this.fichas[e.v];
@@ -1211,8 +1229,8 @@ Object.assign(Patata, {
     };
     r.html = function () {
       return `<p class="pt-enun">${P.esc(this.enun)}</p>${this.sub ? `<p class="pt-sub">${P.esc(this.sub)}</p>` : ""}` +
-        (this.modo === "orden" ? `<div class="pt-visor">${P.esc(this.meta.slice(0, this.pos).join("")) || "&nbsp;"}</div>` : "") +
-        `<div class="pt-fichas">${this.fichas.map((f, i) => `<button type="button" class="pt-ficha${f.hecha ? " hecha" : ""}" data-k="ficha" data-v="${i}" ${f.hecha ? "disabled" : ""}>${P.esc(f.t)}</button>`).join("")}</div>`;
+        (this.modo === "orden" ? `<div class="pt-visor${this.sep ? " pt-visor-pal" : ""}">${P.esc(this.meta.slice(0, this.pos).join(this.sep)) || "&nbsp;"}</div>` : "") +
+        `<div class="pt-fichas${this.sep ? " pt-fichas-pal" : ""}">${this.fichas.map((f, i) => `<button type="button" class="pt-ficha${f.hecha ? " hecha" : ""}" data-k="ficha" data-v="${i}" ${f.hecha ? "disabled" : ""}>${P.esc(f.t)}</button>`).join("")}</div>`;
     };
     return r;
   },
@@ -1259,7 +1277,7 @@ Object.assign(Patata, {
 });
 
 // ---------------------------------------------------------------------
-// Las pruebas: 67 tipos en 7 familias (v3). Cada una se registra con T(id, familia, nombre, gen(dificultad)).
+// Las pruebas: 77 tipos en 7 familias (v4: 10 nuevas de pensar unos segundos y «Letra que falta» más difícil). Cada una se registra con T(id, familia, nombre, gen(dificultad)).
 // ---------------------------------------------------------------------
 Patata.TIPOS = {};
 (function () {
@@ -1334,6 +1352,56 @@ Patata.TIPOS = {};
     const q = P.TIPOS[f].gen("dificil");
     return P.teclado("revuelto", { enun: q.enun + " · teclas desordenadas", expr: q.expr, sol: q.sol, revuelto: true });
   });
+  // --- Pruebas que piden pensar unos segundos (v4) ---
+  // Cuentas en cadena: «Empieza en 7 · suma 5 · por 2 · resta 4». 2, 3 o 4 pasos; siempre enteros y sin pasar de 150
+  T("cadena", "numeros", "Cuentas en cadena", dif => {
+    const n = P.nivel(dif), pasos = [2, 3, 4][n];
+    let v = P.ent(2, n ? 15 : 9);
+    const lineas = [`Empieza en ${v}`];
+    for (let i = 0; i < pasos; i++) {
+      const ops = ["mas", "menos"];
+      if (n >= 1 && v <= 30) ops.push("por");
+      if (n === 2 && v % 2 === 0 && v >= 6) ops.push("mitad");
+      let o = P.elegir(ops);
+      if (o === "menos" && v <= 3) o = "mas";
+      if (o === "mas") { const b = P.ent(2, n ? 15 : 9); v += b; lineas.push(`suma ${b}`); }
+      else if (o === "menos") { const b = P.ent(1, Math.min(v - 1, n ? 15 : 9)); v -= b; lineas.push(`resta ${b}`); }
+      else if (o === "por") { const b = v <= 12 ? P.ent(2, 3) : 2; v *= b; lineas.push(b === 2 ? "multiplica por 2" : "multiplica por 3"); }
+      else { v /= 2; lineas.push("quédate con la mitad"); }
+    }
+    return P.teclado("cadena", { enun: "Haz las cuentas en orden", exprHtml: `<ol class="pt-pasos">${lineas.map(x => `<li>${P.esc(x)}</li>`).join("")}</ol>`, sol: v });
+  });
+  // ¿Cuántos son pares? Una fila de números; en difícil, múltiplos de 3
+  T("pares", "numeros", "¿Cuántos son…?", dif => {
+    const n = P.nivel(dif), k = [6, 8, 10][n], R = [[1, 20], [10, 99], [10, 99]][n];
+    const tres = n === 2 && P.rand(2), cumple = x => (tres ? x % 3 === 0 : x % 2 === 0);
+    let nums, c;
+    do { nums = Array.from({ length: k }, () => P.ent(R[0], R[1])); c = nums.filter(cumple).length; } while (c < 1 || c > k - 1);
+    return P.teclado("pares", { enun: tres ? "¿Cuántos son múltiplos de 3?" : "¿Cuántos números son pares?", exprHtml: `<p class="pt-frase pt-nums">${nums.join("  ")}</p>`, sol: c });
+  });
+  // La vuelta en céntimos: «Cuesta 3,40 €. Pagas con 5 €»; en difícil, dos cosas
+  const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
+  T("cambio", "numeros", "La vuelta", dif => {
+    const n = P.nivel(dif);
+    let txt, sol;
+    if (n === 0) { const p = P.ent(1, 9) * 50; txt = `Algo cuesta ${euros(p)} y pagas con 5 €.`; sol = 500 - p; }
+    else if (n === 1) { const p = P.ent(11, 95) * 10; txt = `Algo cuesta ${euros(p)} y pagas con 10 €.`; sol = 1000 - p; }
+    else {
+      const p1 = P.ent(21, 90) * 5, p2 = P.ent(21, (900 - p1) / 5) * 5;   // entre los dos, como mucho 9 €
+      txt = `Compras dos cosas: una de ${euros(p1)} y otra de ${euros(p2)}. Pagas con 10 €.`; sol = 1000 - p1 - p2;
+    }
+    return P.teclado("cambio", { enun: "¿Cuántos céntimos te devuelven?", exprHtml: `<p class="pt-frase">${P.esc(txt)}</p>`, sol });
+  });
+  // ¿Qué día será? «Hoy es martes. ¿Qué día será dentro de 10 días?»; en difícil, también hacia atrás
+  const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+  T("dias", "numeros", "¿Qué día será?", dif => {
+    const n = P.nivel(dif), hoy = P.rand(7);
+    const k = [P.ent(2, 6), P.ent(8, 25), P.ent(15, 60)][n], atras = n === 2 && P.rand(2);
+    const sol = ((hoy + (atras ? -k : k)) % 7 + 7) % 7;
+    const otros = P.mezclar([0, 1, 2, 3, 4, 5, 6].filter(d => d !== sol)).slice(0, 3);
+    const ops = [sol].concat(otros).sort((a, b) => a - b).map(d => ({ t: DIAS[d], ok: d === sol }));
+    return P.opciones("dias", { enun: atras ? `Hoy es ${DIAS[hoy]}. ¿Qué día fue hace ${k} días?` : `Hoy es ${DIAS[hoy]}. ¿Qué día será dentro de ${k} días?`, ops, c: ops.findIndex(x => x.ok) });
+  });
 
   // ===== 2. Trivia =====
   T("vf", "trivia", "Verdadero o falso", dif => {
@@ -1383,20 +1451,137 @@ Patata.TIPOS = {};
     const l = w[0].split("");
     return P.fichas("ordena", { enun: "Toca las letras en orden para formar la palabra", sub: "Pista: " + w[1], letras: barajada(l, w[0]), meta: l, modo: "orden" });
   });
+  // Letra que falta.
+  // Fácil: falta una vocal y las otras opciones son consonantes (solo encaja una).
+  // Normal: falta una vocal sin tilde y las otras opciones también son vocales. Nunca la última letra (PATO/PATA)
+  //   y nunca una vocal cuyo cambio forme otra palabra conocida.
+  // Difícil: ortografía. Falta una letra que se confunde al oído (B/V, G/J, LL/Y, C/Z/S) y hay que saber cuál es.
+  const ORTO = [
+    [/B|V/, ["B", "V"]],
+    [/LL|Y(?=[AEIOU])/, ["LL", "Y"]],
+    [/[GJ](?=[EI])/, ["G", "J"]],
+    [/C(?=[EI])|Z(?=[EI])/, ["C", "Z", "S"]],
+    [/Z(?=[AOU])/, ["Z", "S"]]
+  ];
+  const huecos = w => {
+    const res = [];
+    for (let j = 1; j < w.length - 1; j++) {
+      for (const [re, grupo] of ORTO) {
+        const m = w.slice(j).match(re);
+        if (m && m.index === 0 && grupo.includes(m[0])) { res.push({ j, l: m[0], grupo }); break; }
+      }
+    }
+    return res.filter(h => !(h.l === "Y" && w.slice(h.j - 1, h.j) === "L"));
+  };
   T("falta", "letras", "Letra que falta", dif => {
-    const n = P.nivel(dif);
+    const n = P.nivel(dif), conocidas = P.conocidas();
+    const forma = (w, j, l, quita) => w.slice(0, j) + l + w.slice(j + quita);
+    const pinta = (w, j, quita) => w.slice(0, j).split("").concat(["_"], w.slice(j + quita).split("")).join(" ");
+    const fin = (w, j, quita, buena, otras, sub) => {
+      const ops = P.mezclar([buena].concat(otras)).map(c => ({ t: c, ok: c === buena }));
+      return P.opciones("falta", { enun: n === 2 ? "¿Qué letra falta? Ojo con la ortografía" : "¿Qué letra falta?", sub, previo: `<p class="pt-palabra">${P.esc(pinta(w, j, quita))}</p>`, ops, c: ops.findIndex(x => x.ok), estilo: "letras" });
+    };
+    if (n === 2) {
+      for (let i = 0; i < 40; i++) {
+        const w = palabra(5, 11), hs = huecos(w[0]);
+        if (!hs.length) continue;
+        const h = P.elegir(hs);
+        const otras = h.grupo.filter(l => l !== h.l && !conocidas.has(P.norm(forma(w[0], h.j, l, h.l.length))));
+        if (otras.length) return fin(w[0], h.j, h.l.length, h.l, otras, "Pista: " + w[1]);
+      }
+    }
+    if (n >= 1) {
+      for (let i = 0; i < 40; i++) {
+        const w = palabra(5, 9), cand = [];
+        for (let j = 1; j < w[0].length - 1; j++) if (/[AEIOU]/.test(w[0][j])) cand.push(j);
+        if (!cand.length) continue;
+        const j = P.elegir(cand), buena = w[0][j];
+        const otras = P.mezclar("AEIOU".split("").filter(v => v !== buena && !conocidas.has(P.norm(forma(w[0], j, v, 1))))).slice(0, 3);
+        if (otras.length >= 2) return fin(w[0], j, 1, buena, otras, "Pista: " + w[1]);
+      }
+    }
     let w, pos;
     for (let i = 0; i < 30; i++) {
       w = palabra(...[[4, 6], [5, 8], [7, 11]][n]);
       const cand = w[0].split("").map((c, j) => (j >= 1 && P.esVocal(c) ? j : -1)).filter(j => j >= 0);
       if (cand.length) { pos = P.elegir(cand); break; }
     }
-    const letras = w[0].split(""), buena = letras[pos];
-    // Si falta una vocal, las otras opciones son consonantes: así solo una letra encaja
+    const buena = w[0][pos];
     const cons = P.mezclar("BCDFGLMNPRSTVZ".split("").filter(c => c !== buena)).slice(0, n === 0 ? 2 : 3);
-    const ops = P.mezclar([buena].concat(cons)).map(c => ({ t: c, ok: c === buena }));
-    const mostrada = letras.map((c, j) => (j === pos ? "_" : c)).join(" ");
-    return P.opciones("falta", { enun: "¿Qué letra falta?", sub: "Pista: " + w[1], previo: `<p class="pt-palabra">${P.esc(mostrada)}</p>`, ops, c: ops.findIndex(x => x.ok), estilo: "letras" });
+    return fin(w[0], pos, 1, buena, cons, "Pista: " + w[1]);
+  });
+
+  // --- Pruebas que piden pensar unos segundos (v4): frases para leer y contar, y palabras para comparar ---
+  // Frases donde contar: las del banco de sustantivos, las de verdadero o falso y los trabalenguas (sin cifras)
+  const frasesContar = n => {
+    const cortas = C.FRASES.map(f => f[0]);
+    const largas = C.VF.map(v => v[0]).concat(C.TRABALENGUAS).filter(t => !/\d/.test(t) && t.length <= 110);
+    return n === 0 ? cortas : n === 1 ? cortas.concat(largas.filter(t => t.length <= 70)) : largas.concat(cortas.filter(t => t.length >= 45));
+  };
+  // Las letras que se cuentan: ninguna que vaya en pareja (RR, LL, CH) ni la H, para que no haya discusión.
+  // La Ñ no cuenta como N; las vocales cuentan con tilde o sin ella.
+  const LETRAS_CONTAR = ["A", "E", "O", "S", "N", "T", "M", "P", "D"];
+  P.cuentaLetra = (frase, L) => frase.toUpperCase().split("").filter(c => c === L || ("AEO".includes(L) && c !== "Ñ" && P.norm(c) === L)).length;
+  T("cuentaletra", "letras", "Cuenta la letra", dif => {
+    const n = P.nivel(dif), R = [[2, 5], [3, 8], [5, 12]][n], fs = frasesContar(n);
+    let f, L, k;
+    for (let i = 0; i < 60; i++) {
+      f = P.elegir(fs); L = P.elegir(LETRAS_CONTAR); k = P.cuentaLetra(f, L);
+      if (k >= R[0] && k <= R[1]) break;
+    }
+    if (k < 1) { L = "A"; k = P.cuentaLetra(f, L); }
+    return P.teclado("cuentaletra", { enun: `¿Cuántas veces sale la letra ${L}?`, exprHtml: `<p class="pt-frase">${P.esc(f)}</p>${"AEO".includes(L) ? `<p class="pt-sub">Con tilde o sin ella</p>` : ""}`, sol: k });
+  });
+  P.cuentaPalabras = frase => frase.split(/\s+/).filter(x => /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(x)).length;
+  T("palabras", "letras", "Cuenta las palabras", dif => {
+    const n = P.nivel(dif), fs = frasesContar(n).filter(t => P.cuentaPalabras(t) <= [10, 13, 18][n]);
+    const f = P.elegir(fs.length ? fs : frasesContar(0));
+    return P.teclado("palabras", { enun: "¿Cuántas palabras tiene la frase?", exprHtml: `<p class="pt-frase">${P.esc(f)}</p>`, sol: P.cuentaPalabras(f) });
+  });
+  T("sustantivos", "letras", "¿Cuántos sustantivos?", dif => {
+    const n = P.nivel(dif), lim = [[3, 3], [3, 4], [4, 5]][n];
+    const fs = C.FRASES.filter(f => f[1].length >= lim[0] && f[1].length <= lim[1]);
+    const f = P.elegir(fs.length ? fs : C.FRASES);
+    return P.teclado("sustantivos", { enun: "¿Cuántos sustantivos hay?", exprHtml: `<p class="pt-frase">${P.esc(f[0])}</p><p class="pt-sub">Personas, animales, cosas, sitios y momentos</p>`, sol: f[1].length });
+  });
+  // La palabra más larga: solo una tiene más letras que las demás (en difícil, por una sola letra)
+  T("larga", "letras", "La más larga", dif => {
+    const n = P.nivel(dif), dist = [3, 2, 1][n];
+    let ws;
+    for (let i = 0; i < 80; i++) {
+      const larga = palabra(6, 10)[0], m = larga.length;
+      const resto = P.mezclar(C.PALABRAS.map(w => w[0]).filter(w => w.length <= m - dist && w.length >= m - dist - (n === 2 ? 1 : 3)));
+      if (resto.length >= 3) { ws = [larga].concat(resto.slice(0, 3)); break; }
+    }
+    if (!ws) ws = ["ELEFANTE", "PATO", "GATO", "VACA"];
+    const ops = P.mezclar(ws).map((t, i) => ({ t, ok: t === ws[0] }));
+    return P.opciones("larga", { enun: "Toca la palabra con más letras", ops, c: ops.findIndex(x => x.ok) });
+  });
+  // Orden alfabético: 3, 4 o 5 palabras; en difícil, varias empiezan por la misma letra
+  const alfa = new Intl.Collator("es", { sensitivity: "base" });
+  T("alfabetico", "letras", "Orden alfabético", dif => {
+    const n = P.nivel(dif), k = [3, 4, 5][n], todas = C.PALABRAS.map(w => w[0]);
+    let ws = [];
+    if (n === 2) {
+      const ini = P.elegir([...new Set(todas.map(w => P.norm(w)[0]))].filter(l => todas.filter(w => P.norm(w)[0] === l).length >= 3));
+      ws = P.mezclar(todas.filter(w => P.norm(w)[0] === ini)).slice(0, 3);
+    }
+    for (const w of P.mezclar(todas)) {
+      if (ws.length >= k) break;
+      if (!ws.includes(w) && (n === 2 || !ws.some(x => P.norm(x)[0] === P.norm(w)[0]))) ws.push(w);
+    }
+    const meta = ws.slice().sort(alfa.compare);
+    return P.fichas("alfabetico", { enun: "Toca las palabras en orden alfabético", sub: "De la A a la Z", letras: barajada(ws, meta.join("")), meta, modo: "orden", sep: " · " });
+  });
+  // Al revés: la palabra viene escrita al revés y hay que reconocerla (en difícil, opciones de su misma categoría y largo parecido)
+  T("leereves", "letras", "Léela al revés", dif => {
+    const n = P.nivel(dif), w = palabra(...[[4, 6], [6, 8], [7, 11]][n]);
+    let pool = C.PALABRAS.filter(x => x[0] !== w[0]);
+    if (n >= 1) pool = pool.filter(x => Math.abs(x[0].length - w[0].length) <= 1);
+    if (n === 2) { const mismas = pool.filter(x => x[1] === w[1]); if (mismas.length >= 3) pool = mismas; }
+    const otras = P.mezclar(pool).slice(0, 3).map(x => x[0]);
+    const ops = P.mezclar([w[0]].concat(otras)).map(t => ({ t, ok: t === w[0] }));
+    return P.opciones("leereves", { enun: "¿Qué palabra es?", sub: "Está escrita al revés", previo: `<p class="pt-palabra">${P.esc(w[0].split("").reverse().join(""))}</p>`, ops, c: ops.findIndex(x => x.ok) });
   });
   T("vocales", "letras", "Toca las vocales", dif => {
     const n = P.nivel(dif), w = palabra(...[[4, 6], [6, 8], [8, 11]][n]);
